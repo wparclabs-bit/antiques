@@ -11,6 +11,7 @@ export type ItemFormValues = {
   fiftyYearsOld: boolean;
   conditionNotes: string | null;
   provenance: string | null;
+  provenanceAlt: string | null;
   attributes: Record<string, string | number>;
 };
 
@@ -80,6 +81,7 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
 
   const conditionNotes = String(formData.get("conditionNotes") ?? "").trim();
   const provenance = String(formData.get("provenance") ?? "").trim();
+  const provenanceAlt = String(formData.get("provenanceAlt") ?? "").trim();
 
   return {
     ok: true,
@@ -89,6 +91,7 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
       fiftyYearsOld,
       conditionNotes: conditionNotes || null,
       provenance: provenance || null,
+      provenanceAlt: provenanceAlt || null,
       attributes,
     },
   };

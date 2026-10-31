@@ -61,6 +61,7 @@ export type ItemDetail = {
   fiftyYearsOld: boolean;
   conditionNotes: string | null;
   provenance: string | null;
+  provenanceAlt: string | null;
   costBasisIdr: number | null;
   attributes: Record<string, string | number>;
   photos: { id: string; url: string | null; position: number }[];
@@ -243,6 +244,7 @@ export async function createItem(
       fiftyYearsOld: validated.values.fiftyYearsOld,
       conditionNotes: validated.values.conditionNotes,
       provenance: validated.values.provenance,
+      provenanceAlt: validated.values.provenanceAlt,
       attributes: validated.values.attributes,
       // The lifecycle history starts at birth (ticket 07): recorded as a
       // Draft on the day the record was made.
@@ -368,6 +370,7 @@ export async function updateItem(
       fiftyYearsOld: validated.values.fiftyYearsOld,
       conditionNotes: validated.values.conditionNotes,
       provenance: validated.values.provenance,
+      provenanceAlt: validated.values.provenanceAlt,
       attributes: validated.values.attributes,
     },
   });
@@ -393,6 +396,7 @@ export async function getItem(id: string): Promise<ItemDetail | null> {
     fiftyYearsOld: item.fiftyYearsOld,
     conditionNotes: item.conditionNotes,
     provenance: item.provenance,
+    provenanceAlt: item.provenanceAlt,
     costBasisIdr: item.costBasisIdr,
     attributes: itemAttributes(item),
     photos: item.photos.map((photo) => ({

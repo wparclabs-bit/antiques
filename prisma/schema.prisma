@@ -74,6 +74,10 @@ model Item {
   fiftyYearsOld          Boolean      @default(true)
   conditionNotes         String?
   provenance             String?
+  // The same story in the visitor's other language (ticket 06) — optional,
+  // filled when the family feels like it; the Showcase falls back to the
+  // main story when only one exists.
+  provenanceAlt          String?
   costBasisIdr           Int?
   skbcbCertificateNumber String?
   skbcbScanPublicId      String?

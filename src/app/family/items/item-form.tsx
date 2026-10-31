@@ -38,6 +38,7 @@ export type ItemFormInitialValues = {
   fiftyYearsOld: boolean;
   conditionNotes: string | null;
   provenance: string | null;
+  provenanceAlt: string | null;
   attributes: Record<string, string | number>;
 };
 
@@ -225,6 +226,22 @@ export function ItemForm({
           placeholder="Where this piece came from — the story behind it."
           defaultValue={initial?.provenance ?? ""}
         />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="item-provenance-alt">Provenance — second language (optional)</Label>
+        <Textarea
+          id="item-provenance-alt"
+          name="provenanceAlt"
+          rows={3}
+          maxLength={2000}
+          placeholder="The same story in the other language — for the Showcase's EN·ID toggle. Leave empty when you don't need it."
+          defaultValue={initial?.provenanceAlt ?? ""}
+        />
+        <p className="text-xs text-muted-foreground">
+          The Showcase shows this one to Indonesian readers and the main story
+          to English readers; when only one story exists, everyone reads it.
+        </p>
       </div>
 
       {mode === "create" ? (

@@ -144,11 +144,11 @@ export function ShowcaseHeroForm({ heroUrl }: { heroUrl: string | null }) {
 }
 
 function RemoveHeroForm() {
-  const [state, formAction, pending] = useActionState(removeShowcaseHero, initial);
-
   return (
-    <Button type="submit" variant="ghost" size="sm" disabled={pending}>
-      {pending ? "Removing…" : "Remove"}
-    </Button>
+    <form action={removeShowcaseHero}>
+      <Button type="submit" variant="ghost" size="sm">
+        Remove
+      </Button>
+    </form>
   );
 }

@@ -47,6 +47,7 @@ export default async function EditItemPage({
           fiftyYearsOld: item.fiftyYearsOld,
           conditionNotes: item.conditionNotes,
           provenance: item.provenance,
+          provenanceAlt: item.provenanceAlt,
           attributes: item.attributes,
         }}
       />

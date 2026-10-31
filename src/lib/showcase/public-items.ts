@@ -29,6 +29,7 @@ export type ShowcaseItem = {
   category: ItemCategory;
   state: ItemState;
   provenance: string | null;
+  provenanceAlt: string | null;
   conditionNotes: string | null;
   attributes: Record<string, string | number>;
   photos: ShowcasePhoto[];
@@ -40,6 +41,7 @@ const publicSelect = {
   category: true,
   state: true,
   provenance: true,
+  provenanceAlt: true,
   conditionNotes: true,
   attributes: true,
   photos: {
@@ -75,6 +77,7 @@ function toShowcaseItem(row: {
   category: ItemCategory;
   state: ItemState;
   provenance: string | null;
+  provenanceAlt: string | null;
   conditionNotes: string | null;
   attributes: unknown;
   photos: { publicId: string; format: string; width: number; height: number }[];
@@ -85,6 +88,7 @@ function toShowcaseItem(row: {
     category: row.category,
     state: row.state,
     provenance: row.provenance,
+    provenanceAlt: row.provenanceAlt,
     conditionNotes: row.conditionNotes,
     attributes: (row.attributes ?? {}) as Record<string, string | number>,
     photos: row.photos
@@ -95,6 +99,17 @@ function toShowcaseItem(row: {
       }))
       .filter((photo) => photo.url !== ""),
   };
+}
+
+// The story in the visitor's language (ticket 06): Indonesian readers get
+// the second story when the family wrote one, everyone else (and everyone,
+// when only one story exists) reads the main one.
+export function storyFor(
+  lang: "en" | "id",
+  item: { provenance: string | null; provenanceAlt: string | null }
+): string | null {
+  if (lang === "id") return item.provenanceAlt ?? item.provenance;
+  return item.provenance ?? item.provenanceAlt;
 }
 
 // The card's one-line teaser: the story's first non-empty line, trimmed to

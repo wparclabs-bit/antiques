@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { requireOwner } from "@/lib/auth/session";
+import { SHOWCASE_LANG_COOKIE } from "./language";
 import {
   destroyItemPhoto,
   photoUploadProblem,
@@ -101,9 +103,7 @@ export async function updateShowcaseHero(
   return { error: null };
 }
 
-export async function removeShowcaseHero(
-  _prevState: ActionState
-): Promise<ActionState> {
+export async function removeShowcaseHero(): Promise<ActionState> {
   await requireOwner();
 
   const existing = await prisma.showcaseSetting.findUnique({ where: { id: "main" } });
@@ -119,4 +119,16 @@ export async function removeShowcaseHero(
   revalidatePath("/family/settings");
   revalidatePath("/");
   return { error: null };
+}
+
+// The visitor's EN·ID choice (ticket 06): a cookie the per-request pages
+// read back. Public by design — no login gates a language preference.
+export async function setShowcaseLanguage(formData: FormData): Promise<void> {
+  const lang = String(formData.get("lang") ?? "") === "id" ? "id" : "en";
+  const jar = await cookies();
+  jar.set(SHOWCASE_LANG_COOKIE, lang, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
 }
