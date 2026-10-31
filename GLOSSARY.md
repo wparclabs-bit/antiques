@@ -2,7 +2,8 @@
 
 A seller's cockpit for an Indonesian family's inherited antiques: catalog the collection,
 research what things are worth, publish listings to external marketplaces, and manage
-international shipping. Buyers never use this app — they buy on the marketplaces.
+international shipping. Buyers never transact here — the public Showcase shows the
+collection, and buying happens on the Marketplaces or off-app.
 
 ## Language
 
@@ -10,6 +11,12 @@ international shipping. Buyers never use this app — they buy on the marketplac
 A single physical antique owned by the family and recorded in the app. Every Item is
 unique — there is no stock quantity.
 _Avoid_: product, stock, asset
+
+**Showcase**:
+The public, read-only window onto the Catalog: the family's Items presented to buyers with
+photos, story, and condition. Buyers view it freely but never log in, never transact, and
+never have accounts here — they reach the family off-app (WhatsApp).
+_Avoid_: store, shop, storefront, gallery
 
 **Marketplace**:
 An external sales channel the family sells through (e.g. eBay, Etsy, Catawiki). Buyers
