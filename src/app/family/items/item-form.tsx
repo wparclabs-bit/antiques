@@ -141,25 +141,28 @@ export function ItemForm({
           name="name"
           required
           maxLength={500}
-          placeholder="e.g. Jati Teak Cabinet"
+          placeholder="e.g. Lemari Jati Antik"
           defaultValue={initial?.name}
           aria-invalid={state.fieldErrors.name ? true : undefined}
         />
+        <p className="text-xs text-muted-foreground">
+          Indonesian visitors always see this name.
+        </p>
         <FormError message={state.fieldErrors.name} />
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="item-name-alt">Name — second language (optional)</Label>
+        <Label htmlFor="item-name-alt">Name in English (optional)</Label>
         <Input
           id="item-name-alt"
           name="nameAlt"
           maxLength={500}
-          placeholder="The same name in the other language — e.g. Lemari Jati Antik"
+          placeholder="The English name for foreign buyers — e.g. Antique Teak Cabinet"
           defaultValue={initial?.nameAlt ?? ""}
         />
         <p className="text-xs text-muted-foreground">
-          The Showcase shows this one to Indonesian readers and the main name
-          to English readers; when only one name exists, everyone reads it.
+          English visitors see this one; leave it empty and everyone reads the
+          main name.
         </p>
       </div>
 
@@ -245,18 +248,18 @@ export function ItemForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="item-provenance-alt">Provenance — second language (optional)</Label>
+        <Label htmlFor="item-provenance-alt">Provenance in English (optional)</Label>
         <Textarea
           id="item-provenance-alt"
           name="provenanceAlt"
           rows={3}
           maxLength={2000}
-          placeholder="The same story in the other language — for the Showcase's EN·ID toggle. Leave empty when you don't need it."
+          placeholder="The English story for foreign buyers — leave empty when you don't need it."
           defaultValue={initial?.provenanceAlt ?? ""}
         />
         <p className="text-xs text-muted-foreground">
-          The Showcase shows this one to Indonesian readers and the main story
-          to English readers; when only one story exists, everyone reads it.
+          English visitors read this one; Indonesian visitors read the main
+          story. Leave it empty and everyone reads the main story.
         </p>
       </div>
 

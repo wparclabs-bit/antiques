@@ -121,25 +121,26 @@ function toShowcaseItem(row: {
   };
 }
 
-// The story in the visitor's language (ticket 06): Indonesian readers get
-// the second story when the family wrote one, everyone else (and everyone,
-// when only one story exists) reads the main one.
+// The story in the visitor's language. Convention (Owner's decision,
+// 2026-10-31): the main fields are what INDONESIAN readers see — that is
+// what the family types first — and the optional second fields carry the
+// ENGLISH version for foreign buyers. Single-language pieces show to
+// everyone.
 export function storyFor(
   lang: "en" | "id",
   item: { provenance: string | null; provenanceAlt: string | null }
 ): string | null {
-  if (lang === "id") return item.provenanceAlt ?? item.provenance;
-  return item.provenance ?? item.provenanceAlt;
+  if (lang === "id") return item.provenance;
+  return item.provenanceAlt ?? item.provenance;
 }
 
-// The name follows the same rule (ticket 08 follow-up): Indonesian readers
-// get the second name when it exists, everyone else the main name.
+// The name follows the same rule.
 export function nameFor(
   lang: "en" | "id",
   item: { name: string; nameAlt: string | null }
 ): string {
-  if (lang === "id") return item.nameAlt ?? item.name;
-  return item.name;
+  if (lang === "id") return item.name;
+  return item.nameAlt ?? item.name;
 }
 
 // The card's one-line teaser: the story's first non-empty line, trimmed to

@@ -17,6 +17,7 @@ import {
   groupShowcaseByCategory,
   listShowcaseItems,
   nameFor,
+  storyFor,
   storyTeaser,
 } from "./public-items";
 
@@ -128,14 +129,18 @@ test("the teaser takes the story's first line and trims to one line", () => {
   expect(storyTeaser(long)).toBe(`${"A".repeat(87)}…`);
 });
 
-test("the name follows the visitor's language, falling back to the main one", () => {
-  const both = { name: "Antique Teak Cabinet", nameAlt: "Lemari Jati Antik" };
-  expect(nameFor("en", both)).toBe("Antique Teak Cabinet");
+test("the name follows the visitor's language: main = Indonesian, alt = English", () => {
+  const both = { name: "Lemari Jati Antik", nameAlt: "Antique Teak Cabinet" };
   expect(nameFor("id", both)).toBe("Lemari Jati Antik");
+  expect(nameFor("en", both)).toBe("Antique Teak Cabinet");
 
   const mainOnly = { name: "Kursi Betawi", nameAlt: null };
   expect(nameFor("en", mainOnly)).toBe("Kursi Betawi");
   expect(nameFor("id", mainOnly)).toBe("Kursi Betawi");
+
+  const story = { provenance: "Dibeli nenek di Surabaya.", provenanceAlt: "Grandmother's find in Surabaya." };
+  expect(storyFor("id", story)).toBe("Dibeli nenek di Surabaya.");
+  expect(storyFor("en", story)).toBe("Grandmother's find in Surabaya.");
 });
 
 test("sections come back in category-template order, empty ones included", () => {
