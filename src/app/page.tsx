@@ -46,7 +46,7 @@ function viewUrl(
 // One pill style for the stage chips; active chips invert.
 function chipClass(active: boolean): string {
   return active
-    ? "rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background"
+    ? "rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
     : "rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:text-foreground";
 }
 
@@ -83,7 +83,7 @@ export default async function HomePage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 p-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
           The family archive
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -94,9 +94,9 @@ export default async function HomePage({
       {attentionRows.length > 0 ? (
         <section
           aria-label="Needs attention"
-          className="rounded-xl border border-border bg-muted/40 p-4"
+          className="rounded-xl border border-brass/30 bg-accent p-4"
         >
-          <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="text-xs font-medium uppercase tracking-wide text-accent-foreground">
             Needs attention
           </h2>
           <ul className="mt-2 flex flex-col gap-1.5">
@@ -223,7 +223,7 @@ export default async function HomePage({
                       </div>
                     )}
                     <div className="flex min-w-0 flex-col gap-1.5">
-                      <span className="font-medium break-words">
+                      <span className="font-heading text-lg font-semibold leading-snug break-words">
                         {item.name}
                       </span>
                       <div className="flex flex-wrap gap-1.5">

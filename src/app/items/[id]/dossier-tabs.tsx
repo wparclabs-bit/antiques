@@ -31,7 +31,7 @@ export function DossierTabs({
             onClick={() => setActive(index)}
             className={
               active === index
-                ? "shrink-0 rounded-full bg-foreground px-3.5 py-1.5 text-sm font-medium text-background"
+                ? "shrink-0 rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground"
                 : "shrink-0 rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
             }
           >

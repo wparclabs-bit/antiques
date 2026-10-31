@@ -30,7 +30,7 @@ export default async function EditItemPage({
         >
           ← {item.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
+        <h1 className="mt-2 font-heading text-2xl font-semibold tracking-tight">
           Edit Item
         </h1>
         <p className="text-sm text-muted-foreground">

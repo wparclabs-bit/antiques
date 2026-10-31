@@ -33,7 +33,7 @@ export default async function SaleLogPage() {
           ← Catalog
         </Link>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Sale log</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">Sale log</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Every sale the family has recorded — what each piece actually
             sold for, where, and when. Prices compound here with every sale.

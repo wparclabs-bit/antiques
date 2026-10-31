@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { LayoutGrid, Plus, ReceiptText, Settings } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { signOut } from "@/lib/auth/actions";
 import { getSessionUser } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
@@ -26,7 +28,7 @@ export async function AppNav() {
       {/* Desktop top bar. */}
       <header className="hidden border-b border-border bg-background sm:block">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-3">
-          <Link href="/" className="text-sm font-semibold tracking-tight">
+          <Link href="/" className="font-heading text-lg font-semibold tracking-tight">
             Antiques · family archive
           </Link>
           <nav className="flex items-center gap-1">
@@ -66,22 +68,22 @@ export async function AppNav() {
 }
 
 const BOTTOM_DESTINATIONS = [
-  { href: "/", label: "Catalog", glyph: "▦" },
-  { href: "/items/new", label: "Add", glyph: "+" },
-  { href: "/sales", label: "Sale log", glyph: "≡" },
-  { href: "/settings", label: "More", glyph: "⚙" },
+  { href: "/", label: "Catalog", Icon: LayoutGrid },
+  { href: "/items/new", label: "Add", Icon: Plus },
+  { href: "/sales", label: "Sale log", Icon: ReceiptText },
+  { href: "/settings", label: "More", Icon: Settings },
 ] as const;
 
 function BottomLink({
   href,
   label,
-  glyph,
+  Icon,
 }: {
   href: string;
   label: string;
-  glyph: string;
+  Icon: LucideIcon;
 }) {
-  const primary = glyph === "+";
+  const primary = href === "/items/new";
   return (
     <Link
       href={href}
@@ -94,14 +96,12 @@ function BottomLink({
       {primary ? (
         <span
           aria-hidden
-          className="flex size-7 items-center justify-center rounded-full bg-foreground text-base leading-none text-background"
+          className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground"
         >
-          {glyph}
+          <Icon className="size-4" />
         </span>
       ) : (
-        <span aria-hidden className="text-base leading-none">
-          {glyph}
-        </span>
+        <Icon aria-hidden className="size-5" />
       )}
       {label}
     </Link>
