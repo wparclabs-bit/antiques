@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth/session";
 import { getShippingSettings } from "@/lib/shipping/actions";
 import { getSocialPlatforms } from "@/lib/social/actions";
+import { getShowcaseSettings } from "@/lib/showcase/settings";
 import { formatIdr } from "@/lib/catalog/display";
 import {
   Card,
@@ -24,6 +25,7 @@ import {
   UpdatePricingSettingsForm,
   UpdateRateForm,
 } from "./settings-forms";
+import { ShowcaseHeroForm, ShowcaseIdentityForm } from "./showcase-forms";
 import { InviteForm } from "../invite-form";
 
 // The page reads the session cookie, so it must render per request.
@@ -39,9 +41,10 @@ export default async function SettingsPage() {
     redirect("/family/login");
   }
 
-  const [settings, platforms] = await Promise.all([
+  const [settings, platforms, showcase] = await Promise.all([
     getShippingSettings(),
     getSocialPlatforms(),
+    getShowcaseSettings(),
   ]);
   if (!settings) {
     redirect("/family/login");
@@ -77,6 +80,24 @@ export default async function SettingsPage() {
           </p>
         </div>
       </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Showcase</CardTitle>
+          <CardDescription>
+            The public face of the collection at the app&rsquo;s front door
+            (ADR-0004) — the name, tagline, hero image, and the WhatsApp
+            number buyers reach. Buyers never log in or transact there; these
+            details are everything they can see about <em>you</em>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <ShowcaseIdentityForm settings={showcase} />
+          <div className="border-t border-border pt-4">
+            <ShowcaseHeroForm heroUrl={showcase.heroUrl} />
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

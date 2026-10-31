@@ -317,3 +317,20 @@ model Photo {
 
   @@index([itemId])
 }
+
+// Singleton row (id "main") holding the public Showcase's identity and
+// contact details (ticket 02): the collection name and tagline shown on the
+// landing page, the dedicated WhatsApp number buyers reach, and the hero
+// image — one Cloudinary original (folder antiques/showcase), swappable
+// without code changes. Unset fields degrade gracefully: a placeholder
+// name, no tagline, and — until a number exists — no WhatsApp buttons
+// anywhere on the public pages.
+model ShowcaseSetting {
+  id                String   @id
+  collectionName    String
+  tagline           String?
+  whatsappNumber    String?
+  heroImagePublicId String?
+  heroImageFormat   String?
+  updatedAt         DateTime @updatedAt
+}

@@ -98,6 +98,12 @@ export async function uploadItemPhoto(file: File): Promise<StoredPhoto> {
   return uploadImage("antiques/items", file);
 }
 
+// The Showcase hero image (ticket 02) lives in its own folder — one file,
+// swapped whole, never part of a family photo cleanup.
+export async function uploadShowcaseHero(file: File): Promise<StoredPhoto> {
+  return uploadImage("antiques/showcase", file);
+}
+
 // Certificate scans live beside item photos, in their own folder, so a
 // family photo cleanup can never touch compliance evidence.
 export async function uploadCertificateScan(file: File): Promise<StoredPhoto> {
@@ -134,14 +140,22 @@ export async function destroyItemPhoto(publicId: string): Promise<void> {
   }
 }
 
+// A derived display URL scaled to fit `maxEdge` on the longest side
+// (c_limit never enlarges) — the general form photoVariantUrl specializes.
+export function imageUrl(
+  photo: { publicId: string; format: string },
+  maxEdge: number
+): string | null {
+  const config = storageConfig();
+  if (!config) return null;
+  return `https://res.cloudinary.com/${config.cloudName}/image/upload/f_auto,q_auto,c_limit,w_${maxEdge},h_${maxEdge}/${photo.publicId}.${photo.format}`;
+}
+
 export function photoVariantUrl(
   photo: { publicId: string; format: string },
   variant: PhotoVariantName
 ): string | null {
-  const config = storageConfig();
-  if (!config) return null;
-  const max = PHOTO_VARIANTS[variant];
-  return `https://res.cloudinary.com/${config.cloudName}/image/upload/f_auto,q_auto,c_limit,w_${max},h_${max}/${photo.publicId}.${photo.format}`;
+  return imageUrl(photo, PHOTO_VARIANTS[variant]);
 }
 
 // The same variant, but served as a file download (Cloudinary's
