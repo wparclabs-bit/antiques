@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { requireOwner } from "@/lib/auth/session";
+import { revalidateShowcase } from "@/lib/revalidate";
 import { SHOWCASE_LANG_COOKIE } from "./language";
 import {
   destroyItemPhoto,
@@ -58,6 +59,7 @@ export async function updateShowcaseSettings(
     update: { collectionName, tagline: tagline || null, whatsappNumber },
   });
 
+  revalidateShowcase();
   revalidatePath("/family/settings");
   revalidatePath("/");
   return { error: null };
@@ -98,6 +100,7 @@ export async function updateShowcaseHero(
     },
   });
 
+  revalidateShowcase();
   revalidatePath("/family/settings");
   revalidatePath("/");
   return { error: null };
@@ -118,6 +121,7 @@ export async function removeShowcaseHero(): Promise<void> {
     update: { heroImagePublicId: null, heroImageFormat: null },
   });
 
+  revalidateShowcase();
   revalidatePath("/family/settings");
   revalidatePath("/");
 }
@@ -180,6 +184,7 @@ export async function updateTopItems(
   // (chosenIds is used by the clear-then-set flow above; kept for clarity.)
   void chosenIds;
 
+  revalidateShowcase();
   revalidatePath("/family/settings");
   revalidatePath("/");
   return { error: null };

@@ -31,6 +31,10 @@ export const nextNavigation = {
 
 export const nextCache = {
   revalidatePath: () => {},
+  revalidateTag: () => {},
+  // The Showcase's cached reads call these; no-ops in tests (no runtime).
+  cacheTag: () => {},
+  cacheLife: () => {},
 };
 
 export const nextServer = {

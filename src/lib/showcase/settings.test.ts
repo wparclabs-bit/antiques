@@ -48,12 +48,16 @@ beforeEach(async () => {
   cookieStore.clear();
 });
 
-test("reading the settings creates the singleton with the defaults", async () => {
+test("reading the settings returns the defaults without creating a row", async () => {
   const settings = await getShowcaseSettings();
   expect(settings.collectionName).toBe("Our Indonesian Antiques");
   expect(settings.tagline).toBe("Pieces that tell a story.");
   expect(settings.whatsappNumber).toBeNull();
   expect(settings.heroUrl).toBeNull();
+  // The cached read is a pure read — no row appears until the family saves.
+  expect(
+    await prisma.$queryRawUnsafe(`SELECT count(*)::int AS n FROM "ShowcaseSetting"`)
+  ).toEqual([{ n: 0 }]);
 });
 
 test("the Owner updates name, tagline, and WhatsApp number", async () => {

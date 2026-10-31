@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { imageUrl } from "@/lib/photos/cloudinary";
 
@@ -15,21 +16,21 @@ export type ShowcaseSettingsView = {
   heroUrl: string | null;
 };
 
-// Creates the singleton with the defaults on first touch, so neither the
-// Settings page nor a public page can ever meet nulls here.
+// Edge-cached like the item reads (busted by the Settings actions). A pure
+// read — if the row does not exist yet, the defaults apply and no write
+// happens inside the cached scope.
 export async function getShowcaseSettings(): Promise<ShowcaseSettingsView> {
-  const row = await prisma.showcaseSetting.upsert({
-    where: { id: "main" },
-    create: { id: "main", collectionName: DEFAULT_COLLECTION_NAME, tagline: DEFAULT_TAGLINE },
-    update: {},
-  });
+  "use cache";
+  cacheTag("showcase");
+  cacheLife("minutes");
+  const row = await prisma.showcaseSetting.findUnique({ where: { id: "main" } });
 
   return {
-    collectionName: row.collectionName,
-    tagline: row.tagline,
-    whatsappNumber: row.whatsappNumber,
+    collectionName: row?.collectionName ?? DEFAULT_COLLECTION_NAME,
+    tagline: row?.tagline ?? DEFAULT_TAGLINE,
+    whatsappNumber: row?.whatsappNumber ?? null,
     heroUrl:
-      row.heroImagePublicId && row.heroImageFormat
+      row?.heroImagePublicId && row?.heroImageFormat
         ? imageUrl({ publicId: row.heroImagePublicId, format: row.heroImageFormat }, 1600)
         : null,
   };

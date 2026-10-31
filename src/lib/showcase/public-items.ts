@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import { CATEGORY_TEMPLATES } from "@/lib/catalog/categories";
@@ -21,7 +22,15 @@ export const SHOWCASE_STATES = [
   "RESERVED",
 ] as const satisfies readonly ItemState[];
 
-export type ShowcasePhoto = { url: string; width: number; height: number };
+// `url` is the large view (piece page main photo, Open Graph); `small`
+// serves the cards, the top strip, and thumbnails — a 600px variant that
+// keeps the landing light on a phone.
+export type ShowcasePhoto = {
+  url: string;
+  small: string;
+  width: number;
+  height: number;
+};
 
 export type ShowcaseItem = {
   id: string;
@@ -54,9 +63,14 @@ const publicSelect = {
   },
 };
 
-// Every Showcase page renders per request (same policy as the cockpit: the
-// family edits records and the window must show them immediately).
+// Every Showcase read is edge-cached under the "showcase" tag and busted by
+// the family's mutations (revalidateShowcase) — the window stays honest
+// within seconds of an edit while visitors get cached responses. The
+// cacheLife floor also covers changes made outside the app (direct DB work).
 export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
+  "use cache";
+  cacheTag("showcase");
+  cacheLife("minutes");
   const rows = await prisma.item.findMany({
     where: { state: { in: [...SHOWCASE_STATES] } },
     orderBy: [{ category: "asc" }, { updatedAt: "desc" }],
@@ -68,6 +82,9 @@ export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
 // Null for unknown ids AND for anything the Showcase never shows (Draft,
 // Sold, Shipped) — the public page simply doesn't exist for those.
 export async function getShowcaseItem(id: string): Promise<ShowcaseItem | null> {
+  "use cache";
+  cacheTag("showcase");
+  cacheLife("minutes");
   const row = await prisma.item.findFirst({
     where: { id, state: { in: [...SHOWCASE_STATES] } },
     select: publicSelect,
@@ -79,6 +96,9 @@ export async function getShowcaseItem(id: string): Promise<ShowcaseItem | null> 
 // only by the cockpit's Settings form; anything hidden from the Showcase
 // (sold, drafted) drops off the strip automatically.
 export async function listTopShowcaseItems(): Promise<ShowcaseItem[]> {
+  "use cache";
+  cacheTag("showcase");
+  cacheLife("minutes");
   const rows = await prisma.item.findMany({
     where: { state: { in: [...SHOWCASE_STATES] }, topRank: { not: null } },
     orderBy: { topRank: "asc" },
@@ -114,6 +134,7 @@ function toShowcaseItem(row: {
     photos: row.photos
       .map((photo) => ({
         url: imageUrl(photo, 1200) ?? "",
+        small: imageUrl(photo, 600) ?? "",
         width: photo.width,
         height: photo.height,
       }))

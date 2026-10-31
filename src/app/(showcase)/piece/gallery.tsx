@@ -4,13 +4,14 @@ import { useState } from "react";
 
 // The piece page's gallery: the lead photo big, the rest as thumbnails that
 // swap into the big frame on click. Plain state — no lightbox, no swiping,
-// just what a buyer needs to study a piece.
+// just what a buyer needs to study a piece. Thumbnails use the small (600px)
+// variant; the main frame keeps the large one.
 export function PieceGallery({
   photos,
   name,
   galleryLabel,
 }: {
-  photos: { url: string }[];
+  photos: { url: string; small: string }[];
   name: string;
   galleryLabel: string;
 }) {
@@ -55,7 +56,7 @@ export function PieceGallery({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already */}
               <img
-                src={photo.url}
+                src={photo.small}
                 alt=""
                 loading="lazy"
                 className="h-full w-full object-cover"

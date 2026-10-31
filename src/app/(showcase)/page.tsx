@@ -89,7 +89,7 @@ export default async function ShowcaseLanding() {
                   {item.photos[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
                     <img
-                      src={item.photos[0].url}
+                      src={item.photos[0].small}
                       alt={nameFor(lang, item)}
                       loading="lazy"
                       className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
@@ -171,7 +171,7 @@ function ItemCard({
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
           <img
-            src={photo.url}
+            src={photo.small}
             alt={displayName}
             loading="lazy"
             className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
