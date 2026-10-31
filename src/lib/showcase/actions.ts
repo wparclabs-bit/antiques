@@ -172,7 +172,6 @@ export async function updateTopItems(
     }
   }
 
-  const chosenIds = new Set(picked.map((pick) => pick.id));
   await prisma.$transaction([
     // Clear everything first — including items no longer picked...
     prisma.item.updateMany({ where: { topRank: { not: null } }, data: { topRank: null } }),
@@ -181,8 +180,6 @@ export async function updateTopItems(
       prisma.item.update({ where: { id: pick.id }, data: { topRank: pick.rank } })
     ),
   ]);
-  // (chosenIds is used by the clear-then-set flow above; kept for clarity.)
-  void chosenIds;
 
   revalidateShowcase();
   revalidatePath("/family/settings");
