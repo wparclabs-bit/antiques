@@ -7,6 +7,7 @@ import { CATEGORY_TEMPLATES, templateFor } from "./categories";
 
 export type ItemFormValues = {
   name: string;
+  nameAlt: string | null;
   category: ItemCategory;
   fiftyYearsOld: boolean;
   conditionNotes: string | null;
@@ -25,6 +26,7 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
   const fieldErrors: Record<string, string> = {};
 
   const name = String(formData.get("name") ?? "").trim();
+  const nameAlt = String(formData.get("nameAlt") ?? "").trim();
   if (!name) fieldErrors.name = "Enter a name.";
   else if (name.length > MAX_TEXT_LENGTH)
     fieldErrors.name = "Keep the name under 500 characters.";
@@ -87,6 +89,7 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
     ok: true,
     values: {
       name,
+      nameAlt: nameAlt || null,
       category: category as ItemCategory,
       fiftyYearsOld,
       conditionNotes: conditionNotes || null,

@@ -78,6 +78,11 @@ model Item {
   // filled when the family feels like it; the Showcase falls back to the
   // main story when only one exists.
   provenanceAlt          String?
+  // The same piece's name in the visitor's other language (companion to
+  // provenanceAlt): the cockpit convention is English-facing main name,
+  // Indonesian second name. The Showcase falls back to the main name when
+  // only one exists.
+  nameAlt                String?
   // The family's hand-picked "Top 5" (ticket 08): 1–5 means that position on
   // the Showcase's highlight strip; null means not highlighted. Set only
   // through the Settings form, which enforces uniqueness and public-visible

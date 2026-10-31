@@ -56,6 +56,7 @@ export type SkbcbStatus = {
 export type ItemDetail = {
   id: string;
   name: string;
+  nameAlt: string | null;
   category: ItemCategory;
   state: ItemState;
   fiftyYearsOld: boolean;
@@ -240,6 +241,7 @@ export async function createItem(
   const item = await prisma.item.create({
     data: {
       name: validated.values.name,
+      nameAlt: validated.values.nameAlt,
       category: validated.values.category,
       fiftyYearsOld: validated.values.fiftyYearsOld,
       conditionNotes: validated.values.conditionNotes,
@@ -366,6 +368,7 @@ export async function updateItem(
     where: { id },
     data: {
       name: validated.values.name,
+      nameAlt: validated.values.nameAlt,
       category: validated.values.category,
       fiftyYearsOld: validated.values.fiftyYearsOld,
       conditionNotes: validated.values.conditionNotes,
@@ -391,6 +394,7 @@ export async function getItem(id: string): Promise<ItemDetail | null> {
   return {
     id: item.id,
     name: item.name,
+    nameAlt: item.nameAlt,
     category: item.category,
     state: item.state,
     fiftyYearsOld: item.fiftyYearsOld,

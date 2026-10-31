@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { templateFor } from "@/lib/catalog/categories";
-import { getShowcaseItem, storyFor, storyTeaser } from "@/lib/showcase/public-items";
+import {
+  getShowcaseItem,
+  nameFor,
+  storyFor,
+  storyTeaser,
+} from "@/lib/showcase/public-items";
 import { getShowcaseSettings, whatsappEnquireUrl } from "@/lib/showcase/settings";
 import { getShowcaseLanguage } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, enquireMessage, STRINGS } from "@/lib/showcase/i18n";
@@ -29,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/piece/[id]">) {
   if (!item) return { title: settings.collectionName };
 
   return {
-    title: `${item.name} — ${settings.collectionName}`,
+    title: `${nameFor(lang, item)} — ${settings.collectionName}`,
     description: storyTeaser(storyFor(lang, item)) ?? undefined,
     openGraph: item.photos[0] ? { images: [item.photos[0].url] } : undefined,
   };
@@ -46,8 +51,9 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
   if (!item) notFound();
 
   const t = STRINGS[lang];
+  const displayName = nameFor(lang, item);
   const template = templateFor(item.category);
-  const enquire = whatsappEnquireUrl(settings.whatsappNumber, enquireMessage(lang, item.name));
+  const enquire = whatsappEnquireUrl(settings.whatsappNumber, enquireMessage(lang, displayName));
 
   return (
     <div className="flex flex-col gap-10 pb-16 pt-8 md:pt-10">
@@ -64,7 +70,7 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
       <section className="px-6 md:px-10">
         <PieceGallery
           photos={item.photos}
-          name={item.name}
+          name={displayName}
           galleryLabel={t.gallery}
         />
       </section>
@@ -74,7 +80,7 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
           <p className="text-sm font-bold uppercase tracking-wide text-black/55 dark:text-white/55">
             {CATEGORY_LABELS[lang][item.category]}
           </p>
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{item.name}</h1>
+          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{displayName}</h1>
         </div>
 
         {storyFor(lang, item) ? (

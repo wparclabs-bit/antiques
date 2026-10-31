@@ -43,6 +43,7 @@ export default async function EditItemPage({
         initial={{
           id: item.id,
           name: item.name,
+          nameAlt: item.nameAlt,
           category: item.category,
           fiftyYearsOld: item.fiftyYearsOld,
           conditionNotes: item.conditionNotes,

@@ -26,6 +26,7 @@ export type ShowcasePhoto = { url: string; width: number; height: number };
 export type ShowcaseItem = {
   id: string;
   name: string;
+  nameAlt: string | null;
   category: ItemCategory;
   state: ItemState;
   provenance: string | null;
@@ -39,6 +40,7 @@ export type ShowcaseItem = {
 const publicSelect = {
   id: true,
   name: true,
+  nameAlt: true,
   category: true,
   state: true,
   provenance: true,
@@ -88,6 +90,7 @@ export async function listTopShowcaseItems(): Promise<ShowcaseItem[]> {
 function toShowcaseItem(row: {
   id: string;
   name: string;
+  nameAlt: string | null;
   category: ItemCategory;
   state: ItemState;
   provenance: string | null;
@@ -100,6 +103,7 @@ function toShowcaseItem(row: {
   return {
     id: row.id,
     name: row.name,
+    nameAlt: row.nameAlt,
     category: row.category,
     state: row.state,
     provenance: row.provenance,
@@ -126,6 +130,16 @@ export function storyFor(
 ): string | null {
   if (lang === "id") return item.provenanceAlt ?? item.provenance;
   return item.provenance ?? item.provenanceAlt;
+}
+
+// The name follows the same rule (ticket 08 follow-up): Indonesian readers
+// get the second name when it exists, everyone else the main name.
+export function nameFor(
+  lang: "en" | "id",
+  item: { name: string; nameAlt: string | null }
+): string {
+  if (lang === "id") return item.nameAlt ?? item.name;
+  return item.name;
 }
 
 // The card's one-line teaser: the story's first non-empty line, trimmed to

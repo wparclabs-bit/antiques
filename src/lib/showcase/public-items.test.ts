@@ -16,6 +16,7 @@ import {
   getShowcaseItem,
   groupShowcaseByCategory,
   listShowcaseItems,
+  nameFor,
   storyTeaser,
 } from "./public-items";
 
@@ -125,6 +126,16 @@ test("the teaser takes the story's first line and trims to one line", () => {
   );
   const long = "A".repeat(120);
   expect(storyTeaser(long)).toBe(`${"A".repeat(87)}…`);
+});
+
+test("the name follows the visitor's language, falling back to the main one", () => {
+  const both = { name: "Antique Teak Cabinet", nameAlt: "Lemari Jati Antik" };
+  expect(nameFor("en", both)).toBe("Antique Teak Cabinet");
+  expect(nameFor("id", both)).toBe("Lemari Jati Antik");
+
+  const mainOnly = { name: "Kursi Betawi", nameAlt: null };
+  expect(nameFor("en", mainOnly)).toBe("Kursi Betawi");
+  expect(nameFor("id", mainOnly)).toBe("Kursi Betawi");
 });
 
 test("sections come back in category-template order, empty ones included", () => {

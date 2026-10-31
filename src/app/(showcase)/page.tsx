@@ -8,6 +8,7 @@ import {
   groupShowcaseByCategory,
   listShowcaseItems,
   listTopShowcaseItems,
+  nameFor,
   storyFor,
   storyTeaser,
   type ShowcaseItem,
@@ -89,18 +90,18 @@ export default async function ShowcaseLanding() {
                     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
                     <img
                       src={item.photos[0].url}
-                      alt={item.name}
+                      alt={nameFor(lang, item)}
                       loading="lazy"
                       className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
                     />
                   ) : (
                     <span className="px-3 text-center text-xs text-black/40 dark:text-white/40">
-                      {item.name}
+                      {nameFor(lang, item)}
                     </span>
                   )}
                 </div>
                 <p className="mt-2 text-sm font-bold leading-snug group-hover:underline">
-                  {item.name}
+                  {nameFor(lang, item)}
                 </p>
               </Link>
             ))}
@@ -155,6 +156,7 @@ function ItemCard({
   viewPiece: string;
 }) {
   const photo = item.photos[0];
+  const displayName = nameFor(lang, item);
   const teaser = storyTeaser(storyFor(lang, item));
   return (
     <Link
@@ -170,19 +172,19 @@ function ItemCard({
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
           <img
             src={photo.url}
-            alt={item.name}
+            alt={displayName}
             loading="lazy"
             className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
           />
         ) : (
           <span className="px-6 text-center text-sm text-black/40 dark:text-white/40">
-            {item.name}
+            {displayName}
           </span>
         )}
       </div>
       <div className={`flex flex-col gap-2 ${flip ? "md:order-1" : ""}`}>
         <h3 className="text-xl font-bold tracking-tight group-hover:underline md:text-2xl">
-          {item.name}
+          {displayName}
         </h3>
         {teaser ? (
           <p className="leading-relaxed text-black/60 dark:text-white/60">{teaser}</p>

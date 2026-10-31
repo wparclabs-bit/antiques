@@ -34,6 +34,7 @@ import {
 export type ItemFormInitialValues = {
   id: string;
   name: string;
+  nameAlt: string | null;
   category: ItemCategory;
   fiftyYearsOld: boolean;
   conditionNotes: string | null;
@@ -145,6 +146,21 @@ export function ItemForm({
           aria-invalid={state.fieldErrors.name ? true : undefined}
         />
         <FormError message={state.fieldErrors.name} />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="item-name-alt">Name — second language (optional)</Label>
+        <Input
+          id="item-name-alt"
+          name="nameAlt"
+          maxLength={500}
+          placeholder="The same name in the other language — e.g. Lemari Jati Antik"
+          defaultValue={initial?.nameAlt ?? ""}
+        />
+        <p className="text-xs text-muted-foreground">
+          The Showcase shows this one to Indonesian readers and the main name
+          to English readers; when only one name exists, everyone reads it.
+        </p>
       </div>
 
       <div className="flex flex-col gap-2">
