@@ -14,9 +14,13 @@ the page never blocks on it.
 
 **Blocked by:** 04, 05 (translates the pages that exist).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] Every Showcase UI string exists in EN + ID; toggle persists, default EN
-- [ ] Item carries the optional second story; cockpit edit form exposes it
-- [ ] Public teaser + item page show the story in the chosen language, falling back gracefully
-- [ ] Migration applied, Prisma client regenerated; suite, typecheck, lint, build clean
+- [x] Every Showcase UI string exists in EN + ID; toggle persists, default EN
+- [x] Item carries the optional second story; cockpit edit form exposes it
+- [x] Public teaser + item page show the story in the chosen language, falling back gracefully
+- [x] Migration applied, Prisma client regenerated; suite, typecheck, lint, build clean
+
+## Comments
+
+**2026-10-31 (agent):** Implemented. Commit `f5b8d79`. Migration `20261031150824_item_second_story` adds `Item.provenanceAlt`; create/update/validation/ItemDetail/ItemFormInitialValues all carry it; the item form gains the optional second-story textarea with an explanatory note. Language = `showcase_lang` cookie (server action `setShowcaseLanguage`; server-rendered strings, no locale routing, default EN, remembered a year). Dictionary in `src/lib/showcase/i18n.ts` (UI strings + the eight category labels in EN/ID + pre-filled enquire messages). `storyFor(lang, item)`: ID readers get `provenanceAlt` when it exists, everyone falls back to the main story — the page never blocks on the second story.

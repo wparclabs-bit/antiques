@@ -103,7 +103,9 @@ export async function updateShowcaseHero(
   return { error: null };
 }
 
-export async function removeShowcaseHero(): Promise<ActionState> {
+// Plain form action (no useActionState): the remove button needs no error
+// state — the page re-renders with the hero gone, or the action throws.
+export async function removeShowcaseHero(): Promise<void> {
   await requireOwner();
 
   const existing = await prisma.showcaseSetting.findUnique({ where: { id: "main" } });
@@ -118,7 +120,6 @@ export async function removeShowcaseHero(): Promise<ActionState> {
 
   revalidatePath("/family/settings");
   revalidatePath("/");
-  return { error: null };
 }
 
 // The visitor's EN·ID choice (ticket 06): a cookie the per-request pages

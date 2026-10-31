@@ -13,10 +13,14 @@ shared in chats. Data only through the ticket-03 module.
 
 **Blocked by:** 03, 04 (needs the wall and the shell it sits in).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] `/piece/[id]` renders gallery → story → condition → attributes → prefilled WhatsApp enquire → back link
-- [ ] Draft/Sold/Shipped/unknown ids render not-found
-- [ ] Open Graph metadata with name + first photo (WhatsApp link previews work)
-- [ ] No private fields anywhere in the payload or render
-- [ ] Works at phone width; suite, typecheck, lint, build clean
+- [x] `/piece/[id]` renders gallery → story → condition → attributes → prefilled WhatsApp enquire → back link
+- [x] Draft/Sold/Shipped/unknown ids render not-found
+- [x] Open Graph metadata with name + first photo (WhatsApp link previews work)
+- [x] No private fields anywhere in the payload or render
+- [x] Works at phone width; suite, typecheck, lint, build clean
+
+## Comments
+
+**2026-10-31 (agent):** Implemented. Commit `f5b8d79`. `/piece/[id]`: lead photo + thumbnail strip, story (visitor's language, see 06), condition, category-template details, yellow WhatsApp enquire (pre-filled with the piece's name in the visitor's language), back link. Draft/Sold/Shipped/unknown ⇒ `notFound()` (renders the shared 404 — "Back to the Catalog" goes to /family; revisit if buyer-facing 404 copy ever matters). Open Graph: title = name, image = first photo → WhatsApp link previews work.

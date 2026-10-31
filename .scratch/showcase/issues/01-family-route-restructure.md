@@ -13,11 +13,32 @@ ticket 04 lands, `/` shows a simple interim placeholder ("The Showcase is coming
 
 **Blocked by:** None (can start immediately — after the pass-2 work is committed, see spec Pre-flight).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] All cockpit pages and route handlers live under `/family/*` at their new addresses
-- [ ] `requireUser` redirects to `/family/login`; signing in lands on `/family`
-- [ ] Every `revalidatePath` target updated; server actions still refresh the correct pages
-- [ ] Interim placeholder at `/` with a working "Family login" link
-- [ ] Full test suite passes; typecheck, lint, build clean
+- [x] All cockpit pages and route handlers live under `/family/*` at their new addresses
+- [x] `requireUser` redirects to `/family/login`; signing in lands on `/family`
+- [x] Every `revalidatePath` target updated; server actions still refresh the correct pages
+- [x] Interim placeholder at `/` with a working "Family login" link
+- [x] Full test suite passes; typecheck, lint, build clean
 - [ ] Browser pass: sign in and visit every cockpit page at its new address; old `/items` etc. correctly 404
+
+## Comments
+
+**2026-10-31 (agent):** Implemented. Commit `292c7ee`, deployed to production, smoke-tested with curl:
+`/` → 200 (placeholder, title "Our Indonesian Antiques"); `/family` → 307 → `/family/login` (proxy gate);
+`/family/login` → 200; old `/items` → 404. 136 tests green; typecheck/lint/build clean.
+
+Details worth recording:
+- **`src/proxy.ts` was the real gate** — Next 16 middleware at the src root (not per-page redirects alone).
+  Its matcher is now `["/family", "/family/:path*"]`, so `/` is genuinely public and the gate never fires there.
+- Typed-route generics moved with the files: `PageProps<"/family/items/[id]">`, `LayoutProps<"/family">`;
+  stale `.next/dev` types had to be cleared (`rm -rf .next && npx next typegen`) before typecheck went green.
+- Root layout is now a pure shell (fonts + body); `AppNav` + the phone bottom-bar clearance moved to a new
+  `src/app/family/layout.tsx`. `not-found.tsx`'s "Back to the Catalog" now points at `/family`.
+- One-time fix needed in ESLint config: ignore `.claude/**` (local agent tooling was being linted).
+- The interim placeholder carries the collection name the Owner chose in the grilling:
+  "Our Indonesian Antiques" (Settings-editable once ticket 02 adds the Showcase section).
+
+**Remaining for the human:** the browser pass above — sign in at the new `/family/login`, tap through
+Catalog / Add / Sale log / Export / Clearance / Settings on desktop and phone.
+
