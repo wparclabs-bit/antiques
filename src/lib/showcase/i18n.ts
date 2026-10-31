@@ -2,27 +2,30 @@ import type { ItemCategory } from "@/generated/prisma/enums";
 
 // The Showcase's two languages (ticket 06). Pure module — no server imports —
 // so both server pages and client toggles read it. UI strings translate;
-// item stories show as the family typed them (main story for English, the
-// optional second story for Indonesian, falling back to whichever exists).
+// item names and stories follow the family's convention: the main fields
+// are what Indonesian readers see, and the optional second fields carry the
+// English version (see nameFor/storyFor in public-items.ts).
 
 export type Lang = "en" | "id";
 
+const EN_STRINGS = {
+  viewPiece: "View piece",
+  enquire: "Enquire about this piece",
+  comingSoon: "Pieces coming soon",
+  story: "The story",
+  condition: "Condition",
+  details: "Details",
+  back: "Back to the collection",
+  familyLogin: "Family login",
+  curated: "Curated by our family",
+  sidebarCta: "Message us on WhatsApp",
+  sidebarCtaBody: "Hello, I'm interested in your antique collection.",
+  photos: "Photos",
+  topPicks: "Top picks",
+};
+
 export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
-  en: {
-    viewPiece: "View piece",
-    enquire: "Enquire about this piece",
-    comingSoon: "Pieces coming soon",
-    story: "The story",
-    condition: "Condition",
-    details: "Details",
-    back: "Back to the collection",
-    familyLogin: "Family login",
-    curated: "Curated by our family",
-    sidebarCta: "Message us on WhatsApp",
-    sidebarCtaBody: "Hello, I'm interested in your antique collection.",
-    gallery: "Photos",
-    topPicks: "Top picks",
-  },
+  en: EN_STRINGS,
   id: {
     viewPiece: "Lihat barang",
     enquire: "Tanya tentang barang ini",
@@ -35,25 +38,14 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     curated: "Dikurasi oleh keluarga kami",
     sidebarCta: "Hubungi kami di WhatsApp",
     sidebarCtaBody: "Halo, saya tertarik dengan koleksi antik Anda.",
-    gallery: "Foto",
+    photos: "Foto",
     topPicks: "Pilihan utama",
   },
 };
 
-export type ShowcaseString =
-  | "viewPiece"
-  | "enquire"
-  | "comingSoon"
-  | "story"
-  | "condition"
-  | "details"
-  | "back"
-  | "familyLogin"
-  | "curated"
-  | "sidebarCta"
-  | "sidebarCtaBody"
-  | "gallery"
-  | "topPicks";
+// Derived from the English dictionary, so a new string cannot be added to
+// one language and forgotten in the other — the compiler refuses.
+export type ShowcaseString = keyof typeof EN_STRINGS;
 
 // The eight categories in the visitor's language (the cockpit's template
 // labels stay English — this is the public translation of the same list).

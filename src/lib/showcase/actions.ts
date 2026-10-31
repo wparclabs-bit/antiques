@@ -4,14 +4,15 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { requireOwner } from "@/lib/auth/session";
-import { revalidateShowcase } from "@/lib/revalidate";
+import { revalidateShowcaseAndSettings } from "@/lib/revalidate";
 import { SHOWCASE_LANG_COOKIE } from "./language";
 import {
   destroyItemPhoto,
   photoUploadProblem,
   uploadShowcaseHero,
 } from "@/lib/photos/cloudinary";
-import { DEFAULT_COLLECTION_NAME } from "./settings";
+import { DEFAULT_COLLECTION_NAME, whatsappDigits } from "./settings";
+import { SHOWCASE_STATES } from "./public-items";
 
 // Owner-only Server Actions for the Showcase's Settings card (ticket 02).
 
@@ -19,12 +20,6 @@ export type ActionState = { error: string | null };
 
 const NAME_MAX = 80;
 const TAGLINE_MAX = 160;
-
-function whatsappDigits(value: string): string | null {
-  const digits = value.replace(/\D/g, "");
-  if (digits.length < 8 || digits.length > 16) return null;
-  return digits;
-}
 
 export async function updateShowcaseSettings(
   _prevState: ActionState,
@@ -59,9 +54,7 @@ export async function updateShowcaseSettings(
     update: { collectionName, tagline: tagline || null, whatsappNumber },
   });
 
-  revalidateShowcase();
-  revalidatePath("/family/settings");
-  revalidatePath("/");
+  revalidateShowcaseAndSettings();
   return { error: null };
 }
 
@@ -100,9 +93,7 @@ export async function updateShowcaseHero(
     },
   });
 
-  revalidateShowcase();
-  revalidatePath("/family/settings");
-  revalidatePath("/");
+  revalidateShowcaseAndSettings();
   return { error: null };
 }
 
@@ -121,9 +112,7 @@ export async function removeShowcaseHero(): Promise<void> {
     update: { heroImagePublicId: null, heroImageFormat: null },
   });
 
-  revalidateShowcase();
-  revalidatePath("/family/settings");
-  revalidatePath("/");
+  revalidateShowcaseAndSettings();
 }
 
 // The visitor's EN·ID choice (ticket 06): a cookie the per-request pages
@@ -162,7 +151,7 @@ export async function updateTopItems(
 
   for (const { rank, id } of picked) {
     const item = await prisma.item.findFirst({
-      where: { id, state: { in: ["CATALOGED", "LISTED", "RESERVED"] } },
+      where: { id, state: { in: [...SHOWCASE_STATES] } },
       select: { id: true },
     });
     if (!item) {
@@ -181,8 +170,6 @@ export async function updateTopItems(
     ),
   ]);
 
-  revalidateShowcase();
-  revalidatePath("/family/settings");
-  revalidatePath("/");
+  revalidateShowcaseAndSettings();
   return { error: null };
 }

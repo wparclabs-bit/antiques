@@ -10,20 +10,31 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ItemCategory } from "@/generated/prisma/enums";
+import { CATEGORY_TEMPLATES } from "@/lib/catalog/categories";
 
-// The eight showcase sections, in display order: the anchor slug each one
-// is bookmarked by and the icon it wears in the sidebar and section headers.
+// The eight showcase sections, in display order — the order itself comes
+// from CATEGORY_TEMPLATES (single source), so a new category cannot be
+// added to the catalog and forgotten here: the Record below refuses to
+// compile until the new category has a slug and an icon.
+const SLUGS_AND_ICONS: Record<
+  ItemCategory,
+  { slug: string; Icon: LucideIcon }
+> = {
+  FURNITURE: { slug: "furniture", Icon: Armchair },
+  CERAMICS_PORCELAIN: { slug: "ceramics", Icon: Amphora },
+  ART_PAINTINGS: { slug: "art", Icon: Palette },
+  BOOKS: { slug: "books", Icon: BookOpen },
+  WATCH: { slug: "watch", Icon: Watch },
+  PEN: { slug: "pen", Icon: PenTool },
+  FASHION: { slug: "fashion", Icon: Shirt },
+  OTHER: { slug: "other", Icon: Shapes },
+};
+
 export const CATEGORY_SECTIONS: Array<{
   category: ItemCategory;
   slug: string;
   Icon: LucideIcon;
-}> = [
-  { category: "FURNITURE", slug: "furniture", Icon: Armchair },
-  { category: "CERAMICS_PORCELAIN", slug: "ceramics", Icon: Amphora },
-  { category: "ART_PAINTINGS", slug: "art", Icon: Palette },
-  { category: "BOOKS", slug: "books", Icon: BookOpen },
-  { category: "WATCH", slug: "watch", Icon: Watch },
-  { category: "PEN", slug: "pen", Icon: PenTool },
-  { category: "FASHION", slug: "fashion", Icon: Shirt },
-  { category: "OTHER", slug: "other", Icon: Shapes },
-];
+}> = CATEGORY_TEMPLATES.map((template) => ({
+  category: template.id,
+  ...SLUGS_AND_ICONS[template.id],
+}));

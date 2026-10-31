@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { getShowcaseSettings } from "@/lib/showcase/settings";
 import { whatsappEnquireUrl } from "@/lib/showcase/settings";
-import { getShowcaseLanguage } from "@/lib/showcase/language";
+import { getShowcaseView } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import {
   groupShowcaseByCategory,
@@ -25,7 +24,7 @@ export const instant = false;
 export async function generateMetadata() {
   // Per request: dynamic boundary before Prisma (see the piece page).
   await connection();
-  const settings = await getShowcaseSettings();
+  const { settings } = await getShowcaseView();
   return {
     title: settings.collectionName,
     description: settings.tagline ?? undefined,
@@ -35,15 +34,17 @@ export async function generateMetadata() {
 export default async function ShowcaseLanding() {
   // Per request: dynamic boundary before Prisma (same as the piece page).
   await connection();
-  const [settings, lang, items, topItems] = await Promise.all([
-    getShowcaseSettings(),
-    getShowcaseLanguage(),
+  const [view, items, topItems] = await Promise.all([
+    getShowcaseView(),
     listShowcaseItems(),
     listTopShowcaseItems(),
   ]);
+  const { settings, lang } = view;
   const t = STRINGS[lang];
   const heroCta = whatsappEnquireUrl(settings.whatsappNumber, t.sidebarCtaBody);
-  const sections = groupShowcaseByCategory(items);
+  const itemsByCategory = new Map(
+    groupShowcaseByCategory(items).map((section) => [section.category, section.items])
+  );
 
   return (
     <div className="flex flex-col gap-16 pb-16 pt-8 md:gap-20 md:pt-10">
@@ -110,8 +111,8 @@ export default async function ShowcaseLanding() {
       ) : null}
 
       {/* One section per category, in template order — empty ones included. */}
-      {sections.map(({ category, items }, index) => {
-        const { slug, Icon } = CATEGORY_SECTIONS[index]!;
+      {CATEGORY_SECTIONS.map(({ category, slug, Icon }) => {
+        const items = itemsByCategory.get(category) ?? [];
         return (
           <section key={category} id={slug} className="scroll-mt-6 px-6 md:px-10">
             <h2 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">

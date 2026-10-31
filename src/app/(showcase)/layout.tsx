@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { getShowcaseSettings } from "@/lib/showcase/settings";
 import { whatsappEnquireUrl } from "@/lib/showcase/settings";
-import { getShowcaseLanguage } from "@/lib/showcase/language";
+import { getShowcaseView } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import { CATEGORY_SECTIONS } from "./category-meta";
 import { LanguageToggle } from "./language-toggle";
@@ -22,10 +21,7 @@ export default async function ShowcaseLayout({
 }) {
   // Per request: dynamic boundary before Prisma (see the piece page).
   await connection();
-  const [settings, lang] = await Promise.all([
-    getShowcaseSettings(),
-    getShowcaseLanguage(),
-  ]);
+  const { settings, lang } = await getShowcaseView();
   const t = STRINGS[lang];
   const sidebarCta = whatsappEnquireUrl(settings.whatsappNumber, t.sidebarCtaBody);
 

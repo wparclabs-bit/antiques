@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 // The public Showcase caches its reads at the edge under this tag (ADR-0004:
 // same content for every visitor, so it may be cached — unlike the cockpit).
@@ -7,6 +8,21 @@ import { revalidatePath, revalidateTag } from "next/cache";
 export function revalidateShowcase() {
   // "max": every cached profile under the tag goes stale immediately.
   revalidateTag("showcase", "max");
+}
+
+// The cache-side twin of revalidateShowcase: every cached Showcase read
+// opens with this, so the tag and freshness live in exactly one place.
+export function declareShowcaseCache() {
+  cacheTag("showcase");
+  cacheLife("minutes");
+}
+
+// The trio every Showcase Settings action needs: the public window, the
+// Settings page, and the landing (hero/top-5/name/tagline all render there).
+export function revalidateShowcaseAndSettings() {
+  revalidateShowcase();
+  revalidatePath("/family/settings");
+  revalidatePath("/");
 }
 
 // Every mutation that touches an Item (or its satellites — photos,

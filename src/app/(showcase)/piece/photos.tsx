@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 
-// The piece page's gallery: the lead photo big, the rest as thumbnails that
-// swap into the big frame on click. Plain state — no lightbox, no swiping,
-// just what a buyer needs to study a piece. Thumbnails use the small (600px)
-// variant; the main frame keeps the large one.
-export function PieceGallery({
+// The piece page's photo viewer: the lead photo big, the rest as thumbnails
+// that swap into the big frame on click. Plain state — no lightbox, no
+// swiping, just what a buyer needs to study a piece. Thumbnails use the
+// small (600px) variant; the main frame keeps the large one.
+export function PiecePhotos({
   photos,
   name,
-  galleryLabel,
+  photosLabel,
 }: {
   photos: { url: string; small: string }[];
   name: string;
-  galleryLabel: string;
+  photosLabel: string;
 }) {
   const [active, setActive] = useState(0);
 
@@ -46,7 +46,7 @@ export function PieceGallery({
               key={photo.url}
               type="button"
               onClick={() => setActive(index)}
-              aria-label={`${name} — ${galleryLabel} ${index + 1}`}
+              aria-label={`${name} — ${photosLabel} ${index + 1}`}
               aria-pressed={index === active}
               className={`aspect-square cursor-pointer overflow-hidden rounded-lg border-2 transition-opacity ${
                 index === active

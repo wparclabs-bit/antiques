@@ -1,5 +1,5 @@
-import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
+import { declareShowcaseCache } from "@/lib/revalidate";
 import { imageUrl } from "@/lib/photos/cloudinary";
 
 // The Showcase's identity and contact details (ticket 02): one singleton
@@ -21,8 +21,7 @@ export type ShowcaseSettingsView = {
 // happens inside the cached scope.
 export async function getShowcaseSettings(): Promise<ShowcaseSettingsView> {
   "use cache";
-  cacheTag("showcase");
-  cacheLife("minutes");
+  declareShowcaseCache();
   const row = await prisma.showcaseSetting.findUnique({ where: { id: "main" } });
 
   return {
@@ -36,6 +35,15 @@ export async function getShowcaseSettings(): Promise<ShowcaseSettingsView> {
   };
 }
 
+// Strips a phone number to the digits wa.me wants (8–16 of them); null when
+// the value cannot be a WhatsApp number. The single definition of "a valid
+// number" — the Settings action and the deep-link builder share it.
+export function whatsappDigits(value: string): string | null {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 16) return null;
+  return digits;
+}
+
 // The buyer's one-tap reach-the-family link: a WhatsApp deep link with the
 // message pre-filled. Null whenever no (valid) number is stored — callers
 // render no button at all, never a dead link.
@@ -44,7 +52,7 @@ export function whatsappEnquireUrl(
   message: string
 ): string | null {
   if (!number) return null;
-  const digits = number.replace(/\D/g, "");
-  if (digits.length < 8 || digits.length > 16) return null;
+  const digits = whatsappDigits(number);
+  if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

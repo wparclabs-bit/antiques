@@ -1,7 +1,7 @@
-import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import { CATEGORY_TEMPLATES } from "@/lib/catalog/categories";
+import { declareShowcaseCache } from "@/lib/revalidate";
 import { imageUrl } from "@/lib/photos/cloudinary";
 
 // ─── The wall (ADR-0004) ────────────────────────────────────────────────────
@@ -69,8 +69,7 @@ const publicSelect = {
 // cacheLife floor also covers changes made outside the app (direct DB work).
 export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
   "use cache";
-  cacheTag("showcase");
-  cacheLife("minutes");
+  declareShowcaseCache();
   const rows = await prisma.item.findMany({
     where: { state: { in: [...SHOWCASE_STATES] } },
     orderBy: [{ category: "asc" }, { updatedAt: "desc" }],
@@ -83,8 +82,7 @@ export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
 // Sold, Shipped) — the public page simply doesn't exist for those.
 export async function getShowcaseItem(id: string): Promise<ShowcaseItem | null> {
   "use cache";
-  cacheTag("showcase");
-  cacheLife("minutes");
+  declareShowcaseCache();
   const row = await prisma.item.findFirst({
     where: { id, state: { in: [...SHOWCASE_STATES] } },
     select: publicSelect,
@@ -97,8 +95,7 @@ export async function getShowcaseItem(id: string): Promise<ShowcaseItem | null> 
 // (sold, drafted) drops off the strip automatically.
 export async function listTopShowcaseItems(): Promise<ShowcaseItem[]> {
   "use cache";
-  cacheTag("showcase");
-  cacheLife("minutes");
+  declareShowcaseCache();
   const rows = await prisma.item.findMany({
     where: { state: { in: [...SHOWCASE_STATES] }, topRank: { not: null } },
     orderBy: { topRank: "asc" },

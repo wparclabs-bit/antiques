@@ -9,10 +9,10 @@ import {
   storyTeaser,
 } from "@/lib/showcase/public-items";
 import { getShowcaseSettings, whatsappEnquireUrl } from "@/lib/showcase/settings";
-import { getShowcaseLanguage } from "@/lib/showcase/language";
+import { getShowcaseView } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, enquireMessage, STRINGS } from "@/lib/showcase/i18n";
 import { WhatsAppButton } from "../../whatsapp-button";
-import { PieceGallery } from "../gallery";
+import { PiecePhotos } from "../photos";
 
 // The public page behind "View piece →" (ticket 05): gallery, story,
 // condition, the category's details, and the WhatsApp enquire button. Its
@@ -26,11 +26,8 @@ export async function generateMetadata({ params }: PageProps<"/piece/[id]">) {
   // before any Prisma call, whose engine ids are unstable during prerender.
   await connection();
   const { id } = await params;
-  const [item, settings, lang] = await Promise.all([
-    getShowcaseItem(id),
-    getShowcaseSettings(),
-    getShowcaseLanguage(),
-  ]);
+  const [item, view] = await Promise.all([getShowcaseItem(id), getShowcaseView()]);
+  const { settings, lang } = view;
   if (!item) return { title: settings.collectionName };
 
   return {
@@ -43,11 +40,8 @@ export async function generateMetadata({ params }: PageProps<"/piece/[id]">) {
 export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
   await connection();
   const { id } = await params;
-  const [item, settings, lang] = await Promise.all([
-    getShowcaseItem(id),
-    getShowcaseSettings(),
-    getShowcaseLanguage(),
-  ]);
+  const [item, view] = await Promise.all([getShowcaseItem(id), getShowcaseView()]);
+  const { settings, lang } = view;
   if (!item) notFound();
 
   const t = STRINGS[lang];
@@ -68,10 +62,10 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
 
       {/* Gallery: the lead photo large, the rest clickable to swap in. */}
       <section className="px-6 md:px-10">
-        <PieceGallery
+        <PiecePhotos
           photos={item.photos}
           name={displayName}
-          galleryLabel={t.gallery}
+          photosLabel={t.photos}
         />
       </section>
 
