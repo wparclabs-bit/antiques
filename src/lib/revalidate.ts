@@ -5,7 +5,8 @@ import { revalidatePath, revalidateTag } from "next/cache";
 // Any mutation that touches Showcase-visible data busts it, so the window
 // stays honest within seconds of a family edit.
 export function revalidateShowcase() {
-  revalidateTag("showcase");
+  // "max": every cached profile under the tag goes stale immediately.
+  revalidateTag("showcase", "max");
 }
 
 // Every mutation that touches an Item (or its satellites — photos,
