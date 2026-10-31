@@ -180,7 +180,7 @@ export async function addSocialPlatform(
   }
 
   await prisma.socialPlatform.create({ data: { name } });
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -199,6 +199,6 @@ export async function removeSocialPlatform(
   // Log entries keep their recorded platform text; removing the platform
   // only retires it from the picker.
   await prisma.socialPlatform.delete({ where: { id: platformId } });
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }

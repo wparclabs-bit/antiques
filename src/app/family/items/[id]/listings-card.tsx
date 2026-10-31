@@ -202,7 +202,7 @@ export function ListingsCard({
                       size="sm"
                       render={
                         <a
-                          href={`/items/${view.item.id}/listing-kit?listingId=${listing.id}`}
+                          href={`/family/items/${view.item.id}/listing-kit?listingId=${listing.id}`}
                         />
                       }
                     >

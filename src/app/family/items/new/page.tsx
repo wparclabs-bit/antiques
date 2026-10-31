@@ -9,14 +9,14 @@ export const instant = false;
 export default async function NewItemPage() {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header>
         <Link
-          href="/"
+          href="/family"
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Catalog

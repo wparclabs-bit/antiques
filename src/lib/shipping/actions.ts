@@ -212,7 +212,7 @@ export async function updateForwarderRate(
     },
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -242,7 +242,7 @@ export async function updateMarketplaceFee(
     data: { feePercent: feePercent.value },
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -287,7 +287,7 @@ export async function addMarketplace(
     data: { name, region, feePercent },
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -316,7 +316,7 @@ export async function removeMarketplace(
   }
 
   await prisma.marketplace.delete({ where: { id: marketplaceId } });
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -396,7 +396,7 @@ export async function addForwarder(
     },
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -436,7 +436,7 @@ export async function addForwarderZone(
     },
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -453,7 +453,7 @@ export async function removeForwarderRate(
   }
 
   await prisma.forwarderRate.delete({ where: { id: rateId } });
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -470,7 +470,7 @@ export async function removeForwarder(
   }
 
   await prisma.forwarderRate.deleteMany({ where: { forwarder } });
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 
@@ -520,7 +520,7 @@ export async function updatePricingSettings(
     },
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/family/settings");
   return { error: null };
 }
 

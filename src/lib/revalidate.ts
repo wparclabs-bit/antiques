@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 // and SKBCB visibility change with the record). Spelled once so a new
 // action cannot forget a page.
 export function revalidateItemPages(itemId: string) {
-  revalidatePath(`/items/${itemId}`);
-  revalidatePath("/");
-  revalidatePath("/clearance");
+  revalidatePath(`/family/items/${itemId}`);
+  revalidatePath("/family");
+  revalidatePath("/family/clearance");
 }

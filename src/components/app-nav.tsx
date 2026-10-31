@@ -13,10 +13,10 @@ import { Button } from "@/components/ui/button";
 // own heading and back links).
 
 const DESTINATIONS = [
-  { href: "/sales", label: "Sale log" },
-  { href: "/export", label: "Export" },
-  { href: "/clearance", label: "Clearance" },
-  { href: "/settings", label: "Settings" },
+  { href: "/family/sales", label: "Sale log" },
+  { href: "/family/export", label: "Export" },
+  { href: "/family/clearance", label: "Clearance" },
+  { href: "/family/settings", label: "Settings" },
 ];
 
 export async function AppNav() {
@@ -28,7 +28,7 @@ export async function AppNav() {
       {/* Desktop top bar. */}
       <header className="hidden border-b border-border bg-background sm:block">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-3">
-          <Link href="/" className="font-heading text-lg font-semibold tracking-tight">
+          <Link href="/family" className="font-heading text-lg font-semibold tracking-tight">
             Antiques · family archive
           </Link>
           <nav className="flex items-center gap-1">
@@ -42,7 +42,7 @@ export async function AppNav() {
                 {destination.label}
               </Button>
             ))}
-            <Button size="sm" render={<Link href="/items/new" />}>
+            <Button size="sm" render={<Link href="/family/items/new" />}>
               Record an Item
             </Button>
             <form action={signOut}>
@@ -68,10 +68,10 @@ export async function AppNav() {
 }
 
 const BOTTOM_DESTINATIONS = [
-  { href: "/", label: "Catalog", Icon: LayoutGrid },
-  { href: "/items/new", label: "Add", Icon: Plus },
-  { href: "/sales", label: "Sale log", Icon: ReceiptText },
-  { href: "/settings", label: "More", Icon: Settings },
+  { href: "/family", label: "Catalog", Icon: LayoutGrid },
+  { href: "/family/items/new", label: "Add", Icon: Plus },
+  { href: "/family/sales", label: "Sale log", Icon: ReceiptText },
+  { href: "/family/settings", label: "More", Icon: Settings },
 ] as const;
 
 function BottomLink({
@@ -83,7 +83,7 @@ function BottomLink({
   label: string;
   Icon: LucideIcon;
 }) {
-  const primary = href === "/items/new";
+  const primary = href === "/family/items/new";
   return (
     <Link
       href={href}

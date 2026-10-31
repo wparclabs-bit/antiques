@@ -60,10 +60,10 @@ export const instant = false;
 export default async function ItemPage({
   params,
   searchParams,
-}: PageProps<"/items/[id]">) {
+}: PageProps<"/family/items/[id]">) {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const { id } = await params;
@@ -131,7 +131,7 @@ export default async function ItemPage({
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex flex-col gap-3">
         <Link
-          href="/"
+          href="/family"
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Catalog
@@ -158,7 +158,7 @@ export default async function ItemPage({
               sale={history.sale}
             />
           </div>
-          <Button variant="outline" render={<Link href={`/items/${id}/edit`} />}>
+          <Button variant="outline" render={<Link href={`/family/items/${id}/edit`} />}>
             Edit
           </Button>
         </div>
@@ -854,7 +854,7 @@ function ShippingCard({
         <CardDescription>
           Estimated from this piece&rsquo;s recorded measurements plus the
           editable{" "}
-          <Link href="/settings" className="text-primary underline-offset-2 hover:underline">
+          <Link href="/family/settings" className="text-primary underline-offset-2 hover:underline">
             rates & FX settings
           </Link>
           . The Price Floor is the least a listing should sell for: cost basis

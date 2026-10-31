@@ -8,7 +8,7 @@ export const instant = false;
 export default async function LoginPage() {
   // Already signed in? Nothing to do here.
   if (await getSessionUser()) {
-    redirect("/");
+    redirect("/family");
   }
 
   return (

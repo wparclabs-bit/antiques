@@ -60,25 +60,25 @@ export async function getAttentionRows(): Promise<AttentionRow[]> {
       key: "drafts-missing-details",
       label: "drafts have photos but their record is incomplete",
       count: draftsMissingDetails,
-      href: "/?state=DRAFT",
+      href: "/family/?state=DRAFT",
     },
     {
       key: "cataloged-never-listed",
       label: "cataloged items have never been put on a marketplace",
       count: catalogedNeverListed,
-      href: "/?state=CATALOGED",
+      href: "/family/?state=CATALOGED",
     },
     {
       key: "listed-never-marketed",
       label: "listed items have never been recorded as posted anywhere",
       count: listedNeverMarketed,
-      href: "/?state=LISTED",
+      href: "/family/?state=LISTED",
     },
     {
       key: "reserved-not-sold",
       label: "reserved item is waiting to be marked sold",
       count: reservedNotSold,
-      href: "/?state=RESERVED",
+      href: "/family/?state=RESERVED",
     },
   ].filter((row) => row.count > 0);
 }

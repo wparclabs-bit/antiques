@@ -262,7 +262,7 @@ export async function createItem(
   });
 
   revalidateItemPages(item.id);
-  redirect(`/items/${item.id}`);
+  redirect(`/family/items/${item.id}`);
 }
 
 // Photos can keep arriving after the record exists — the family catalogs in
@@ -373,7 +373,7 @@ export async function updateItem(
   });
 
   revalidateItemPages(id);
-  redirect(`/items/${id}`);
+  redirect(`/family/items/${id}`);
 }
 
 export async function getItem(id: string): Promise<ItemDetail | null> {

@@ -21,7 +21,7 @@ export const instant = false;
 export default async function SaleLogPage() {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const entries = await getSaleLog();
@@ -29,7 +29,7 @@ export default async function SaleLogPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex flex-col gap-3">
-        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/family" className="text-sm text-muted-foreground hover:text-foreground">
           ← Catalog
         </Link>
         <div>
@@ -59,7 +59,7 @@ export default async function SaleLogPage() {
               {entries.map((entry) => (
                 <li key={entry.itemId}>
                   <Link
-                    href={`/items/${entry.itemId}`}
+                    href={`/family/items/${entry.itemId}`}
                     className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40"
                   >
                     {entry.thumbnailUrl ? (

@@ -9,10 +9,10 @@ export const instant = false;
 
 export default async function EditItemPage({
   params,
-}: PageProps<"/items/[id]/edit">) {
+}: PageProps<"/family/items/[id]/edit">) {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const { id } = await params;
@@ -25,7 +25,7 @@ export default async function EditItemPage({
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header>
         <Link
-          href={`/items/${id}`}
+          href={`/family/items/${id}`}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← {item.name}

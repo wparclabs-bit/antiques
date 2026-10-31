@@ -36,7 +36,7 @@ export const instant = false;
 export default async function SettingsPage() {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const [settings, platforms] = await Promise.all([
@@ -44,7 +44,7 @@ export default async function SettingsPage() {
     getSocialPlatforms(),
   ]);
   if (!settings) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const byForwarder = new Map<string, typeof settings.rates>();
@@ -57,7 +57,7 @@ export default async function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex flex-col gap-3">
-        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/family" className="text-sm text-muted-foreground hover:text-foreground">
           ← Catalog
         </Link>
         <div>
@@ -69,7 +69,7 @@ export default async function SettingsPage() {
           </p>
           <p className="mt-1 text-sm">
             <Link
-              href="/clearance"
+              href="/family/clearance"
               className="text-primary underline-offset-2 hover:underline"
             >
               Export clearance (SKBCB) checklist →

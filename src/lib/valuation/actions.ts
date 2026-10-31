@@ -107,7 +107,7 @@ export async function addComparable(
     },
   });
 
-  revalidatePath(`/items/${itemId}`);
+  revalidatePath(`/family/items/${itemId}`);
   return { error: null };
 }
 
@@ -124,7 +124,7 @@ export async function removeComparable(
   }
 
   await prisma.comparable.delete({ where: { id: comparableId } });
-  revalidatePath(`/items/${comp.itemId}`);
+  revalidatePath(`/family/items/${comp.itemId}`);
   return { error: null };
 }
 
@@ -167,7 +167,7 @@ export async function setValuation(
     },
   });
 
-  revalidatePath(`/items/${itemId}`);
+  revalidatePath(`/family/items/${itemId}`);
   return { error: null };
 }
 

@@ -26,7 +26,7 @@ const selectClass =
 export default async function ExportPage() {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const settings = await getShippingSettings();
@@ -34,7 +34,7 @@ export default async function ExportPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex flex-col gap-3">
-        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/family" className="text-sm text-muted-foreground hover:text-foreground">
           ← Catalog
         </Link>
         <div>
@@ -63,7 +63,7 @@ export default async function ExportPage() {
         <CardContent>
           <form
             method="get"
-            action="/export/download"
+            action="/family/export/download"
             className="flex flex-wrap items-end gap-3"
           >
             <div className="flex flex-col gap-1.5">

@@ -22,7 +22,7 @@ export const instant = false;
 export default async function ClearancePage() {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/login");
+    redirect("/family/login");
   }
 
   const items = await listNeedsClearance();
@@ -31,7 +31,7 @@ export default async function ClearancePage() {
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex flex-col gap-3">
         <Link
-          href="/"
+          href="/family"
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Catalog
@@ -65,7 +65,7 @@ export default async function ClearancePage() {
           {items.map((item) => (
             <li key={item.id}>
               <Card className="h-full transition-colors hover:border-ring">
-                <Link href={`/items/${item.id}`} className="block">
+                <Link href={`/family/items/${item.id}`} className="block">
                   <CardContent className="flex gap-4 p-4">
                     {item.thumbnailUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element

@@ -48,12 +48,12 @@ export async function signIn(
   }
 
   setSessionCookie(await createSession(user.id));
-  redirect("/");
+  redirect("/family");
 }
 
 export async function signOut(): Promise<void> {
   await destroySession();
-  redirect("/login");
+  redirect("/family/login");
 }
 
 // One role (ADR-0003): a family member invited through here is an Owner
@@ -99,6 +99,6 @@ export async function inviteFamilyMember(
     },
   });
 
-  revalidatePath("/");
+  revalidatePath("/family");
   return { error: null, invitedEmail: email };
 }
