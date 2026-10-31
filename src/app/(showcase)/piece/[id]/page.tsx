@@ -7,6 +7,7 @@ import { getShowcaseSettings, whatsappEnquireUrl } from "@/lib/showcase/settings
 import { getShowcaseLanguage } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, enquireMessage, STRINGS } from "@/lib/showcase/i18n";
 import { WhatsAppButton } from "../../whatsapp-button";
+import { PieceGallery } from "../gallery";
 
 // The public page behind "View piece →" (ticket 05): gallery, story,
 // condition, the category's details, and the WhatsApp enquire button. Its
@@ -47,7 +48,6 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
   const t = STRINGS[lang];
   const template = templateFor(item.category);
   const enquire = whatsappEnquireUrl(settings.whatsappNumber, enquireMessage(lang, item.name));
-  const [mainPhoto, ...restPhotos] = item.photos;
 
   return (
     <div className="flex flex-col gap-10 pb-16 pt-8 md:pt-10">
@@ -60,36 +60,13 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
         </Link>
       </div>
 
-      {/* Gallery: the lead photo large, the rest in a strip. */}
-      <section className="flex flex-col gap-3 px-6 md:px-10">
-        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] md:aspect-[16/9] dark:border-white/15 dark:bg-[#1c1c19]">
-          {mainPhoto ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
-            <img
-              src={mainPhoto.url}
-              alt={item.name}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className="px-6 text-center text-sm text-black/40 dark:text-white/40">
-              {item.name}
-            </span>
-          )}
-        </div>
-        {restPhotos.length > 0 ? (
-          <div className="grid grid-cols-4 gap-3 sm:grid-cols-5 md:grid-cols-6">
-            {restPhotos.map((photo, index) => (
-              // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
-              <img
-                key={photo.url}
-                src={photo.url}
-                alt={`${item.name} — ${t.gallery.toLowerCase()} ${index + 2}`}
-                loading="lazy"
-                className="aspect-square w-full rounded-lg border border-black/10 object-cover dark:border-white/15"
-              />
-            ))}
-          </div>
-        ) : null}
+      {/* Gallery: the lead photo large, the rest clickable to swap in. */}
+      <section className="px-6 md:px-10">
+        <PieceGallery
+          photos={item.photos}
+          name={item.name}
+          galleryLabel={t.gallery}
+        />
       </section>
 
       <section className="flex flex-col gap-8 px-6 md:px-10">
