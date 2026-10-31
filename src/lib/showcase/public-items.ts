@@ -33,6 +33,7 @@ export type ShowcaseItem = {
   conditionNotes: string | null;
   attributes: Record<string, string | number>;
   photos: ShowcasePhoto[];
+  topRank: number | null;
 };
 
 const publicSelect = {
@@ -44,6 +45,7 @@ const publicSelect = {
   provenanceAlt: true,
   conditionNotes: true,
   attributes: true,
+  topRank: true,
   photos: {
     orderBy: { position: "asc" as const },
     select: { publicId: true, format: true, width: true, height: true },
@@ -71,6 +73,18 @@ export async function getShowcaseItem(id: string): Promise<ShowcaseItem | null> 
   return row ? toShowcaseItem(row) : null;
 }
 
+// The family's hand-picked "Top 5" (ticket 08), in rank order. Rank is set
+// only by the cockpit's Settings form; anything hidden from the Showcase
+// (sold, drafted) drops off the strip automatically.
+export async function listTopShowcaseItems(): Promise<ShowcaseItem[]> {
+  const rows = await prisma.item.findMany({
+    where: { state: { in: [...SHOWCASE_STATES] }, topRank: { not: null } },
+    orderBy: { topRank: "asc" },
+    select: publicSelect,
+  });
+  return rows.map(toShowcaseItem);
+}
+
 function toShowcaseItem(row: {
   id: string;
   name: string;
@@ -80,6 +94,7 @@ function toShowcaseItem(row: {
   provenanceAlt: string | null;
   conditionNotes: string | null;
   attributes: unknown;
+  topRank: number | null;
   photos: { publicId: string; format: string; width: number; height: number }[];
 }): ShowcaseItem {
   return {
@@ -91,6 +106,7 @@ function toShowcaseItem(row: {
     provenanceAlt: row.provenanceAlt,
     conditionNotes: row.conditionNotes,
     attributes: (row.attributes ?? {}) as Record<string, string | number>,
+    topRank: row.topRank,
     photos: row.photos
       .map((photo) => ({
         url: imageUrl(photo, 1200) ?? "",

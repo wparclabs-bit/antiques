@@ -6,6 +6,7 @@ import {
   removeShowcaseHero,
   updateShowcaseHero,
   updateShowcaseSettings,
+  updateTopItems,
 } from "@/lib/showcase/actions";
 import type { ShowcaseSettingsView } from "@/lib/showcase/settings";
 import { Button } from "@/components/ui/button";
@@ -149,6 +150,55 @@ function RemoveHeroForm() {
       <Button type="submit" variant="ghost" size="sm">
         Remove
       </Button>
+    </form>
+  );
+}
+
+// The "Top 5" picker (ticket 08): five positions, each pointing at a
+// public-visible piece. Leave later positions empty for a shorter strip.
+const topSelectClass =
+  "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+
+export function ShowcaseTopItemsForm({
+  items,
+  current,
+}: {
+  items: Array<{ id: string; name: string }>;
+  current: Array<{ rank: number; id: string }>;
+}) {
+  const [state, formAction, pending] = useActionState(updateTopItems, initial);
+  const byRank = new Map(current.map((pick) => [pick.rank, pick.id]));
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+        {[1, 2, 3, 4, 5].map((rank) => (
+          <div key={rank} className="flex flex-col gap-1.5">
+            <Label htmlFor={`top-${rank}`}>#{rank}</Label>
+            <select
+              id={`top-${rank}`}
+              name={`top${rank}`}
+              defaultValue={byRank.get(rank) ?? ""}
+              className={topSelectClass}
+            >
+              <option value="">— none —</option>
+              {items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+      <Button type="submit" disabled={pending} className="w-fit">
+        {pending ? "Saving…" : "Save top 5"}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        These appear in a strip at the top of the Showcase, under the hero.
+        Pieces that are sold or drafted later drop off the strip by themselves.
+      </p>
+      <FormError message={state.error} />
     </form>
   );
 }

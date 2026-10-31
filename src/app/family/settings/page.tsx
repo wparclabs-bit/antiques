@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getShippingSettings } from "@/lib/shipping/actions";
 import { getSocialPlatforms } from "@/lib/social/actions";
 import { getShowcaseSettings } from "@/lib/showcase/settings";
+import { listShowcaseItems, listTopShowcaseItems } from "@/lib/showcase/public-items";
 import { formatIdr } from "@/lib/catalog/display";
 import {
   Card,
@@ -25,7 +26,7 @@ import {
   UpdatePricingSettingsForm,
   UpdateRateForm,
 } from "./settings-forms";
-import { ShowcaseHeroForm, ShowcaseIdentityForm } from "./showcase-forms";
+import { ShowcaseHeroForm, ShowcaseIdentityForm, ShowcaseTopItemsForm } from "./showcase-forms";
 import { InviteForm } from "../invite-form";
 
 // The page reads the session cookie, so it must render per request.
@@ -41,10 +42,12 @@ export default async function SettingsPage() {
     redirect("/family/login");
   }
 
-  const [settings, platforms, showcase] = await Promise.all([
+  const [settings, platforms, showcase, showcaseItems, topItems] = await Promise.all([
     getShippingSettings(),
     getSocialPlatforms(),
     getShowcaseSettings(),
+    listShowcaseItems(),
+    listTopShowcaseItems(),
   ]);
   if (!settings) {
     redirect("/family/login");
@@ -96,6 +99,23 @@ export default async function SettingsPage() {
           <div className="border-t border-border pt-4">
             <ShowcaseHeroForm heroUrl={showcase.heroUrl} />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Showcase top 5</CardTitle>
+          <CardDescription>
+            The pieces you want to highlight first — they appear in a strip at
+            the top of the public Showcase, under the hero. Pick up to five,
+            in the order buyers should see them; leave the rest empty.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ShowcaseTopItemsForm
+            items={showcaseItems.map((item) => ({ id: item.id, name: item.name }))}
+            current={topItems.map((item) => ({ rank: item.topRank ?? 0, id: item.id }))}
+          />
         </CardContent>
       </Card>
 

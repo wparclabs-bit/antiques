@@ -21,6 +21,7 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     sidebarCta: "Message us on WhatsApp",
     sidebarCtaBody: "Hello, I'm interested in your antique collection.",
     gallery: "Photos",
+    topPicks: "Top picks",
   },
   id: {
     viewPiece: "Lihat barang",
@@ -35,6 +36,7 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     sidebarCta: "Hubungi kami di WhatsApp",
     sidebarCtaBody: "Halo, saya tertarik dengan koleksi antik Anda.",
     gallery: "Foto",
+    topPicks: "Pilihan utama",
   },
 };
 
@@ -50,7 +52,8 @@ export type ShowcaseString =
   | "curated"
   | "sidebarCta"
   | "sidebarCtaBody"
-  | "gallery";
+  | "gallery"
+  | "topPicks";
 
 // The eight categories in the visitor's language (the cockpit's template
 // labels stay English — this is the public translation of the same list).

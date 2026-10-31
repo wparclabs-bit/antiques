@@ -7,6 +7,7 @@ import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import {
   groupShowcaseByCategory,
   listShowcaseItems,
+  listTopShowcaseItems,
   storyFor,
   storyTeaser,
   type ShowcaseItem,
@@ -33,10 +34,11 @@ export async function generateMetadata() {
 export default async function ShowcaseLanding() {
   // Per request: dynamic boundary before Prisma (same as the piece page).
   await connection();
-  const [settings, lang, items] = await Promise.all([
+  const [settings, lang, items, topItems] = await Promise.all([
     getShowcaseSettings(),
     getShowcaseLanguage(),
     listShowcaseItems(),
+    listTopShowcaseItems(),
   ]);
   const t = STRINGS[lang];
   const heroCta = whatsappEnquireUrl(settings.whatsappNumber, t.sidebarCtaBody);
@@ -73,6 +75,38 @@ export default async function ShowcaseLanding() {
           />
         </div>
       </section>
+
+      {/* The family's hand-picked "Top 5" (ticket 08) — a compact strip right
+          under the hero; hidden entirely until something is picked. */}
+      {topItems.length > 0 ? (
+        <section className="px-6 md:px-10" aria-label={t.topPicks}>
+          <h2 className="text-2xl font-bold tracking-tight">{t.topPicks}</h2>
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+            {topItems.map((item) => (
+              <Link key={item.id} href={`/piece/${item.id}`} className="group">
+                <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] dark:border-white/15 dark:bg-[#1c1c19]">
+                  {item.photos[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
+                    <img
+                      src={item.photos[0].url}
+                      alt={item.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
+                    />
+                  ) : (
+                    <span className="px-3 text-center text-xs text-black/40 dark:text-white/40">
+                      {item.name}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 text-sm font-bold leading-snug group-hover:underline">
+                  {item.name}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* One section per category, in template order — empty ones included. */}
       {sections.map(({ category, items }, index) => {

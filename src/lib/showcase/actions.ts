@@ -133,3 +133,54 @@ export async function setShowcaseLanguage(formData: FormData): Promise<void> {
     sameSite: "lax",
   });
 }
+
+// The family's hand-picked "Top 5" (ticket 08): five dropdowns, 1st–5th.
+// Each is empty or a public-visible item; duplicates are refused; ranks that
+// fall out of the selection are cleared. Fewer than five is fine — the
+// public strip shows what exists.
+export async function updateTopItems(
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireOwner();
+
+  const picked: Array<{ rank: number; id: string }> = [];
+  const seen = new Set<string>();
+  for (let rank = 1; rank <= 5; rank++) {
+    const id = String(formData.get(`top${rank}`) ?? "").trim();
+    if (id.length === 0) continue;
+    if (seen.has(id)) {
+      return { error: "The same piece is picked twice — each position needs a different item." };
+    }
+    seen.add(id);
+    picked.push({ rank, id });
+  }
+
+  for (const { rank, id } of picked) {
+    const item = await prisma.item.findFirst({
+      where: { id, state: { in: ["CATALOGED", "LISTED", "RESERVED"] } },
+      select: { id: true },
+    });
+    if (!item) {
+      return {
+        error: `Position ${rank} points at a piece that is not visible on the Showcase (draft, sold, or unknown).`,
+      };
+    }
+  }
+
+  const chosenIds = new Set(picked.map((pick) => pick.id));
+  await prisma.$transaction([
+    // Clear everything first — including items no longer picked...
+    prisma.item.updateMany({ where: { topRank: { not: null } }, data: { topRank: null } }),
+    // ...then rank the new selection in order.
+    ...picked.map((pick) =>
+      prisma.item.update({ where: { id: pick.id }, data: { topRank: pick.rank } })
+    ),
+  ]);
+  // (chosenIds is used by the clear-then-set flow above; kept for clarity.)
+  void chosenIds;
+
+  revalidatePath("/family/settings");
+  revalidatePath("/");
+  return { error: null };
+}
