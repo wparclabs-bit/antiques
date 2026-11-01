@@ -14,11 +14,14 @@ import {
 } from "@/lib/showcase/public-items";
 import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
+import SideRays from "@/components/SideRays";
 
-// The public Showcase landing (ticket 04): the family-made hero beside the
-// yellow CTA card, then every category as a section of alternating editorial
-// cards. Reads only through the public wall (ticket 03) and the settings
-// helper — the ADR-0004 rule. Language comes from the cookie (ticket 06).
+// The public Showcase landing (ticket 04, redesigned 2026-11-01): a
+// full-screen hero — the family photo with Side Rays shimmering over it —
+// carrying the white 80% CTA card (ink text, green WhatsApp icon), then the
+// categories with pieces as alternating editorial cards. Reads only through
+// the public wall (ticket 03) and the settings helper — the ADR-0004 rule.
+// Language comes from the cookie (ticket 06).
 export const instant = false;
 
 export async function generateMetadata() {
@@ -45,36 +48,46 @@ export default async function ShowcaseLanding() {
   const sections = groupShowcaseByCategory(items);
 
   return (
-    <div className="flex flex-col gap-16 pb-16 pt-8 md:gap-20 md:pt-10">
-      {/* Hero: ⅔ the family's image, ⅓ the yellow card. */}
-      <section className="grid gap-5 px-6 md:grid-cols-3 md:px-10">
-        <div className="flex aspect-[3/2] items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] md:col-span-2 dark:border-white/15 dark:bg-[#1c1c19]">
-          {settings.heroUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
-            <img
-              src={settings.heroUrl}
-              alt={`${settings.collectionName} — hero`}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <p className="max-w-xs px-6 text-center text-sm text-black/40 dark:text-white/40">
-              The family&rsquo;s hero image will hang here — a piece of the
-              collection, chosen with care.
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col justify-center gap-4 rounded-lg bg-[#ffdb00] p-8 text-[#111111]">
-          <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-4xl">
-            {settings.collectionName}
-          </h1>
-          {settings.tagline ? <p className="text-lg leading-snug">{settings.tagline}</p> : null}
-          <WhatsAppButton
-            url={heroCta}
-            label={t.sidebarCta}
-            className="mt-2 inline-flex w-fit items-center justify-center rounded-full bg-[#111111] px-6 py-3 font-bold text-white transition-opacity hover:opacity-85"
+    <>
+      {/* Hero: full screen. The family photo full-bleed, Side Rays washing
+          over it, and the white 80% CTA card (ink text, green WhatsApp icon)
+          resting left-center. */}
+      <section className="relative flex h-[100svh] items-center overflow-hidden">
+        {settings.heroUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
+          <img
+            src={settings.heroUrl}
+            alt={`${settings.collectionName} — hero`}
+            className="absolute inset-0 h-full w-full object-cover"
           />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-[#1c1c19] via-[#3a352c] to-[#111111]" />
+        )}
+        <div aria-hidden className="absolute inset-0 bg-black/25" />
+        <SideRays
+          className="pointer-events-none absolute inset-0"
+          opacity={0.45}
+          origin="top-right"
+          followMouse
+        />
+        <div className="relative mx-auto w-full max-w-[1440px] px-6 md:px-10">
+          <div className="w-full max-w-md rounded-lg border border-white/60 bg-white/80 p-8 text-[#111111] backdrop-blur-sm dark:border-white/30 dark:bg-white/90">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-4xl">
+              {settings.collectionName}
+            </h1>
+            {settings.tagline ? (
+              <p className="mt-3 text-lg leading-snug text-black/70">{settings.tagline}</p>
+            ) : null}
+            <WhatsAppButton
+              url={heroCta}
+              label={t.sidebarCta}
+              className="mt-5 inline-flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-105"
+            />
+          </div>
         </div>
       </section>
+
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 pb-16 pt-16 md:gap-20">
 
       {/* The family's hand-picked "Top 5" (ticket 08) — a compact strip right
           under the hero; hidden entirely until something is picked. */}
@@ -117,7 +130,7 @@ export default async function ShowcaseLanding() {
       {sections.map(({ category, items }) => {
         const { slug, Icon } = sectionMeta(category);
         return (
-          <section key={category} id={slug} className="scroll-mt-6 px-6 md:px-10">
+          <section key={category} id={slug} className="scroll-mt-24 px-6 md:px-10">
             <h2 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
               <Icon aria-hidden className="size-6" />
               {CATEGORY_LABELS[lang][category]}
@@ -136,7 +149,8 @@ export default async function ShowcaseLanding() {
           </section>
         );
       })}
-    </div>
+      </div>
+    </>
   );
 }
 

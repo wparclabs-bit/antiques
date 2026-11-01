@@ -55,7 +55,7 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
   const enquire = whatsappEnquireUrl(settings.whatsappNumber, enquireMessage(lang, displayName));
 
   return (
-    <div className="flex flex-col gap-10 pb-16 pt-8 md:pt-10">
+    <div className="flex flex-col gap-10 pb-16 pt-24 md:pt-28">
       <div className="px-6 md:px-10">
         <Link
           href="/"
