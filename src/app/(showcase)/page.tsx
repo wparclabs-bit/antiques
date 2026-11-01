@@ -15,7 +15,7 @@ import {
 import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
 import SideRays from "@/components/SideRays";
-import { TopPicksCarousel } from "./top-picks-carousel";
+import { TopPicksAccordion } from "./top-picks-accordion";
 
 // The public Showcase landing (ticket 04, redesigned 2026-11-01): a
 // full-screen hero — the family photo with Side Rays shimmering over it —
@@ -110,7 +110,7 @@ export default async function ShowcaseLanding() {
         <section className="px-6 md:px-10" aria-label={t.topPicks}>
           <h2 className="text-2xl font-bold tracking-tight">{t.topPicks}</h2>
           <div className="mt-6">
-            <TopPicksCarousel
+            <TopPicksAccordion
               picks={topItems
                 .filter((item) => item.photos[0])
                 .map((item) => ({

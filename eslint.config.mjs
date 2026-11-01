@@ -18,10 +18,7 @@ const eslintConfig = defineConfig([
   {
     // Vendored react-bits components (MIT) — their ref-in-render pattern
     // predates the strict react-hooks/refs rule; used as shipped.
-    files: [
-      "src/components/CircularCarousel.tsx",
-      "src/components/DepthCarousel.tsx",
-    ],
+    files: ["src/components/AccordionGallery.tsx"],
     rules: { "react-hooks/refs": "off" },
   },
 ]);
