@@ -1,0 +1,85 @@
+# Changelog
+
+The increments of product features, newest first, in plain language. Each
+entry is something a family member can see or do on the site. Technical
+detail lives in the tickets (`.scratch/*/issues/`), the spec amendments
+(`.scratch/showcase/spec.md`), the ADRs (`docs/adr/`), and the git history.
+
+Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
+`/family` (login).
+
+---
+
+## 2026-11-01 — Showcase polish week
+
+- **Piece pages got real addresses**: `/piece/bingkai-ukir-besar-mahoni-tua`
+  instead of database codes. Old shared links still work — they forward to
+  the name address.
+- **Portrait photos show whole**: tall pieces (frames, cabinets, mirrors) no
+  longer get cropped into a wide frame — the photo shows at its natural
+  shape. (24 of the 40 pieces are portrait.)
+- **Empty categories hide themselves**: the sidebar, phone bottom bar, and
+  landing only show categories that have pieces. A category reappears the
+  moment its first piece is Cataloged.
+- **Top-5 admin made friendly**: current picks always visible with photos;
+  remove any one piece, add one at a time — instead of filling five boxes.
+- **Faster loads**: the public pages are served from the edge cache (your
+  cockpit changes still appear within seconds), and card images dropped to
+  a lighter size.
+- Code-review pass: two hard violations and eight structural cleanups fixed;
+  the site rendered identically through all of it.
+- Docs: spec amendments recorded; this changelog and the roadmap added.
+
+## 2026-10-31 — The Showcase goes live 🎉
+
+- **The shop window opened**: the public landing at `/` — hero image beside
+  a yellow CTA card, categories with pieces as alternating editorial cards,
+  quiet Family-login footer. Family cockpit moved to `/family`.
+- **Bilingual EN·ID**: every label, button, and category in both languages;
+  each item carries an optional second-language name and story (English
+  readers get the English version, Indonesian readers the main one).
+- **Dark mode** for the public pages (light stays the default; the cockpit
+  stays light-only).
+- **WhatsApp everywhere**: a dedicated number in Settings powers
+  "Enquire about this piece" buttons — site-wide and per piece, pre-filled
+  with the piece's name. No number set → no buttons shown.
+- **The privacy wall**: public pages read only through a single tested seam —
+  cost prices, valuations, certificates, and sales can never reach a buyer.
+- **Top 5**: the family hand-picks up to five pieces to highlight under the
+  hero; sold pieces drop off by themselves.
+- **All 40 pieces renamed and storied** in two languages from photo review
+  (fixing mislabels — "Hanger" turned out to be a colonial hall stand).
+- Naming and design: the feature was grilled with the Owner first (5 rounds),
+  recorded as ADR-0004 + spec + 7 tickets.
+
+## 2026-10-28 — The cockpit becomes a dashboard
+
+- Item pages became a **five-tab dossier** (Record / Sale / Marketing /
+  Shipping & export / History) instead of a long card stack; the home page
+  became a **"what needs my attention today?" ledger** with stage chips.
+- Sale log page; marketplaces and forwarders became self-serve in Settings;
+  one role only (every family account is an Owner).
+- The warm-archive look (serif headings, parchment/brass tones) was styled
+  into the cockpit.
+
+## 2026-10-25 — Selling tools and speed
+
+- **Listing-kit export**: download a ready-to-paste kit (text + photos sized
+  per marketplace) per listing, or a whole category × marketplace ZIP.
+- **Fashion category** added (clothing, bags, textiles).
+- **Speed**: functions moved to Singapore beside the database; loading
+  skeletons for the daily catalog-to-item tap.
+
+## 2026-10-24 — The cockpit, version one
+
+- **Catalog**: category-specific record templates, phone-camera photos with
+  automatic resizing, drafts, search, Catalog vs Inventory views.
+- **Valuation**: comparables research, human-decided price ranges.
+- **Export law**: the SKBCB gate — 50+ year items cannot be listed
+  internationally without the certificate recorded.
+- **Shipping & pricing**: forwarder rate tables, insurance, the Price Floor.
+- **Listing drafts**: eBay/Etsy/Tokopedia-ready packages with fees and
+  floors; activating an international listing enforces the gate.
+- **Sales**: record the sale, mark the piece Sold, keep every price forever.
+- **Social**: Instagram/Facebook drafts per listing plus a posting log.
+- Deployed live; the family started cataloging the real collection.
