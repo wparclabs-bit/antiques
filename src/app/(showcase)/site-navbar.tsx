@@ -39,12 +39,13 @@ export function SiteNavbar({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Blended = transparent over the hero, white text. Solid = after scroll
-  // or on pages without a hero — the readable surface takes over.
+  // Blended = over the hero, white text. Solid = after scroll or on pages
+  // without a hero. Both carry the Owner's 5%-opacity glass — the blur and
+  // the border keep the bar readable on any background.
   const blended = overHero && !scrolled;
   const surface = blended
-    ? "border-white/15 bg-transparent text-white"
-    : "border-black/10 bg-white/85 text-[#111111] backdrop-blur dark:border-white/15 dark:bg-[#131311]/85 dark:text-[#f5f4f0]";
+    ? "border-white/15 bg-white/5 text-white backdrop-blur-sm"
+    : "border-black/10 bg-white/5 text-[#111111] backdrop-blur-sm dark:border-white/15 dark:bg-[#131311]/5 dark:text-[#f5f4f0]";
   const linkTone = blended
     ? "text-white/80 hover:bg-white/10 hover:text-white"
     : "text-black/70 hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white";
