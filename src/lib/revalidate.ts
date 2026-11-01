@@ -12,9 +12,12 @@ export function revalidateShowcase() {
 
 // The cache-side twin of revalidateShowcase: every cached Showcase read
 // opens with this, so the tag and freshness live in exactly one place.
+// The short window (60s revalidate, 5 min hard expire) keeps design
+// iterations and direct-DB changes visible fast; mutations still bust the
+// tag instantly.
 export function declareShowcaseCache() {
   cacheTag("showcase");
-  cacheLife("minutes");
+  cacheLife({ stale: 5, revalidate: 60, expire: 300 });
 }
 
 // The trio every Showcase Settings action needs: the public window, the

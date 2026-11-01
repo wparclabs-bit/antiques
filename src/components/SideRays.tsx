@@ -209,7 +209,11 @@ const parseColor = (value: string): number[] => {
 };
 
 const geometryFor = (frame: Frame, aspect: number) => ({
-  source: frame.side ? [aspect * 0.5 + 0.42, 0.3] : [aspect * 0.5 + 0.1, 0.62],
+  // Patched (Owner, 2026-11-01): the stock source sat near the canvas
+  // center — the "corner" origins only flipped around the middle. Pin the
+  // source just inside the actual top edge on the right (the shader's
+  // flipX/flipY mirror it for the other corners).
+  source: frame.side ? [aspect * 0.5 + 0.42, 0.3] : [aspect - 0.06, 0.94],
   heading: frame.side ? 3.42 : -2.48
 });
 
