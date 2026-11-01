@@ -36,6 +36,10 @@ export default async function ShowcaseLayout({
   return (
     <div className="min-h-dvh bg-white text-[#111111] dark:bg-[#131311] dark:text-[#f5f4f0]">
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      {/* Every image on the Showcase comes from Cloudinary — open the
+          connection before the first render asks for it. */}
+      <link rel="preconnect" href="https://res.cloudinary.com" />
+      <link rel="dns-prefetch" href="https://res.cloudinary.com" />
       <SiteNavbar
         collectionName={collectionNameFor(lang, settings)}
         categories={navCategories}

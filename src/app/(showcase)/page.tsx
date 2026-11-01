@@ -53,12 +53,13 @@ export default async function ShowcaseLanding() {
       {/* Hero: full screen. The family photo full-bleed, Side Rays washing
           over it, and the white 80% CTA card (ink text, green WhatsApp icon)
           resting left-center. */}
-      <section className="relative flex h-[100svh] items-end overflow-hidden">
+      <section className="relative flex h-[100svh] items-end overflow-hidden bg-[#111111]">
         {settings.heroUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
           <img
             src={settings.heroUrl}
             alt={`${settings.collectionName} — hero`}
+            fetchPriority="high"
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
