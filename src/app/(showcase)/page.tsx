@@ -12,7 +12,7 @@ import {
   storyTeaser,
   type ShowcaseItem,
 } from "@/lib/showcase/public-items";
-import { CATEGORY_SECTIONS } from "./category-meta";
+import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
 
 // The public Showcase landing (ticket 04): the family-made hero beside the
@@ -42,9 +42,7 @@ export default async function ShowcaseLanding() {
   const { settings, lang } = view;
   const t = STRINGS[lang];
   const heroCta = whatsappEnquireUrl(settings.whatsappNumber, t.sidebarCtaBody);
-  const itemsByCategory = new Map(
-    groupShowcaseByCategory(items).map((section) => [section.category, section.items])
-  );
+  const sections = groupShowcaseByCategory(items);
 
   return (
     <div className="flex flex-col gap-16 pb-16 pt-8 md:gap-20 md:pt-10">
@@ -114,32 +112,27 @@ export default async function ShowcaseLanding() {
         </section>
       ) : null}
 
-      {/* One section per category, in template order — empty ones included. */}
-      {CATEGORY_SECTIONS.map(({ category, slug, Icon }) => {
-        const items = itemsByCategory.get(category) ?? [];
+      {/* One section per category that has pieces — empty categories hide
+          themselves and reappear with the first piece cataloged. */}
+      {sections.map(({ category, items }) => {
+        const { slug, Icon } = sectionMeta(category);
         return (
           <section key={category} id={slug} className="scroll-mt-6 px-6 md:px-10">
             <h2 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
               <Icon aria-hidden className="size-6" />
               {CATEGORY_LABELS[lang][category]}
             </h2>
-            {items.length === 0 ? (
-              <p className="mt-6 text-sm text-black/55 dark:text-white/55">
-                {t.comingSoon}
-              </p>
-            ) : (
-              <div className="mt-8 flex flex-col gap-12 md:gap-14">
-                {items.map((item, position) => (
-                  <ItemCard
-                    key={item.id}
-                    item={item}
-                    flip={position % 2 === 1}
-                    lang={lang}
-                    viewPiece={t.viewPiece}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="mt-8 flex flex-col gap-12 md:gap-14">
+              {items.map((item, position) => (
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  flip={position % 2 === 1}
+                  lang={lang}
+                  viewPiece={t.viewPiece}
+                />
+              ))}
+            </div>
           </section>
         );
       })}

@@ -185,9 +185,10 @@ export function storyTeaser(story: string | null): string | null {
   return `${firstLine.slice(0, 87).trimEnd()}…`;
 }
 
-// The landing walks every category in template order — all eight are always
-// visible (the family fills any empty ones); this hands each section its
-// items, empty list included.
+// The landing and the sidebar walk the categories that have something to
+// show (Owner's decision, 2026-11-01: empty categories hide themselves).
+// Order stays template order; a category reappears the moment its first
+// piece is Cataloged.
 export function groupShowcaseByCategory(
   items: ShowcaseItem[]
 ): Array<{ category: ItemCategory; items: ShowcaseItem[] }> {
@@ -197,8 +198,10 @@ export function groupShowcaseByCategory(
     group.push(item);
     byCategory.set(item.category, group);
   }
-  return CATEGORY_TEMPLATES.map((template) => ({
-    category: template.id,
-    items: byCategory.get(template.id) ?? [],
-  }));
+  return CATEGORY_TEMPLATES.flatMap((template) => {
+    const group = byCategory.get(template.id);
+    return group && group.length > 0
+      ? [{ category: template.id, items: group }]
+      : [];
+  });
 }

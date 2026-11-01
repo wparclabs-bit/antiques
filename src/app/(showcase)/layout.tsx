@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { whatsappEnquireUrl } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
+import { groupShowcaseByCategory, listShowcaseItems } from "@/lib/showcase/public-items";
 import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import { CATEGORY_SECTIONS } from "./category-meta";
 import { LanguageToggle } from "./language-toggle";
@@ -22,6 +23,11 @@ export default async function ShowcaseLayout({
   // Per request: dynamic boundary before Prisma (see the piece page).
   await connection();
   const { settings, lang } = await getShowcaseView();
+  // Empty categories hide themselves (Owner's decision, 2026-11-01): the
+  // sidebar and the phone bottom bar list only categories with pieces.
+  const visibleCategories = new Set(
+    groupShowcaseByCategory(await listShowcaseItems()).map((s) => s.category)
+  );
   const t = STRINGS[lang];
   const sidebarCta = whatsappEnquireUrl(settings.whatsappNumber, t.sidebarCtaBody);
 
@@ -37,7 +43,7 @@ export default async function ShowcaseLayout({
             {settings.collectionName}
           </Link>
           <nav aria-label="Categories" className="flex flex-col gap-0.5 px-3">
-            {CATEGORY_SECTIONS.map(({ category, slug, Icon }) => (
+            {CATEGORY_SECTIONS.filter(({ category }) => visibleCategories.has(category)).map(({ category, slug, Icon }) => (
               <a
                 key={slug}
                 href={`#${slug}`}
@@ -93,7 +99,7 @@ export default async function ShowcaseLayout({
             aria-label="Categories"
             className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-white/15 dark:bg-[#131311]"
           >
-            {CATEGORY_SECTIONS.map(({ category, slug, Icon }) => (
+            {CATEGORY_SECTIONS.filter(({ category }) => visibleCategories.has(category)).map(({ category, slug, Icon }) => (
               <a
                 key={slug}
                 href={`#${slug}`}

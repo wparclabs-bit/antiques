@@ -143,9 +143,26 @@ test("the name follows the visitor's language: main = Indonesian, alt = English"
   expect(storyFor("en", story)).toBe("Grandmother's find in Surabaya.");
 });
 
-test("sections come back in category-template order, empty ones included", () => {
-  const sections = groupShowcaseByCategory([]);
-  expect(sections).toHaveLength(8);
+test("empty categories are left out; order stays template order", () => {
+  expect(groupShowcaseByCategory([])).toHaveLength(0);
+
+  const sections = groupShowcaseByCategory([
+    {
+      id: "x",
+      slug: null,
+      name: "Lemari Jati",
+      nameAlt: null,
+      category: "FURNITURE",
+      state: "CATALOGED",
+      provenance: null,
+      provenanceAlt: null,
+      conditionNotes: null,
+      attributes: {},
+      photos: [],
+      topRank: null,
+    },
+  ]);
+  expect(sections).toHaveLength(1);
   expect(sections[0]!.category).toBe("FURNITURE");
-  expect(sections.every((section) => section.items.length === 0)).toBe(true);
+  expect(sections[0]!.items).toHaveLength(1);
 });

@@ -38,3 +38,11 @@ export const CATEGORY_SECTIONS: Array<{
   category: template.id,
   ...SLUGS_AND_ICONS[template.id],
 }));
+
+// The anchor slug and icon for one category (the landing's section headers).
+export function sectionMeta(category: ItemCategory): {
+  slug: string;
+  Icon: LucideIcon;
+} {
+  return SLUGS_AND_ICONS[category];
+}

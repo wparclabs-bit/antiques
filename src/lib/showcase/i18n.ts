@@ -11,7 +11,6 @@ export type Lang = "en" | "id";
 const EN_STRINGS = {
   viewPiece: "View piece",
   enquire: "Enquire about this piece",
-  comingSoon: "Pieces coming soon",
   story: "The story",
   condition: "Condition",
   details: "Details",
@@ -29,7 +28,6 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
   id: {
     viewPiece: "Lihat barang",
     enquire: "Tanya tentang barang ini",
-    comingSoon: "Koleksi segera hadir",
     story: "Ceritanya",
     condition: "Kondisi",
     details: "Detail",
