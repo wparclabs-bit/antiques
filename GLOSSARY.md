@@ -91,7 +91,11 @@ _Avoid_: break-even, minimum price
 
 The Item categories, each defining the attribute fields its Items carry:
 
-- **Furniture**
+- **Furniture** — kept for genuinely miscellaneous furniture; currently empty, and the Showcase hides empty categories until a piece lands in them.
+- **Seating** — chairs, sofas, benches.
+- **Tables** — coffee, dining, side, and corner tables.
+- **Cabinets & Storage** — display cabinets, wall cabinets, chests.
+- **Decor** — wall carvings, frames, mirrors, clocks, vases, lintels, room dividers, and other ornamental pieces.
 - **Ceramics & Porcelain**
 - **Art & Paintings**
 - **Books**
