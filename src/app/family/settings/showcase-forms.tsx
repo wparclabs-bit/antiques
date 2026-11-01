@@ -9,6 +9,7 @@ import {
   updateTopItems,
 } from "@/lib/showcase/actions";
 import type { ShowcaseSettingsView } from "@/lib/showcase/settings";
+import type { ShowcaseItem } from "@/lib/showcase/public-items";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -154,51 +155,143 @@ function RemoveHeroForm() {
   );
 }
 
-// The "Top 5" picker (ticket 08): five positions, each pointing at a
-// public-visible piece. Leave later positions empty for a shorter strip.
-const topSelectClass =
-  "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+// The "Top 5" picker (ticket 08, reworked after Owner feedback): the current
+// picks are always visible as a list, and each is removable on its own — the
+// hidden top1..top5 inputs carry the surviving ids, and the action renumbers
+// automatically. Adding appends to the end. Fewer than five is fine.
+const TOPS_MAX = 5;
 
 export function ShowcaseTopItemsForm({
   items,
   current,
 }: {
   items: Array<{ id: string; name: string }>;
-  current: Array<{ rank: number; id: string }>;
+  current: ShowcaseItem[];
 }) {
   const [state, formAction, pending] = useActionState(updateTopItems, initial);
-  const byRank = new Map(current.map((pick) => [pick.rank, pick.id]));
+  const pickedIds = new Set(current.map((item) => item.id));
+  const addable = items.filter((item) => !pickedIds.has(item.id));
+  const slotsOpen = current.length < TOPS_MAX;
+
+  // The surviving ids, rank order, as the hidden inputs every form here
+  // carries so the action always rewrites the whole selection.
+  const hiddenRanks = (excludeId?: string) =>
+    current
+      .filter((item) => item.id !== excludeId)
+      .map((item, index) => (
+        <input key={item.id} type="hidden" name={`top${index + 1}`} value={item.id} />
+      ));
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-        {[1, 2, 3, 4, 5].map((rank) => (
-          <div key={rank} className="flex flex-col gap-1.5">
-            <Label htmlFor={`top-${rank}`}>#{rank}</Label>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">
+          Currently highlighted ({current.length}/{TOPS_MAX})
+        </p>
+        {current.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nothing highlighted yet — add your first pick below and it appears
+            in the strip under the Showcase hero.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {current.map((item, index) => (
+              <li
+                key={item.id}
+                className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
+              >
+                <span className="w-5 text-sm font-bold text-muted-foreground">
+                  {index + 1}
+                </span>
+                {item.photos[0] ? (
+                  <Image
+                    src={item.photos[0].small}
+                    alt=""
+                    width={48}
+                    height={48}
+                    className="size-12 rounded-lg border border-border object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <span className="size-12 rounded-lg border border-border" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {item.name}
+                </span>
+                <RemovePickForm current={current} excludeId={item.id} name={item.name} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {slotsOpen ? (
+        <form action={formAction} className="flex flex-wrap items-end gap-3">
+          {hiddenRanks()}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="top-add">
+              {current.length === 0 ? "Add your first pick" : "Add another piece"}
+            </Label>
             <select
-              id={`top-${rank}`}
-              name={`top${rank}`}
-              defaultValue={byRank.get(rank) ?? ""}
-              className={topSelectClass}
+              id="top-add"
+              name={`top${current.length + 1}`}
+              className="h-8 w-72 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
             >
-              <option value="">— none —</option>
-              {items.map((item) => (
+              {addable.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
               ))}
             </select>
           </div>
-        ))}
-      </div>
-      <Button type="submit" disabled={pending} className="w-fit">
-        {pending ? "Saving…" : "Save top 5"}
-      </Button>
+          <Button type="submit" disabled={pending || addable.length === 0}>
+            {pending ? "Saving…" : "Add to top picks"}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          All five positions are taken — remove a piece to add a different one.
+        </p>
+      )}
+
       <p className="text-xs text-muted-foreground">
-        These appear in a strip at the top of the Showcase, under the hero.
-        Pieces that are sold or drafted later drop off the strip by themselves.
+        The strip shows your picks in this order at the top of the Showcase.
+        Pieces that are sold or drafted later drop off by themselves.
       </p>
       <FormError message={state.error} />
+    </div>
+  );
+}
+
+// One pick's Remove button: posts the surviving ids (rank order) so the
+// action rewrites the whole selection minus this piece, renumbering it.
+function RemovePickForm({
+  current,
+  excludeId,
+  name,
+}: {
+  current: ShowcaseItem[];
+  excludeId: string;
+  name: string;
+}) {
+  const [state, formAction, pending] = useActionState(updateTopItems, initial);
+  return (
+    <form action={formAction}>
+      {current
+        .filter((item) => item.id !== excludeId)
+        .map((item, index) => (
+          <input key={item.id} type="hidden" name={`top${index + 1}`} value={item.id} />
+        ))}
+      <Button
+        type="submit"
+        variant="ghost"
+        size="xs"
+        disabled={pending}
+        aria-label={`Remove ${name} from the top picks`}
+      >
+        {pending ? "…" : "Remove"}
+      </Button>
+      {state.error ? <FormError message={state.error} /> : null}
     </form>
   );
 }

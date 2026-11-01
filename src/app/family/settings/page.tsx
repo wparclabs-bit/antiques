@@ -114,7 +114,7 @@ export default async function SettingsPage() {
         <CardContent>
           <ShowcaseTopItemsForm
             items={showcaseItems.map((item) => ({ id: item.id, name: item.name }))}
-            current={topItems.map((item) => ({ rank: item.topRank ?? 0, id: item.id }))}
+            current={topItems}
           />
         </CardContent>
       </Card>
