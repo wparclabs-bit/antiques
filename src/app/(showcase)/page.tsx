@@ -69,13 +69,13 @@ export default async function ShowcaseLanding() {
         <SideRays
           className="pointer-events-none absolute inset-0"
           opacity={0.7}
-          origin="top-left"
+          origin="top-right"
           rayColor1="#fff7d6"
           rayColor2="#ffdb00"
           followMouse
         />
         {/* The CTA pinned to the viewport's bottom-left corner. */}
-          <div className="absolute bottom-8 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/10 p-8 text-white backdrop-blur-sm md:left-10">
+          <div className="absolute bottom-8 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/5 p-8 text-white backdrop-blur-sm md:left-10">
             <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
               {collectionNameFor(lang, settings)}
             </h1>
