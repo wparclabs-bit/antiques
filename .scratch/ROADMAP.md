@@ -1,0 +1,57 @@
+# Roadmap — Antiques
+
+The living plan. Worked with the Matt Pocock skill workflow:
+grill-with-docs → spec → tickets → implement (TDD at the Server-Actions
+seam) → code review → deploy → Owner verifies on Vercel → acceptance lines.
+
+**Live site:** https://antiques-nine.vercel.app — public Showcase at `/`,
+family cockpit at `/family` (ADR-0004).
+
+---
+
+## Shipped
+
+### Seller's Cockpit v1 (`.scratch/sellers-cockpit-v1/`)
+- Tickets 01–08 + 10: catalog, comparables & valuation, lifecycle + SKBCB
+  export gate, shipping & Price Floor, listing drafts, sales archive, social
+  marketing, the pass-1 dashboard rework and pass-2 "warm archive" restyle.
+- Showcase (`.scratch/showcase/`, tickets 01–08): public landing at `/`
+  (IKEA-style, sidebar → icon bottom bar), public piece pages
+  (`/piece/<name>`, portrait-true photos), privacy wall (ADR-0004), bilingual
+  EN·ID with second-language names & stories, dark mode, Top-5 highlight
+  strip with its reworked admin, edge caching + 600px card images, empty
+  categories hidden automatically, all 40 pieces renamed and storied in both
+  languages.
+
+## Awaiting the Owner
+
+- **Acceptance lines** on showcase tickets 01–08 (verify on Vercel, then
+  record — the ticked-but-unconfirmed boxes are browser passes).
+- **Tagline decision**: "Pieces that tell a story." currently shows publicly
+  as the default; the spec says an unset tagline should show nothing (spec
+  review finding, parked).
+- **Fill in over time**: English names & stories per piece, real family
+  history for pieces that have it, the empty categories (Ceramics, Books,
+  Watch, Pen, Fashion, Other — they reappear on first cataloged piece).
+
+## Parked (spec-review findings, Owner said "spec later")
+
+- Gallery is click-to-swap; ticket 05's wording said "swipeable".
+- Mobile bottom bar carries 8 category icons; toggles live in the top
+  header (documented deviation from "same contents, icons only").
+- Enquire pre-fill says "from your Showcase" (spec wrote "on your Showcase").
+
+## Next milestone
+
+- **Ticket 09 — v1 release** (`.scratch/sellers-cockpit-v1/issues/09-v1-release.md`):
+  the no-new-features checklist — fresh-clone test suite, seeded rates/FX on
+  production, Android camera verification on a real phone, cockpit runbook.
+  Blocked on Owner's acceptance of the showcase tickets.
+
+## Idea parking lot (post-v1 candidates, ungrilled)
+
+- An Owner-only **Delete Item** action (removals are currently one-off
+  scripts; the Catalog was designed as an archive).
+- Tagline-when-unset behavior (show nothing vs. the default line).
+- Fully user-defined category schemas; more fixed categories on request.
+- Marketplace auto-publishing via APIs (ADR-0001 boundary decision needed).

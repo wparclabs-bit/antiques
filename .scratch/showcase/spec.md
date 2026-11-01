@@ -91,3 +91,39 @@ the same files and the history should separate the two efforts.
 - 05 — The public Item page: gallery, story, enquire
 - 06 — Bilingual EN·ID + the optional second-language story
 - 07 — Dark mode for the Showcase
+- 08 — The family's Top 5 highlight strip
+
+## Amendments (Owner-approved during build, 2026-10-31 → 11-01)
+
+Decisions the grill settled were later changed or extended by the Owner as
+the feature met reality. The table above is the record of intent; this
+section is the record of what actually shipped.
+
+- **Empty categories hide themselves** (2026-11-01 — supersedes the
+  Categories row and story 10). Owner's reversal of the grill's Q21: the
+  sidebar, bottom bar, and landing show only categories with pieces, and a
+  category reappears the moment its first piece is Cataloged. The
+  "Pieces coming soon" state was removed entirely.
+- **Bilingual orientation flipped** (2026-10-31). The grill assumed
+  English-facing main fields; the Owner's titles are Indonesian-first, so
+  the convention became: main Name/Provenance = what INDONESIAN readers
+  see, the optional second fields = the English version. Affects
+  `nameFor`/`storyFor` and the edit form's labels.
+- **Named piece addresses** (2026-11-01). `/piece/<slug>` from the main
+  name (stored `Item.slug`, backfilled, renames move the address); old id
+  links permanently redirect. Portrait-lead photos (24 of 40 items) show
+  uncropped on the piece page at their natural shape; landing cards stay
+  uniform-cropped.
+- **Showcase reads are edge-cached** (2026-11-01) under the "showcase" tag,
+  busted by every cockpit mutation; card images serve a 600px variant. The
+  cockpit remains never-cached (privacy).
+- **Top-5 admin reworked** (2026-11-01): current picks always visible with
+  photos; remove-any-one and add-one-at-a-time replaced the five-slot form.
+- **Hero image spec revised** for the Owner's local Stable Diffusion /
+  Qwen generation: 1216×832 (SDXL-native ≈3:2), WebP preferred; shipped as
+  `antiques/showcase/xsegue3xy0n0satp8kzi.webp`.
+- **All 40 public items renamed and given two-language stories** by
+  photo-review workers (Owner-approved), fixing mislabels ("Hanger" is a
+  colonial hall stand; "Guci" a teak floor vase; "Lukisan 1" a relief
+  panel). Descriptions describe what is visible and the style only — real
+  history remains the family's to add.
