@@ -33,19 +33,45 @@ export type CategoryTemplate = {
   fields: CategoryField[];
 };
 
+// The furniture-family attribute schema, shared by Furniture and the four
+// categories it split into (Owner's 2026-11-01 decision): every piece keeps
+// wood/material, style, period, and measurements, so shipping, drafts, and
+// hashtags read them identically wherever a piece is filed.
+const FURNITURE_FIELDS: CategoryField[] = [
+  { key: "material", label: "Wood / material", type: "text", required: true, identifying: true, placeholder: "e.g. Teak, Mahogany" },
+  { key: "style", label: "Style", type: "text", identifying: true, placeholder: "e.g. Colonial, Art Deco" },
+  { key: "period", label: "Period", type: "text", identifying: true, placeholder: "e.g. Early 20th century" },
+  { key: "heightCm", label: "Height", type: "number", required: true, unit: "cm", measurement: true },
+  { key: "widthCm", label: "Width", type: "number", required: true, unit: "cm", measurement: true },
+  { key: "depthCm", label: "Depth", type: "number", required: true, unit: "cm", measurement: true },
+  { key: "weightKg", label: "Weight", type: "number", unit: "kg", measurement: true },
+];
+
 export const CATEGORY_TEMPLATES: CategoryTemplate[] = [
   {
     id: "FURNITURE",
     label: "Furniture",
-    fields: [
-      { key: "material", label: "Wood / material", type: "text", required: true, identifying: true, placeholder: "e.g. Teak, Mahogany" },
-      { key: "style", label: "Style", type: "text", identifying: true, placeholder: "e.g. Colonial, Art Deco" },
-      { key: "period", label: "Period", type: "text", identifying: true, placeholder: "e.g. Early 20th century" },
-      { key: "heightCm", label: "Height", type: "number", required: true, unit: "cm", measurement: true },
-      { key: "widthCm", label: "Width", type: "number", required: true, unit: "cm", measurement: true },
-      { key: "depthCm", label: "Depth", type: "number", required: true, unit: "cm", measurement: true },
-      { key: "weightKg", label: "Weight", type: "number", unit: "kg", measurement: true },
-    ],
+    fields: FURNITURE_FIELDS,
+  },
+  {
+    id: "SEATING",
+    label: "Seating",
+    fields: FURNITURE_FIELDS,
+  },
+  {
+    id: "TABLES",
+    label: "Tables",
+    fields: FURNITURE_FIELDS,
+  },
+  {
+    id: "CABINETS_STORAGE",
+    label: "Cabinets & Storage",
+    fields: FURNITURE_FIELDS,
+  },
+  {
+    id: "DECOR",
+    label: "Decor",
+    fields: FURNITURE_FIELDS,
   },
   {
     id: "CERAMICS_PORCELAIN",

@@ -52,6 +52,10 @@ export type ShowcaseString = keyof typeof EN_STRINGS;
 export const CATEGORY_LABELS: Record<Lang, Record<ItemCategory, string>> = {
   en: {
     FURNITURE: "Furniture",
+    SEATING: "Seating",
+    TABLES: "Tables",
+    CABINETS_STORAGE: "Cabinets & Storage",
+    DECOR: "Decor",
     CERAMICS_PORCELAIN: "Ceramics & Porcelain",
     ART_PAINTINGS: "Art & Paintings",
     BOOKS: "Books",
@@ -62,6 +66,10 @@ export const CATEGORY_LABELS: Record<Lang, Record<ItemCategory, string>> = {
   },
   id: {
     FURNITURE: "Perabot",
+    SEATING: "Kursi & Sofa",
+    TABLES: "Meja",
+    CABINETS_STORAGE: "Lemari & Peti",
+    DECOR: "Dekorasi",
     CERAMICS_PORCELAIN: "Keramik & Porselen",
     ART_PAINTINGS: "Seni & Lukisan",
     BOOKS: "Buku",

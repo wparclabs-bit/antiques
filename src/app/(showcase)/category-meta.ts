@@ -1,18 +1,22 @@
 import {
   Amphora,
+  Archive,
   Armchair,
   BookOpen,
+  Frame,
   Palette,
   PenTool,
   Shapes,
   Shirt,
+  Sofa,
+  Table,
   Watch,
   type LucideIcon,
 } from "lucide-react";
 import type { ItemCategory } from "@/generated/prisma/enums";
 import { CATEGORY_TEMPLATES } from "@/lib/catalog/categories";
 
-// The eight showcase sections, in display order — the order itself comes
+// The showcase sections, in display order — the order itself comes
 // from CATEGORY_TEMPLATES (single source), so a new category cannot be
 // added to the catalog and forgotten here: the Record below refuses to
 // compile until the new category has a slug and an icon.
@@ -21,6 +25,10 @@ const SLUGS_AND_ICONS: Record<
   { slug: string; Icon: LucideIcon }
 > = {
   FURNITURE: { slug: "furniture", Icon: Armchair },
+  SEATING: { slug: "seating", Icon: Sofa },
+  TABLES: { slug: "tables", Icon: Table },
+  CABINETS_STORAGE: { slug: "cabinets", Icon: Archive },
+  DECOR: { slug: "decor", Icon: Frame },
   CERAMICS_PORCELAIN: { slug: "ceramics", Icon: Amphora },
   ART_PAINTINGS: { slug: "art", Icon: Palette },
   BOOKS: { slug: "books", Icon: BookOpen },

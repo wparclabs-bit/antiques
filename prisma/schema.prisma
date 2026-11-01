@@ -39,6 +39,10 @@ model Session {
 // src/lib/catalog/categories.ts.
 enum ItemCategory {
   FURNITURE
+  SEATING
+  TABLES
+  CABINETS_STORAGE
+  DECOR
   CERAMICS_PORCELAIN
   ART_PAINTINGS
   BOOKS
