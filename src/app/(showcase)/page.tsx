@@ -64,31 +64,31 @@ export default async function ShowcaseLanding() {
           <div className="absolute inset-0 bg-gradient-to-br from-[#1c1c19] via-[#3a352c] to-[#111111]" />
         )}
         <div aria-hidden className="absolute inset-0 bg-black/25" />
+        {/* Sun rays: the animated shafts continue the photo's own sunlight —
+            origin top-left, where the glow between the windows sits. */}
         <SideRays
           className="pointer-events-none absolute inset-0"
           opacity={0.7}
-          origin="top-right"
+          origin="top-left"
           rayColor1="#fff7d6"
           rayColor2="#ffdb00"
           followMouse
         />
-        <div className="relative mx-auto h-full w-full max-w-[1440px] px-6 md:px-10">
-          {/* The CTA rests bottom-left, per the Owner's sketch. */}
-          <div className="absolute bottom-14 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/20 p-8 text-white backdrop-blur-sm md:left-10">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
-              {settings.collectionName}
-            </h1>
-            {settings.tagline ? (
-              <p className="mt-3 text-lg leading-snug text-white/85">{settings.tagline}</p>
-            ) : null}
-            <div className="mt-5 flex items-center gap-3">
-              <span className="text-sm text-white/85">{t.contactLine}</span>
-              <WhatsAppButton
-                url={heroCta}
-                label={t.sidebarCta}
-                className="inline-flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-110"
-              />
-            </div>
+        {/* The CTA pinned to the viewport's bottom-left corner. */}
+        <div className="absolute bottom-8 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/10 p-8 text-white backdrop-blur-sm md:left-10">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
+            {settings.collectionName}
+          </h1>
+          {settings.tagline ? (
+            <p className="mt-3 text-lg leading-snug text-white/85">{settings.tagline}</p>
+          ) : null}
+          <div className="mt-5 flex items-center gap-3">
+            <span className="text-sm text-white/85">{t.contactLine}</span>
+            <WhatsAppButton
+              url={heroCta}
+              label={t.sidebarCta}
+              className="inline-flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-110"
+            />
           </div>
         </div>
       </section>
