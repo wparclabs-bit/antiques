@@ -27,7 +27,7 @@ export function TopPicksAccordion({
       }))}
       orientation={isDesktop ? "horizontal" : "vertical"}
       height={isDesktop ? 460 : 400}
-      trigger="click"
+      trigger="hover"
       textColor="#ffffff"
       showLabels
     />
