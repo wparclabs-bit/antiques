@@ -75,11 +75,12 @@ export default async function ShowcaseLanding() {
           rayColor2="#ffdb00"
           followMouse
         />
-        {/* The CTA pinned to the viewport's bottom-left corner: in normal
-            flow, so on phones it stretches to the screen's own padding and
+        {/* The CTA anchored to the VIEWPORT's bottom-left corner — never the
+            centered container's edge, which on wide monitors reads as
+            mid-screen. On phones it stretches between the screen margins so
             its right edge can never be cut. */}
-        <div className="relative mx-auto w-full max-w-[1440px] px-6 pb-10 pt-16 md:px-10">
-          <div className="w-full max-w-md rounded-lg border border-white/40 bg-white/5 p-8 text-white backdrop-blur-sm">
+        <div className="absolute bottom-8 left-6 right-6 md:bottom-10 md:left-10 md:right-auto md:w-[28rem]">
+          <div className="w-full rounded-lg border border-white/40 bg-white/5 p-8 text-white backdrop-blur-sm">
             <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
               {collectionNameFor(lang, settings)}
             </h1>
