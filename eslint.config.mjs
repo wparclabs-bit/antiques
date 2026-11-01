@@ -15,6 +15,15 @@ const eslintConfig = defineConfig([
     // Local agent tooling — not project code.
     ".claude/**",
   ]),
+  {
+    // Vendored react-bits components (MIT) — their ref-in-render pattern
+    // predates the strict react-hooks/refs rule; used as shipped.
+    files: [
+      "src/components/CircularCarousel.tsx",
+      "src/components/DepthCarousel.tsx",
+    ],
+    rules: { "react-hooks/refs": "off" },
+  },
 ]);
 
 export default eslintConfig;
