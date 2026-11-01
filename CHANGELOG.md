@@ -27,9 +27,9 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 - **The brand line went bilingual**: optional Indonesian collection name
   and tagline in Settings — ID visitors see them, EN visitors keep the
   originals.
-- **Top picks became a 3D carousel** (and grew to six pieces): a rotating
-  ring on desktop, a swipeable depth stack on phones — tap a card to open
-  the piece.
+- **Top picks became an accordion gallery** (and grew to six pieces): tall
+  panels with white titles — tap one to expand it, tap again to open the
+  piece. The earlier 3D carousels were replaced after trying them live.
 - **Piece pages got real addresses**: `/piece/bingkai-ukir-besar-mahoni-tua`
   instead of database codes. Old shared links still work — they forward to
   the name address.
