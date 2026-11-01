@@ -127,3 +127,21 @@ section is the record of what actually shipped.
   colonial hall stand; "Guci" a teak floor vase; "Lukisan 1" a relief
   panel). Descriptions describe what is visible and the style only — real
   history remains the family's to add.
+- **The hero was redesigned live** (2026-11-01, Owner's sketches): the side
+  navbar became a blended top navbar — transparent with white text over the
+  hero, solid after scroll or on piece pages; the phone keeps its icon
+  bottom bar. The hero went full-screen: the family photo with **Side
+  Rays** (react-bits, MIT) shimmering from the top-right, and the CTA card
+  — white at 5% opacity, white text, "You can contact us at" beside the
+  official WhatsApp icon in WhatsApp green — pinned bottom-left.
+- **Top 5 became Top 6, displayed as carousels** (2026-11-01): a circular
+  ring on desktop (drift + drag), a depth stack on phones (swipe to browse,
+  tap to open — tap-vs-swipe detected by pointer travel).
+- **The Furniture split** (2026-11-01): Seating, Tables, Cabinets & Storage,
+  and Decor took the 39 pieces by name pattern; Furniture remains a valid
+  category for misc pieces and the Showcase hides it while empty.
+- **The brand line went bilingual** (2026-11-01): optional Indonesian
+  collection name and tagline in Settings (`collectionNameAlt`/
+  `taglineAlt`); ID visitors see them, EN visitors keep the originals —
+  the singleton's orientation is mirrored from the items' (main = English
+  here, because the English brand line was chosen first).

@@ -15,13 +15,16 @@ family cockpit at `/family` (ADR-0004).
 - Tickets 01–08 + 10: catalog, comparables & valuation, lifecycle + SKBCB
   export gate, shipping & Price Floor, listing drafts, sales archive, social
   marketing, the pass-1 dashboard rework and pass-2 "warm archive" restyle.
-- Showcase (`.scratch/showcase/`, tickets 01–08): public landing at `/`
-  (IKEA-style, sidebar → icon bottom bar), public piece pages
-  (`/piece/<name>`, portrait-true photos), privacy wall (ADR-0004), bilingual
-  EN·ID with second-language names & stories, dark mode, Top-5 highlight
-  strip with its reworked admin, edge caching + 600px card images, empty
-  categories hidden automatically, all 40 pieces renamed and storied in both
-  languages.
+- Showcase (`.scratch/showcase/`, tickets 01–08 + build-era amendments):
+  public landing at `/` — full-screen hero (family photo + Side Rays,
+  blended transparent navbar, white CTA card with the WhatsApp icon), the
+  furniture split (Seating / Tables / Cabinets & Storage / Decor),
+  public piece pages (`/piece/<name>`, portrait-true photos), privacy wall
+  (ADR-0004), bilingual EN·ID down to the brand line, second-language names
+  & stories, dark mode, the Top-6 highlight carousel (ring on desktop,
+  depth stack on phones), edge caching + 600px card images, empty
+  categories hidden automatically, all 40 pieces renamed and storied in
+  both languages.
 
 ## Awaiting the Owner
 

@@ -12,6 +12,21 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ## 2026-11-01 — Showcase polish week
 
+- **The hero was redesigned live with the Owner**: full-screen photo hero
+  with **Side Rays** — animated sun shafts continuing the photo's own
+  window-light, leaning toward the cursor — and a **top navbar blended into
+  the hero** (transparent, white text; turns solid the moment you scroll or
+  on piece pages). The phone keeps its icon bottom bar.
+- **The CTA card**: bottom-left corner, white at 5% opacity with white
+  text — name, tagline, and "You can contact us at" beside the official
+  **WhatsApp icon** in WhatsApp green (text buttons became icons).
+- **The Furniture split**: the 39-piece Furniture category became
+  **Seating, Tables, Cabinets & Storage, and Decor** — the showcase menu
+  now reads like a real shop. Furniture stays available for misc pieces
+  and hides while empty.
+- **The brand line went bilingual**: optional Indonesian collection name
+  and tagline in Settings — ID visitors see them, EN visitors keep the
+  originals.
 - **Top picks became a 3D carousel** (and grew to six pieces): a rotating
   ring on desktop, a swipeable depth stack on phones — tap a card to open
   the piece.
