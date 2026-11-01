@@ -12,6 +12,9 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ## 2026-11-01 — Showcase polish week
 
+- **Top picks became a 3D carousel** (and grew to six pieces): a rotating
+  ring on desktop, a swipeable depth stack on phones — tap a card to open
+  the piece.
 - **Piece pages got real addresses**: `/piece/bingkai-ukir-besar-mahoni-tua`
   instead of database codes. Old shared links still work — they forward to
   the name address.
