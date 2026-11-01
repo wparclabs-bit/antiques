@@ -32,7 +32,7 @@ export function ShowcaseIdentityForm({
     <form action={formAction} className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="showcase-name">Collection name</Label>
+          <Label htmlFor="showcase-name">Collection name (English visitors)</Label>
           <Input
             id="showcase-name"
             name="collectionName"
@@ -42,13 +42,33 @@ export function ShowcaseIdentityForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="showcase-tagline">Tagline</Label>
+          <Label htmlFor="showcase-name-alt">Collection name — Indonesian (optional)</Label>
+          <Input
+            id="showcase-name-alt"
+            name="collectionNameAlt"
+            maxLength={80}
+            placeholder="e.g. Antik Keluarga Kami"
+            defaultValue={settings.collectionNameAlt ?? ""}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="showcase-tagline">Tagline (English visitors)</Label>
           <Input
             id="showcase-tagline"
             name="tagline"
             maxLength={160}
             placeholder="Pieces that tell a story."
             defaultValue={settings.tagline ?? ""}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="showcase-tagline-alt">Tagline — Indonesian (optional)</Label>
+          <Input
+            id="showcase-tagline-alt"
+            name="taglineAlt"
+            maxLength={160}
+            placeholder="e.g. Karya yang bercerita."
+            defaultValue={settings.taglineAlt ?? ""}
           />
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-2">

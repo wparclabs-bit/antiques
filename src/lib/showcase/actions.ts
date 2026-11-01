@@ -28,14 +28,22 @@ export async function updateShowcaseSettings(
   await requireOwner();
 
   const collectionName = String(formData.get("collectionName") ?? "").trim();
+  const collectionNameAlt = String(formData.get("collectionNameAlt") ?? "").trim();
   const tagline = String(formData.get("tagline") ?? "").trim();
+  const taglineAlt = String(formData.get("taglineAlt") ?? "").trim();
   const whatsappRaw = String(formData.get("whatsappNumber") ?? "").trim();
 
   if (collectionName.length === 0 || collectionName.length > NAME_MAX) {
     return { error: `The collection name needs 1–${NAME_MAX} characters.` };
   }
+  if (collectionNameAlt.length > NAME_MAX) {
+    return { error: `The Indonesian name can be at most ${NAME_MAX} characters.` };
+  }
   if (tagline.length > TAGLINE_MAX) {
     return { error: `The tagline can be at most ${TAGLINE_MAX} characters.` };
+  }
+  if (taglineAlt.length > TAGLINE_MAX) {
+    return { error: `The Indonesian tagline can be at most ${TAGLINE_MAX} characters.` };
   }
   let whatsappNumber: string | null = null;
   if (whatsappRaw.length > 0) {
@@ -50,8 +58,21 @@ export async function updateShowcaseSettings(
 
   await prisma.showcaseSetting.upsert({
     where: { id: "main" },
-    create: { id: "main", collectionName, tagline: tagline || null, whatsappNumber },
-    update: { collectionName, tagline: tagline || null, whatsappNumber },
+    create: {
+      id: "main",
+      collectionName,
+      tagline: tagline || null,
+      collectionNameAlt: collectionNameAlt || null,
+      taglineAlt: taglineAlt || null,
+      whatsappNumber,
+    },
+    update: {
+      collectionName,
+      tagline: tagline || null,
+      collectionNameAlt: collectionNameAlt || null,
+      taglineAlt: taglineAlt || null,
+      whatsappNumber,
+    },
   });
 
   revalidateShowcaseAndSettings();

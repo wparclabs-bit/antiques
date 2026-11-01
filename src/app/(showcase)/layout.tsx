@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { whatsappEnquireUrl } from "@/lib/showcase/settings";
+import { collectionNameFor, whatsappEnquireUrl } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
 import {
   groupShowcaseByCategory,
@@ -37,7 +37,7 @@ export default async function ShowcaseLayout({
     <div className="min-h-dvh bg-white text-[#111111] dark:bg-[#131311] dark:text-[#f5f4f0]">
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       <SiteNavbar
-        collectionName={settings.collectionName}
+        collectionName={collectionNameFor(lang, settings)}
         categories={navCategories}
         lang={lang}
         whatsappUrl={whatsappUrl}
@@ -47,7 +47,7 @@ export default async function ShowcaseLayout({
       <footer className="border-t border-black/10 px-6 py-8 text-sm text-black/55 md:px-10 dark:border-white/15 dark:text-white/55">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2">
           <span>
-            © {new Date().getFullYear()} {settings.collectionName} · {t.curated}
+            © {new Date().getFullYear()} {collectionNameFor(lang, settings)} · {t.curated}
           </span>
           <a
             href="/family/login"

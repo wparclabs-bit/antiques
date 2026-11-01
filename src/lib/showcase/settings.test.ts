@@ -60,18 +60,23 @@ test("reading the settings returns the defaults without creating a row", async (
   ).toEqual([{ n: 0 }]);
 });
 
-test("the Owner updates name, tagline, and WhatsApp number", async () => {
+test("the Owner updates both languages of the name and tagline", async () => {
   await createOwner();
   await signInAs("owner@test.local", "owner-password-1");
 
   const result = await updateShowcaseSettings({ error: null }, form({
     collectionName: "Our Indonesian Antiques",
+    collectionNameAlt: "Antik Keluarga Kami",
     tagline: "Pieces that tell a story.",
+    taglineAlt: "Karya yang bercerita.",
     whatsappNumber: "+62 812 3456 7890",
   }));
   expect(result.error).toBeNull();
 
   const settings = await getShowcaseSettings();
+  expect(settings.collectionName).toBe("Our Indonesian Antiques");
+  expect(settings.collectionNameAlt).toBe("Antik Keluarga Kami");
+  expect(settings.taglineAlt).toBe("Karya yang bercerita.");
   expect(settings.whatsappNumber).toBe("6281234567890");
 });
 

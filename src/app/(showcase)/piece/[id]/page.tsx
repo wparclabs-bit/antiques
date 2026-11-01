@@ -8,7 +8,11 @@ import {
   storyFor,
   storyTeaser,
 } from "@/lib/showcase/public-items";
-import { getShowcaseSettings, whatsappEnquireUrl } from "@/lib/showcase/settings";
+import {
+  collectionNameFor,
+  getShowcaseSettings,
+  whatsappEnquireUrl,
+} from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, enquireMessage, STRINGS } from "@/lib/showcase/i18n";
 import { WhatsAppButton } from "../../whatsapp-button";
@@ -28,10 +32,10 @@ export async function generateMetadata({ params }: PageProps<"/piece/[id]">) {
   const { id } = await params;
   const [item, view] = await Promise.all([getShowcaseItem(id), getShowcaseView()]);
   const { settings, lang } = view;
-  if (!item) return { title: settings.collectionName };
+  if (!item) return { title: collectionNameFor(lang, settings) };
 
   return {
-    title: `${nameFor(lang, item)} — ${settings.collectionName}`,
+    title: `${nameFor(lang, item)} — ${collectionNameFor(lang, settings)}`,
     description: storyTeaser(storyFor(lang, item)) ?? undefined,
     openGraph: item.photos[0] ? { images: [item.photos[0].url] } : undefined,
   };

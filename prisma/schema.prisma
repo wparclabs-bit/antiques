@@ -348,6 +348,12 @@ model ShowcaseSetting {
   id                String   @id
   collectionName    String
   tagline           String?
+  // The Indonesian brand line (2026-11-01): optional; ID-mode visitors see
+  // these when set, falling back to the main fields. The main fields are
+  // what ENGLISH visitors see — the family chose the English brand line
+  // first, so this singleton's orientation is mirrored from the items'.
+  collectionNameAlt String?
+  taglineAlt        String?
   whatsappNumber    String?
   heroImagePublicId String?
   heroImageFormat   String?

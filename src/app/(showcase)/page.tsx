@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { whatsappEnquireUrl } from "@/lib/showcase/settings";
+import { collectionNameFor, taglineFor, whatsappEnquireUrl } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
 import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import {
@@ -27,10 +27,10 @@ export const instant = false;
 export async function generateMetadata() {
   // Per request: dynamic boundary before Prisma (see the piece page).
   await connection();
-  const { settings } = await getShowcaseView();
+  const { settings, lang } = await getShowcaseView();
   return {
-    title: settings.collectionName,
-    description: settings.tagline ?? undefined,
+    title: collectionNameFor(lang, settings),
+    description: taglineFor(lang, settings) ?? undefined,
   };
 }
 
@@ -75,13 +75,15 @@ export default async function ShowcaseLanding() {
           followMouse
         />
         {/* The CTA pinned to the viewport's bottom-left corner. */}
-        <div className="absolute bottom-8 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/10 p-8 text-white backdrop-blur-sm md:left-10">
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
-            {settings.collectionName}
-          </h1>
-          {settings.tagline ? (
-            <p className="mt-3 text-lg leading-snug text-white/85">{settings.tagline}</p>
-          ) : null}
+          <div className="absolute bottom-8 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/10 p-8 text-white backdrop-blur-sm md:left-10">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
+              {collectionNameFor(lang, settings)}
+            </h1>
+            {taglineFor(lang, settings) ? (
+              <p className="mt-3 text-lg leading-snug text-white/85">
+                {taglineFor(lang, settings)}
+              </p>
+            ) : null}
           <div className="mt-5 flex items-center gap-3">
             <span className="text-sm text-white/85">{t.contactLine}</span>
             <WhatsAppButton

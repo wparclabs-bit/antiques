@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { declareShowcaseCache } from "@/lib/revalidate";
 import { imageUrl } from "@/lib/photos/cloudinary";
+import type { Lang } from "./i18n";
 
 // The Showcase's identity and contact details (ticket 02): one singleton
 // row the family edits in Settings and the public pages read. This module
@@ -12,6 +13,8 @@ export const DEFAULT_TAGLINE = "Pieces that tell a story.";
 export type ShowcaseSettingsView = {
   collectionName: string;
   tagline: string | null;
+  collectionNameAlt: string | null;
+  taglineAlt: string | null;
   whatsappNumber: string | null;
   heroUrl: string | null;
 };
@@ -27,12 +30,34 @@ export async function getShowcaseSettings(): Promise<ShowcaseSettingsView> {
   return {
     collectionName: row?.collectionName ?? DEFAULT_COLLECTION_NAME,
     tagline: row?.tagline ?? DEFAULT_TAGLINE,
+    collectionNameAlt: row?.collectionNameAlt ?? null,
+    taglineAlt: row?.taglineAlt ?? null,
     whatsappNumber: row?.whatsappNumber ?? null,
     heroUrl:
       row?.heroImagePublicId && row?.heroImageFormat
         ? imageUrl({ publicId: row.heroImagePublicId, format: row.heroImageFormat }, 1600)
         : null,
   };
+}
+
+// The brand line per visitor language (Owner's decision, 2026-11-01): the
+// stored main fields are what ENGLISH visitors see — the family chose the
+// English brand line first — and the optional Indonesian fields serve ID
+// mode, falling back to the main ones. Mirrored from the items' rule.
+export function collectionNameFor(
+  lang: Lang,
+  settings: ShowcaseSettingsView
+): string {
+  if (lang === "id") return settings.collectionNameAlt ?? settings.collectionName;
+  return settings.collectionName;
+}
+
+export function taglineFor(
+  lang: Lang,
+  settings: ShowcaseSettingsView
+): string | null {
+  if (lang === "id") return settings.taglineAlt ?? settings.tagline;
+  return settings.tagline;
 }
 
 // Strips a phone number to the digits wa.me wants (8–16 of them); null when
