@@ -52,7 +52,7 @@ export default async function ShowcaseLanding() {
       {/* Hero: full screen. The family photo full-bleed, Side Rays washing
           over it, and the white 80% CTA card (ink text, green WhatsApp icon)
           resting left-center. */}
-      <section className="relative flex h-[100svh] items-center overflow-hidden">
+      <section className="relative flex h-[100svh] items-stretch overflow-hidden">
         {settings.heroUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
           <img
@@ -66,23 +66,29 @@ export default async function ShowcaseLanding() {
         <div aria-hidden className="absolute inset-0 bg-black/25" />
         <SideRays
           className="pointer-events-none absolute inset-0"
-          opacity={0.45}
+          opacity={0.7}
           origin="top-right"
+          rayColor1="#fff7d6"
+          rayColor2="#ffdb00"
           followMouse
         />
-        <div className="relative mx-auto w-full max-w-[1440px] px-6 md:px-10">
-          <div className="w-full max-w-md rounded-lg border border-white/60 bg-white/80 p-8 text-[#111111] backdrop-blur-sm dark:border-white/30 dark:bg-white/90">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-4xl">
+        <div className="relative mx-auto h-full w-full max-w-[1440px] px-6 md:px-10">
+          {/* The CTA rests bottom-left, per the Owner's sketch. */}
+          <div className="absolute bottom-14 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/20 p-8 text-white backdrop-blur-sm md:left-10">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
               {settings.collectionName}
             </h1>
             {settings.tagline ? (
-              <p className="mt-3 text-lg leading-snug text-black/70">{settings.tagline}</p>
+              <p className="mt-3 text-lg leading-snug text-white/85">{settings.tagline}</p>
             ) : null}
-            <WhatsAppButton
-              url={heroCta}
-              label={t.sidebarCta}
-              className="mt-5 inline-flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-105"
-            />
+            <div className="mt-5 flex items-center gap-3">
+              <span className="text-sm text-white/85">{t.contactLine}</span>
+              <WhatsAppButton
+                url={heroCta}
+                label={t.sidebarCta}
+                className="inline-flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-110"
+              />
+            </div>
           </div>
         </div>
       </section>
