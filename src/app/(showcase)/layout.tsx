@@ -5,7 +5,7 @@ import {
   groupShowcaseByCategory,
   listShowcaseItems,
 } from "@/lib/showcase/public-items";
-import { STRINGS } from "@/lib/showcase/i18n";
+import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import { sectionMeta } from "./category-meta";
 import { SiteNavbar } from "./site-navbar";
 import { themeInitScript } from "./theme-toggle";
@@ -44,7 +44,7 @@ export default async function ShowcaseLayout({
         whatsappLabel={t.sidebarCta}
       />
       <main>{children}</main>
-      <footer className="border-t border-black/10 px-6 py-8 text-sm text-black/55 md:px-10 dark:border-white/15 dark:text-white/55">
+      <footer className="border-t border-black/10 px-6 pb-24 pt-8 text-sm text-black/55 md:px-10 md:pb-8 dark:border-white/15 dark:text-white/55">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2">
           <span>
             © {new Date().getFullYear()} {collectionNameFor(lang, settings)} · {t.curated}
@@ -57,6 +57,26 @@ export default async function ShowcaseLayout({
           </a>
         </div>
       </footer>
+      {/* The phone bottom bar is back (Owner, 2026-11-01): icon-only, one tap
+          per category with pieces. */}
+      <nav
+        aria-label="Categories"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/10 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-white/15 dark:bg-[#131311]/90"
+      >
+        {navCategories.map(({ category, slug }) => {
+          const { Icon } = sectionMeta(category);
+          return (
+            <a
+              key={slug}
+              href={`#${slug}`}
+              aria-label={CATEGORY_LABELS[lang][category]}
+              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 py-2.5 text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white"
+            >
+              <Icon aria-hidden className="size-5" />
+            </a>
+          );
+        })}
+      </nav>
     </div>
   );
 }

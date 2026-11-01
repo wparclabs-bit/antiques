@@ -32,7 +32,7 @@ export function TopPicksCarousel({
   }
 
   return (
-    <div className="h-[500px]">
+    <div className="h-[560px]">
       <CircularCarousel
         items={picks.map((pick) => ({
           src: pick.image,
@@ -40,7 +40,6 @@ export function TopPicksCarousel({
           title: pick.name,
         }))}
         onItemClick={(_item, index) => open(index)}
-        preset="panorama"
         autoplay="drift"
         draggable
       />
@@ -49,10 +48,10 @@ export function TopPicksCarousel({
 }
 
 // The phone stack: the DepthCarousel's public onChange fires whenever the
-// focused card changes — including mid-swipe. The pointer tracker below
-// keeps navigation to genuine taps: a focus change while the finger has
-// stayed still is a tap on a card; a focus change after movement is a
-// swipe and is ignored.
+// focused card changes — including mid-swipe AND right after the finger
+// lifts on a tap. The gesture ref therefore lives from one pointer-down to
+// the next: a focus change while the finger stayed still is a tap on a
+// card (navigate); after movement it is a swipe (ignore).
 function DepthStack({
   picks,
   open,
@@ -60,38 +59,27 @@ function DepthStack({
   picks: Array<{ slug: string; name: string; image: string }>;
   open: (index: number) => void;
 }) {
-  const down = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const gesture = useRef<{ moved: boolean } | null>(null);
 
   return (
     <div
-      className="h-[440px] touch-pan-y"
-      onPointerDown={(event) => {
-        down.current = { x: event.clientX, y: event.clientY, moved: false };
+      className="h-[480px] touch-pan-y"
+      onPointerDown={() => {
+        gesture.current = { moved: false };
       }}
-      onPointerMove={(event) => {
-        const start = down.current;
-        if (!start) return;
-        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
-          start.moved = true;
-        }
-      }}
-      onPointerUp={() => {
-        down.current = null;
-      }}
-      onPointerCancel={() => {
-        down.current = null;
+      onPointerMove={() => {
+        if (gesture.current) gesture.current.moved = true;
       }}
     >
       <DepthCarousel
         items={picks.map((pick) => ({ image: pick.image, alt: pick.name }))}
         onChange={(index) => {
-          if (down.current && !down.current.moved) {
+          if (gesture.current && !gesture.current.moved) {
             open(index);
           }
-          down.current = null;
         }}
-        cardWidth={230}
-        cardHeight={300}
+        cardWidth={300}
+        cardHeight={390}
         loop
         showControls
         className="h-full"

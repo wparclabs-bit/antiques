@@ -26,7 +26,7 @@ function getServerSnapshot(): boolean {
   return false; // First paint is always light; the init script corrects it.
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ onDark }: { onDark?: boolean }) {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   function toggle() {
@@ -45,7 +45,11 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-black/15 text-black/70 transition-colors hover:text-black dark:border-white/20 dark:text-white/70 dark:hover:text-white"
+      className={`flex size-8 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+        onDark
+          ? "border-white/30 text-white/85 hover:text-white"
+          : "border-black/15 text-black/70 hover:text-black dark:border-white/20 dark:text-white/70 dark:hover:text-white"
+      }`}
     >
       {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </button>
