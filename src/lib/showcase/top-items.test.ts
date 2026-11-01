@@ -19,7 +19,7 @@ import { cookieStore } from "@/test/browser-transport";
 
 function form(ranks: Record<number, string>) {
   const fd = new FormData();
-  for (let rank = 1; rank <= 5; rank++) fd.set(`top${rank}`, ranks[rank] ?? "");
+  for (let rank = 1; rank <= 6; rank++) fd.set(`top${rank}`, ranks[rank] ?? "");
   return fd;
 }
 
@@ -58,21 +58,36 @@ beforeEach(async () => {
   cookieStore.clear();
 });
 
-test("the Owner ranks up to five items and the strip reads in order", async () => {
+test("the Owner ranks up to six items and the strip reads in order", async () => {
   await createOwner();
   await signInAs("owner@test.local", "owner-password-1");
-  const a = await seedItem("Kursi Betawi");
-  const b = await seedItem("Lemari Besar");
-  const c = await seedItem("Meja Bulet");
+  const items = [];
+  for (const name of ["Satu", "Dua", "Tiga", "Empat", "Lima", "Enam"]) {
+    items.push(await seedItem(name));
+  }
 
   const result = await updateTopItems(
     { error: null },
-    form({ 1: b.id, 2: a.id, 3: c.id })
+    form({
+      1: items[1]!.id,
+      2: items[0]!.id,
+      3: items[2]!.id,
+      4: items[3]!.id,
+      5: items[4]!.id,
+      6: items[5]!.id,
+    })
   );
   expect(result.error).toBeNull();
 
   const top = await listTopShowcaseItems();
-  expect(top.map((item) => item.name)).toEqual(["Lemari Besar", "Kursi Betawi", "Meja Bulet"]);
+  expect(top.map((item) => item.name)).toEqual([
+    "Dua",
+    "Satu",
+    "Tiga",
+    "Empat",
+    "Lima",
+    "Enam",
+  ]);
 });
 
 test("re-saving drops the ranks that were removed", async () => {

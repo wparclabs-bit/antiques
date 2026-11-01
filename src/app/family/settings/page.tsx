@@ -104,11 +104,12 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Showcase top 5</CardTitle>
+          <CardTitle>Showcase top 6</CardTitle>
           <CardDescription>
-            The pieces you want to highlight first — they appear in a strip at
-            the top of the public Showcase, under the hero. Pick up to five,
-            in the order buyers should see them; leave the rest empty.
+            The pieces you want to highlight first — they appear in the
+            carousel at the top of the public Showcase, under the hero. Pick
+            up to six, in the order buyers should see them; leave the rest
+            empty.
           </CardDescription>
         </CardHeader>
         <CardContent>

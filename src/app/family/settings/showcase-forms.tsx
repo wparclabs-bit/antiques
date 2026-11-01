@@ -175,11 +175,11 @@ function RemoveHeroForm() {
   );
 }
 
-// The "Top 5" picker (ticket 08, reworked after Owner feedback): the current
+// The "Top 6" picker (ticket 08, reworked after Owner feedback): the current
 // picks are always visible as a list, and each is removable on its own — the
-// hidden top1..top5 inputs carry the surviving ids, and the action renumbers
-// automatically. Adding appends to the end. Fewer than five is fine.
-const TOPS_MAX = 5;
+// hidden top1..top6 inputs carry the surviving ids, and the action renumbers
+// automatically. Adding appends to the end. Fewer than six is fine.
+const TOPS_MAX = 6;
 
 export function ShowcaseTopItemsForm({
   items,
@@ -270,7 +270,7 @@ export function ShowcaseTopItemsForm({
         </form>
       ) : (
         <p className="text-sm text-muted-foreground">
-          All five positions are taken — remove a piece to add a different one.
+          All six positions are taken — remove a piece to add a different one.
         </p>
       )}
 

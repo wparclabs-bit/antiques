@@ -148,9 +148,9 @@ export async function setShowcaseLanguage(formData: FormData): Promise<void> {
   });
 }
 
-// The family's hand-picked "Top 5" (ticket 08): five dropdowns, 1st–5th.
+// The family's hand-picked "Top 6" (ticket 08): six positions, 1st–6th.
 // Each is empty or a public-visible item; duplicates are refused; ranks that
-// fall out of the selection are cleared. Fewer than five is fine — the
+// fall out of the selection are cleared. Fewer than six is fine — the
 // public strip shows what exists.
 export async function updateTopItems(
   _prevState: ActionState,
@@ -160,7 +160,7 @@ export async function updateTopItems(
 
   const picked: Array<{ rank: number; id: string }> = [];
   const seen = new Set<string>();
-  for (let rank = 1; rank <= 5; rank++) {
+  for (let rank = 1; rank <= 6; rank++) {
     const id = String(formData.get(`top${rank}`) ?? "").trim();
     if (id.length === 0) continue;
     if (seen.has(id)) {

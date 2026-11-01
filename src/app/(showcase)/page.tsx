@@ -15,6 +15,7 @@ import {
 import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
 import SideRays from "@/components/SideRays";
+import { TopPicksCarousel } from "./top-picks-carousel";
 
 // The public Showcase landing (ticket 04, redesigned 2026-11-01): a
 // full-screen hero — the family photo with Side Rays shimmering over it —
@@ -75,7 +76,7 @@ export default async function ShowcaseLanding() {
           followMouse
         />
         {/* The CTA pinned to the viewport's bottom-left corner. */}
-          <div className="absolute bottom-8 left-6 w-full max-w-md rounded-lg border border-white/40 bg-white/5 p-8 text-white backdrop-blur-sm md:left-10">
+          <div className="absolute bottom-8 left-6 right-6 w-full max-w-md rounded-lg border border-white/40 bg-white/5 p-8 text-white backdrop-blur-sm md:right-auto md:left-10">
             <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
               {collectionNameFor(lang, settings)}
             </h1>
@@ -97,38 +98,22 @@ export default async function ShowcaseLanding() {
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 pb-16 pt-16 md:gap-20">
 
-      {/* The family's hand-picked "Top 5" (ticket 08) — a compact strip right
-          under the hero; hidden entirely until something is picked. */}
+      {/* The family's hand-picked highlights (ticket 08) — a 3D ring on
+          desktop, a swipeable depth stack on phones; hidden entirely until
+          something is picked. */}
       {topItems.length > 0 ? (
         <section className="px-6 md:px-10" aria-label={t.topPicks}>
           <h2 className="text-2xl font-bold tracking-tight">{t.topPicks}</h2>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-            {topItems.map((item) => (
-              <Link
-                key={item.id}
-                href={`/piece/${item.slug ?? item.id}`}
-                className="group"
-              >
-                <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] dark:border-white/15 dark:bg-[#1c1c19]">
-                  {item.photos[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
-                    <img
-                      src={item.photos[0].small}
-                      alt={nameFor(lang, item)}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
-                    />
-                  ) : (
-                    <span className="px-3 text-center text-xs text-black/40 dark:text-white/40">
-                      {nameFor(lang, item)}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-2 text-sm font-bold leading-snug group-hover:underline">
-                  {nameFor(lang, item)}
-                </p>
-              </Link>
-            ))}
+          <div className="mt-6">
+            <TopPicksCarousel
+              picks={topItems
+                .filter((item) => item.photos[0])
+                .map((item) => ({
+                  slug: item.slug ?? item.id,
+                  name: nameFor(lang, item),
+                  image: item.photos[0]!.small,
+                }))}
+            />
           </div>
         </section>
       ) : null}
