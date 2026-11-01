@@ -11,7 +11,7 @@ export function PiecePhotos({
   name,
   photosLabel,
 }: {
-  photos: { url: string; small: string }[];
+  photos: { url: string; small: string; width: number; height: number }[];
   name: string;
   photosLabel: string;
 }) {
@@ -28,15 +28,27 @@ export function PiecePhotos({
   }
 
   const main = photos[Math.min(active, photos.length - 1)]!;
+  // Portrait photos (tall frames, cabinets, mirrors — most of the catalog)
+  // show at their natural shape, capped to the viewport; landscape keeps the
+  // wide editorial frame. Neither crops away the piece.
+  const isPortrait = main.height > main.width;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] md:aspect-[16/9] dark:border-white/15 dark:bg-[#1c1c19]">
+      <div
+        className={`flex justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] dark:border-white/15 dark:bg-[#1c1c19] ${
+          isPortrait ? "" : "aspect-[16/9]"
+        }`}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already */}
         <img
           src={main.url}
           alt={name}
-          className="h-full w-full object-cover"
+          className={
+            isPortrait
+              ? "h-[70vh] w-auto max-w-full object-contain"
+              : "h-auto max-h-[70vh] w-full object-cover"
+          }
         />
       </div>
       {photos.length > 1 ? (

@@ -85,7 +85,11 @@ export default async function ShowcaseLanding() {
           <h2 className="text-2xl font-bold tracking-tight">{t.topPicks}</h2>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
             {topItems.map((item) => (
-              <Link key={item.id} href={`/piece/${item.id}`} className="group">
+              <Link
+                key={item.id}
+                href={`/piece/${item.slug ?? item.id}`}
+                className="group"
+              >
                 <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] dark:border-white/15 dark:bg-[#1c1c19]">
                   {item.photos[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
@@ -161,7 +165,7 @@ function ItemCard({
   const teaser = storyTeaser(storyFor(lang, item));
   return (
     <Link
-      href={`/piece/${item.id}`}
+      href={`/piece/${item.slug ?? item.id}`}
       className="group grid items-center gap-5 md:grid-cols-2 md:gap-10"
     >
       <div

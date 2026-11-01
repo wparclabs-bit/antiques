@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { templateFor } from "@/lib/catalog/categories";
 import {
@@ -43,6 +43,11 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
   const [item, view] = await Promise.all([getShowcaseItem(id), getShowcaseView()]);
   const { settings, lang } = view;
   if (!item) notFound();
+  // The slug is the canonical address: id links (older shares) and stale
+  // slugs (after a rename) land here and are sent on permanently.
+  if (item.slug && item.slug !== id) {
+    permanentRedirect(`/piece/${item.slug}`);
+  }
 
   const t = STRINGS[lang];
   const displayName = nameFor(lang, item);

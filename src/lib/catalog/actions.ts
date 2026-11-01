@@ -5,6 +5,7 @@ import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { validateItemForm, missingForCataloged } from "./validation";
+import { firstFreeSlug, slugifyName } from "./slug";
 import { canTransition, INVENTORY_EXCLUDED_STATES } from "@/lib/lifecycle/lifecycle";
 import {
   destroyItemPhoto,
@@ -220,6 +221,19 @@ export async function catalogItem(
   return { error: null };
 }
 
+// The Showcase address for a name: slugify it, then dodge slugs already
+// taken (meja-bulet → meja-bulet-2). Runs on create and on renames.
+async function nextSlug(name: string): Promise<string> {
+  const rows = await prisma.item.findMany({
+    where: { slug: { not: null } },
+    select: { slug: true },
+  });
+  return firstFreeSlug(
+    slugifyName(name),
+    new Set(rows.map((row) => row.slug as string))
+  );
+}
+
 export async function createItem(
   _prevState: ItemFormState,
   formData: FormData
@@ -242,6 +256,7 @@ export async function createItem(
     data: {
       name: validated.values.name,
       nameAlt: validated.values.nameAlt,
+      slug: await nextSlug(validated.values.name),
       category: validated.values.category,
       fiftyYearsOld: validated.values.fiftyYearsOld,
       conditionNotes: validated.values.conditionNotes,
@@ -363,7 +378,8 @@ export async function updateItem(
 
   // Attributes are replaced wholesale: they follow the (possibly changed)
   // category template, and the edit form always prefills every template
-  // field — so nothing the family entered can silently vanish.
+  // field — so nothing the family entered can silently vanish. A rename
+  // also moves the Showcase address to the new name's slug.
   await prisma.item.update({
     where: { id },
     data: {
@@ -375,6 +391,9 @@ export async function updateItem(
       provenance: validated.values.provenance,
       provenanceAlt: validated.values.provenanceAlt,
       attributes: validated.values.attributes,
+      ...(validated.values.name !== existing.name
+        ? { slug: await nextSlug(validated.values.name) }
+        : {}),
     },
   });
 

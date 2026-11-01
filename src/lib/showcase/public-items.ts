@@ -34,6 +34,7 @@ export type ShowcasePhoto = {
 
 export type ShowcaseItem = {
   id: string;
+  slug: string | null;
   name: string;
   nameAlt: string | null;
   category: ItemCategory;
@@ -48,6 +49,7 @@ export type ShowcaseItem = {
 
 const publicSelect = {
   id: true,
+  slug: true,
   name: true,
   nameAlt: true,
   category: true,
@@ -78,13 +80,19 @@ export async function listShowcaseItems(): Promise<ShowcaseItem[]> {
   return rows.map(toShowcaseItem);
 }
 
-// Null for unknown ids AND for anything the Showcase never shows (Draft,
-// Sold, Shipped) — the public page simply doesn't exist for those.
-export async function getShowcaseItem(id: string): Promise<ShowcaseItem | null> {
+// Accepts the item's slug OR its id (old shared links carry ids); the piece
+// page redirects id hits to the canonical slug address. Null for unknown
+// values AND for anything the Showcase never shows (Draft, Sold, Shipped).
+export async function getShowcaseItem(
+  slugOrId: string
+): Promise<ShowcaseItem | null> {
   "use cache";
   declareShowcaseCache();
   const row = await prisma.item.findFirst({
-    where: { id, state: { in: [...SHOWCASE_STATES] } },
+    where: {
+      state: { in: [...SHOWCASE_STATES] },
+      OR: [{ slug: slugOrId }, { id: slugOrId }],
+    },
     select: publicSelect,
   });
   return row ? toShowcaseItem(row) : null;
@@ -106,6 +114,7 @@ export async function listTopShowcaseItems(): Promise<ShowcaseItem[]> {
 
 function toShowcaseItem(row: {
   id: string;
+  slug: string | null;
   name: string;
   nameAlt: string | null;
   category: ItemCategory;
@@ -119,6 +128,7 @@ function toShowcaseItem(row: {
 }): ShowcaseItem {
   return {
     id: row.id,
+    slug: row.slug,
     name: row.name,
     nameAlt: row.nameAlt,
     category: row.category,

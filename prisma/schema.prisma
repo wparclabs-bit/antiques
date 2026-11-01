@@ -83,6 +83,11 @@ model Item {
   // types first — and this optional field serves English readers. The
   // Showcase falls back to the main name when only one exists.
   nameAlt                String?
+  // The item's address on the Showcase, derived from its main name
+  // (ticket 05 follow-up): /piece/<slug>. Kept on the Item (not derived at
+  // query time) so links stay stable and renames update the address
+  // deliberately; old id links redirect to the canonical slug.
+  slug                   String? @unique
   // The family's hand-picked "Top 5" (ticket 08): 1–5 means that position on
   // the Showcase's highlight strip; null means not highlighted. Set only
   // through the Settings form, which enforces uniqueness and public-visible
