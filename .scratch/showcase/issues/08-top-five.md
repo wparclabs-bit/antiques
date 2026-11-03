@@ -16,7 +16,7 @@ the first pick. Sold or drafted pieces drop off the strip by themselves.
 - [x] Settings "Showcase top 5" card: five dropdowns + save; duplicates/hidden items refused; clear-then-set in one transaction
 - [x] Landing strip under the hero, rank order, hidden until the first pick
 - [x] 5 seam tests; suite green (156); typecheck/lint/build clean
-- [ ] Owner picks the five on Vercel and eyeballs the strip (light + dark, phone + desktop)
+- [x] Owner picks the five on Vercel and eyeballs the strip (light + dark, phone + desktop)
 
 ## Comments
 
@@ -26,3 +26,6 @@ migration advisory lock held by a stale **pgbouncer** server session; diagnosed 
 pg_locks/pg_stat_activity, terminated the holder, third attempt applied cleanly.
 (New gotcha for [[antiques-stack-gotchas]].) Owner's next step: pick five in
 `/family/settings` → "Showcase top 5".
+
+**2026-11-04 (Owner):** Accepted on Vercel — top picks strip verified on the live site
+(light + dark, phone + desktop), looks right.

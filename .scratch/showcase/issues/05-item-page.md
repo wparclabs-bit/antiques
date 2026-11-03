@@ -24,3 +24,5 @@ shared in chats. Data only through the ticket-03 module.
 ## Comments
 
 **2026-10-31 (agent):** Implemented. Commit `f5b8d79`. `/piece/[id]`: lead photo + thumbnail strip, story (visitor's language, see 06), condition, category-template details, yellow WhatsApp enquire (pre-filled with the piece's name in the visitor's language), back link. Draft/Sold/Shipped/unknown ⇒ `notFound()` (renders the shared 404 — "Back to the Catalog" goes to /family; revisit if buyer-facing 404 copy ever matters). Open Graph: title = name, image = first photo → WhatsApp link previews work.
+
+**2026-11-04 (Owner):** Accepted on Vercel — verified on the live site, looks right.

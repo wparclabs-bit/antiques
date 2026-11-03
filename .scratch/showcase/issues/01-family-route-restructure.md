@@ -20,7 +20,7 @@ ticket 04 lands, `/` shows a simple interim placeholder ("The Showcase is coming
 - [x] Every `revalidatePath` target updated; server actions still refresh the correct pages
 - [x] Interim placeholder at `/` with a working "Family login" link
 - [x] Full test suite passes; typecheck, lint, build clean
-- [ ] Browser pass: sign in and visit every cockpit page at its new address; old `/items` etc. correctly 404
+- [x] Browser pass: sign in and visit every cockpit page at its new address; old `/items` etc. correctly 404
 
 ## Comments
 
@@ -41,4 +41,7 @@ Details worth recording:
 
 **Remaining for the human:** the browser pass above — sign in at the new `/family/login`, tap through
 Catalog / Add / Sale log / Export / Clearance / Settings on desktop and phone.
+
+**2026-11-04 (Owner):** Accepted on Vercel — signed in at `/family/login` and tapped through at the
+new addresses; looks right.
 

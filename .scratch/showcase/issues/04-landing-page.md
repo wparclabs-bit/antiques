@@ -40,3 +40,5 @@ helper — no direct Prisma in any public page.
 ## Comments
 
 **2026-10-31 (agent):** Implemented. Commit `f5b8d79` (with 05–07; the shell interleaves them). Route group `src/app/(showcase)/`: layout = desktop sidebar (wordmark, 8 category anchors with icons, EN·ID + theme toggles, yellow WhatsApp button) collapsing to an **icon-only bottom bar** on phones with the toggles moved to a slim top header (nine items do not fit a thumb bar — documented deviation); hero = family image card + yellow CTA card (name, tagline, WhatsApp); sections in template order with **alternating editorial cards** (picture/name zig-zag, teaser = first story line via the visitor's language), "Pieces coming soon" for empty categories; footer with quiet Family-login. IKEA tokens (yellow `#ffdb00`, ink, 8px radii, flat). Pages render per request (`await connection()` before Prisma — cacheComponents forbids the unstable engine ids in prerender). Data only via the wall + settings helper. Owner-side remaining: visual pass on Vercel, real hero upload, WhatsApp number.
+
+**2026-11-04 (Owner):** Accepted on Vercel — verified on the live site, looks right.

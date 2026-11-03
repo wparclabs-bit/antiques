@@ -24,12 +24,10 @@ family cockpit at `/family` (ADR-0004).
   & stories, dark mode, the Top-6 highlight carousel (ring on desktop,
   depth stack on phones), edge caching + 600px card images, empty
   categories hidden automatically, all 40 pieces renamed and storied in
-  both languages.
+  both languages. Owner accepted all eight tickets on Vercel (2026-11-04).
 
 ## Awaiting the Owner
 
-- **Acceptance lines** on showcase tickets 01–08 (verify on Vercel, then
-  record — the ticked-but-unconfirmed boxes are browser passes).
 - **Tagline decision**: "Pieces that tell a story." currently shows publicly
   as the default; the spec says an unset tagline should show nothing (spec
   review finding, parked).
@@ -49,7 +47,8 @@ family cockpit at `/family` (ADR-0004).
 - **Ticket 09 — v1 release** (`.scratch/sellers-cockpit-v1/issues/09-v1-release.md`):
   the no-new-features checklist — fresh-clone test suite, seeded rates/FX on
   production, Android camera verification on a real phone, cockpit runbook.
-  Blocked on Owner's acceptance of the showcase tickets.
+  Unblocked — the Owner accepted showcase tickets 01–08 on 2026-11-04;
+  this is next.
 
 ## Idea parking lot (post-v1 candidates, ungrilled)
 

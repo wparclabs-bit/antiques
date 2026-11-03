@@ -22,3 +22,5 @@ fallbacks when unset: placeholder collection name, no tagline, and — important
 ## Comments
 
 **2026-10-31 (agent):** Implemented. Commit `199859b`. `ShowcaseSetting` singleton (migration `20261031145626_showcase_settings`) + `src/lib/showcase/settings.ts` (public read with defaults, never-null) + `actions.ts` (Owner-only update / hero swap / hero remove; WhatsApp stored digits-only, validated 8–16 digits) + `uploadShowcaseHero` (folder `antiques/showcase`) + Settings "Showcase" card (identity form + hero form with the shared browser downscale). **No number ⇒ no WhatsApp buttons anywhere** (whatsappEnquireUrl returns null; the button component renders nothing). 9 seam tests (settings.test.ts).
+
+**2026-11-04 (Owner):** Accepted on Vercel — verified on the live site, looks right.

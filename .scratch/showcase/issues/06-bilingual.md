@@ -24,3 +24,5 @@ the page never blocks on it.
 ## Comments
 
 **2026-10-31 (agent):** Implemented. Commit `f5b8d79`. Migration `20261031150824_item_second_story` adds `Item.provenanceAlt`; create/update/validation/ItemDetail/ItemFormInitialValues all carry it; the item form gains the optional second-story textarea with an explanatory note. Language = `showcase_lang` cookie (server action `setShowcaseLanguage`; server-rendered strings, no locale routing, default EN, remembered a year). Dictionary in `src/lib/showcase/i18n.ts` (UI strings + the eight category labels in EN/ID + pre-filled enquire messages). `storyFor(lang, item)`: ID readers get `provenanceAlt` when it exists, everyone falls back to the main story — the page never blocks on the second story.
+
+**2026-11-04 (Owner):** Accepted on Vercel — verified on the live site, looks right.

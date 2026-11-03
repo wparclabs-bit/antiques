@@ -23,3 +23,5 @@ helper) — never Prisma directly.** Test-first: the tests are the wall.
 ## Comments
 
 **2026-10-31 (agent):** Implemented. Commit `76ab19b`. `src/lib/showcase/public-items.ts` is the only sanctioned seam: `listShowcaseItems` / `getShowcaseItem` with an explicit `select` (private fields are never fetched, not merely filtered), states CATALOGED/LISTED/RESERVED only, photos in position order as Cloudinary display URLs, plus `storyTeaser` / `groupShowcaseByCategory` / `storyFor`. 6 tests prove: hidden states absent, `costBasisIdr`/skbcb values absent from serialized payloads, hidden ids 404, teasers and section grouping behave.
+
+**2026-11-04 (Owner):** Accepted on Vercel — verified on the live site, looks right.

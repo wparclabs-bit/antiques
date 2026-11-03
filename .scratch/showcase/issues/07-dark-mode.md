@@ -20,3 +20,5 @@ remembered. Every text/background pair keeps ≥4.5:1 contrast in both modes, an
 ## Comments
 
 **2026-10-31 (agent):** Implemented. Commit `f5b8d79`. Class-based dark (the repo's Tailwind 4 `@custom-variant` already existed) toggled on `<html>` — the cockpit uses no `dark:` utilities, so it stays light-only by construction. Pre-paint init script in the showcase layout (no flash); choice persisted in localStorage; first visit light. The toggle state reads the DOM via `useSyncExternalStore` (the lint rule rejects mount-time setState). Dark surfaces `#131311`, borders `white/15`, yellow stays the sole accent; faint grays bumped to ≥4.5:1 (55% ink on white ≈ 5.4:1). Owner visual pass pending.
+
+**2026-11-04 (Owner):** Accepted on Vercel — verified on the live site in both modes, looks right.
