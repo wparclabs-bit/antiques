@@ -27,3 +27,12 @@ Remaining (both the Owner's): the Android phone check (camera photo upload)
 and the family-accounts item — which predates ADR-0003's one-role decision
 and needs the Owner's call (invite extra accounts as Owners, or record the
 item as superseded by ADR-0003).
+
+**2026-11-04 (Owner decision + agent check):** "Family as Owners" chosen —
+new family members will be invited as full-rights accounts, exactly what
+ADR-0003 already means. No code needed: the Owner-only
+`inviteFamilyMember` action and its Settings form have existed since the
+cockpit build (`/family/settings`). The Owner invites each member there
+(name + email + password ≥ 8 chars); the box is ticked once the first
+family invite logs in successfully. Runbook pushed to GitHub after the
+Owner couldn't see it (it existed locally but the push had lagged).
