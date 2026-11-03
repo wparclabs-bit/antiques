@@ -48,6 +48,75 @@ export type ListingFloorResult = {
   priceBelowFloorBy: { amount: number; currency: string } | null;
 };
 
+// Declared value in IDR for insurance pricing, or null when no honest
+// conversion exists (the single FX rate converts only one currency).
+function declaredValueIdr(input: {
+  price: number;
+  currency: string;
+  fxCurrency: string;
+  fxIdrPerUnit: number;
+}): number | null {
+  if (input.currency === "IDR") return Math.round(input.price);
+  if (input.currency === input.fxCurrency)
+    return Math.round(input.price * input.fxIdrPerUnit);
+  return null;
+}
+
+// The cheapest eligible forwarder's complete floor for the piece, or null
+// when none of the zone's rate cards can quote it. "Cheapest" = lowest floor
+// price once that forwarder's shipping and insurance are included.
+function bestForwarderFloor(args: {
+  costBasisIdr: number;
+  marginPercent: number;
+  feePercent: number;
+  fxIdrPerUnit: number;
+  measurements: Measurements;
+  rates: FloorRateCard[];
+  declaredValueIdr: number | null;
+}): { forwarder: string; floor: ListingFloor } | null {
+  let best: { forwarder: string; floor: ListingFloor } | null = null;
+  for (const rate of args.rates) {
+    const quote = quoteShipping(
+      {
+        basis: rate.basis,
+        rateIdr: rate.rateIdr,
+        maxKgPerPiece: rate.maxKgPerPiece,
+        volumetricDivisor: rate.volumetricDivisor,
+      },
+      args.measurements
+    );
+    if (!quote.eligible) continue;
+    const insuranceIdr = quoteInsurance(
+      {
+        insurancePercent: rate.insurancePercent,
+        insuranceMinimumIdr: rate.insuranceMinimumIdr,
+      },
+      args.declaredValueIdr
+    );
+    const f = computePriceFloor({
+      costBasisIdr: args.costBasisIdr,
+      shippingIdr: quote.shippingIdr!,
+      insuranceIdr: insuranceIdr ?? 0,
+      marginPercent: args.marginPercent,
+      feePercent: args.feePercent,
+      fxIdrPerUnit: args.fxIdrPerUnit,
+    });
+    const candidate = {
+      forwarder: rate.forwarder,
+      floor: {
+        floorPrice: f.floorPrice,
+        floorIdr: f.floorIdr,
+        includesShipping: true,
+        viaForwarder: rate.forwarder,
+      } satisfies ListingFloor,
+    };
+    if (!best || candidate.floor.floorPrice < best.floor.floorPrice) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
 export function listingFloor(input: {
   costBasisIdr: number | null;
   price: number;
@@ -89,58 +158,22 @@ export function listingFloor(input: {
 
   let floor: ListingFloor;
   if (input.rates.length > 0) {
-    const declaredValueIdr =
-      input.currency === "IDR"
-        ? Math.round(input.price)
-        : input.currency === input.fxCurrency
-          ? Math.round(input.price * input.fxIdrPerUnit)
-          : null;
-    if (declaredValueIdr === null) {
+    const declaredIdr = declaredValueIdr(input);
+    if (declaredIdr === null) {
       notes.push(
         `Insurance is not in the floor — the FX setting converts only ${input.fxCurrency}.`
       );
     }
 
-    let best: { forwarder: string; floor: ListingFloor } | null = null;
-    for (const rate of input.rates) {
-      const quote = quoteShipping(
-        {
-          basis: rate.basis,
-          rateIdr: rate.rateIdr,
-          maxKgPerPiece: rate.maxKgPerPiece,
-          volumetricDivisor: rate.volumetricDivisor,
-        },
-        input.measurements
-      );
-      if (!quote.eligible) continue;
-      const insuranceIdr = quoteInsurance(
-        {
-          insurancePercent: rate.insurancePercent,
-          insuranceMinimumIdr: rate.insuranceMinimumIdr,
-        },
-        declaredValueIdr
-      );
-      const f = computePriceFloor({
-        costBasisIdr: input.costBasisIdr,
-        shippingIdr: quote.shippingIdr!,
-        insuranceIdr: insuranceIdr ?? 0,
-        marginPercent: input.marginPercent,
-        feePercent: input.marketplaceFeePercent,
-        fxIdrPerUnit: input.fxIdrPerUnit,
-      });
-      const candidate = {
-        forwarder: rate.forwarder,
-        floor: {
-          floorPrice: f.floorPrice,
-          floorIdr: f.floorIdr,
-          includesShipping: true,
-          viaForwarder: rate.forwarder,
-        } satisfies ListingFloor,
-      };
-      if (!best || candidate.floor.floorPrice < best.floor.floorPrice) {
-        best = candidate;
-      }
-    }
+    const best = bestForwarderFloor({
+      costBasisIdr: input.costBasisIdr,
+      marginPercent: input.marginPercent,
+      feePercent: input.marketplaceFeePercent,
+      fxIdrPerUnit: input.fxIdrPerUnit,
+      measurements: input.measurements,
+      rates: input.rates,
+      declaredValueIdr: declaredIdr,
+    });
 
     if (best) {
       floor = best.floor;

@@ -1,5 +1,5 @@
 import type { ItemCategory } from "@/generated/prisma/enums";
-import { CATEGORY_TEMPLATES, templateFor } from "./categories";
+import { CATEGORY_TEMPLATES, templateFor, type CategoryField } from "./categories";
 
 // Validates what the item form sends, against the selected category's
 // template. The same rules run no matter who calls the action — the server,
@@ -21,6 +21,32 @@ export type ValidatedItemForm =
   | { ok: false; fieldErrors: Record<string, string> };
 
 const MAX_TEXT_LENGTH = 500;
+
+// One template field's form value → typed value or field error. Required-ness
+// is NOT checked here (Drafts save incomplete — see the loop below); this is
+// only the well-formedness rule for a value that is present.
+function parseAttribute(
+  field: CategoryField,
+  raw: string
+): { value: string | number } | { error: string } {
+  if (field.type === "number") {
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value <= 0) {
+      return { error: `Enter a number greater than zero.` };
+    }
+    return { value };
+  }
+  if (field.type === "select") {
+    if (field.options && !field.options.includes(raw)) {
+      return { error: `Choose a value from the list.` };
+    }
+    return { value: raw };
+  }
+  if (raw.length > MAX_TEXT_LENGTH) {
+    return { error: `Keep ${field.label} under 500 characters.` };
+  }
+  return { value: raw };
+}
 
 export function validateItemForm(formData: FormData): ValidatedItemForm {
   const fieldErrors: Record<string, string> = {};
@@ -46,26 +72,11 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
     for (const field of templateFor(category as ItemCategory).fields) {
       const raw = String(formData.get(`attr.${field.key}`) ?? "").trim();
       if (!raw) continue;
-
-      if (field.type === "number") {
-        const value = Number(raw);
-        if (!Number.isFinite(value) || value <= 0) {
-          fieldErrors[field.key] = `Enter a number greater than zero.`;
-          continue;
-        }
-        attributes[field.key] = value;
-      } else if (field.type === "select") {
-        if (field.options && !field.options.includes(raw)) {
-          fieldErrors[field.key] = `Choose a value from the list.`;
-          continue;
-        }
-        attributes[field.key] = raw;
+      const parsed = parseAttribute(field, raw);
+      if ("error" in parsed) {
+        fieldErrors[field.key] = parsed.error;
       } else {
-        if (raw.length > MAX_TEXT_LENGTH) {
-          fieldErrors[field.key] = `Keep ${field.label} under 500 characters.`;
-          continue;
-        }
-        attributes[field.key] = raw;
+        attributes[field.key] = parsed.value;
       }
     }
   }

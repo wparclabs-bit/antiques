@@ -5,7 +5,7 @@ import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { validateItemForm, missingForCataloged } from "./validation";
-import { firstFreeSlug, slugifyName } from "./slug";
+import { slugifyName } from "./slug";
 import { canTransition, INVENTORY_EXCLUDED_STATES } from "@/lib/lifecycle/lifecycle";
 import {
   destroyItemPhoto,
@@ -221,17 +221,29 @@ export async function catalogItem(
   return { error: null };
 }
 
-// The Showcase address for a name: slugify it, then dodge slugs already
-// taken (meja-bulet → meja-bulet-2). Runs on create and on renames.
+// The Showcase address for a name: slugify it, then probe candidates in
+// order (meja-bulet, meja-bulet-2, meja-bulet-3…) until one is free — the
+// same numbering firstFreeSlug uses, but each probe is an indexed lookup,
+// so the cost scales with collisions, not with catalog size (the old scan
+// loaded every slug in the database on every create and rename).
+// Same race window as before: two simultaneous creates can still pick the
+// same slug; the unique constraint is the arbiter (the loser's action fails
+// with an error the form shows).
 async function nextSlug(name: string): Promise<string> {
-  const rows = await prisma.item.findMany({
-    where: { slug: { not: null } },
-    select: { slug: true },
+  const base = slugifyName(name) || "piece";
+  if (!(await slugTaken(base))) return base;
+  for (let n = 2; ; n++) {
+    const candidate = `${base}-${n}`;
+    if (!(await slugTaken(candidate))) return candidate;
+  }
+}
+
+async function slugTaken(candidate: string): Promise<boolean> {
+  const row = await prisma.item.findUnique({
+    where: { slug: candidate },
+    select: { id: true },
   });
-  return firstFreeSlug(
-    slugifyName(name),
-    new Set(rows.map((row) => row.slug as string))
-  );
+  return row !== null;
 }
 
 export async function createItem(
