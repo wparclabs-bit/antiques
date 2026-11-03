@@ -66,7 +66,8 @@ backups are never overwritten; `backups/` never enters git. Run it
 regularly — it is the family's safety copy.
 
 Restore (when it matters): install PostgreSQL, then
-`psql -d <newdb> -f backups/<date>/database.sql`.
+`psql -d <newdb> -f backups/<date>-01/database.sql` (whichever dated folder
+you're restoring).
 
 ## 5. Add a category later
 
@@ -78,7 +79,7 @@ Adding e.g. `TEXTILES` is a small, fixed four-step change:
    `DATABASE_URL="<neon pooled url>" npm run db:deploy` and `npx prisma generate`.
 3. **Template**: add the category's fields to the table in
    `src/lib/catalog/categories.ts` (this drives the edit form, validation,
-   and the detail page — and the backup's `piece.txt`).
+   and the detail page — and the backup's per-piece text record).
 4. **Labels & icon**: add the EN/ID labels in `src/lib/showcase/i18n.ts`,
    an icon in the showcase's category-meta module, and the two test-fixture
    maps in `src/lib/catalog/*.test.ts` (the compiler points at them).

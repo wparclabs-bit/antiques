@@ -87,7 +87,7 @@ Open http://localhost:3000 for the public Showcase, http://localhost:3000/family
 | `npm run db:migrate` | `prisma migrate dev` (local development) |
 | `npm run db:deploy` | `prisma migrate deploy` (production) |
 | `npm run db:seed` | Create/keep the first Owner + seed forwarder rates (`tsx prisma/seed.ts`) |
-| `npm run backup` | Family-data backup to `backups/<date>/` (database SQL via dockerized pg_dump + readable per-piece photo folders) — needs `DATABASE_URL` (Neon) in the environment; see `RUNBOOK.md` |
+| `npm run backup` | Family-data backup to `backups/<date>-01/` (same-day reruns: `-02`, `-03`, … — database SQL via dockerized pg_dump + readable per-piece photo folders, every file named after the piece) — needs `DATABASE_URL` (Neon) in the environment; see `RUNBOOK.md` |
 
 ### Deploy (Vercel + Neon, both free tier)
 
