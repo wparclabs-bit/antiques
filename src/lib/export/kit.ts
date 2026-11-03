@@ -166,7 +166,9 @@ export async function buildCategoryKit(
 // zip named for the piece. Available from Cataloged onward — a Draft has
 // nothing exportable yet, and the archive stays exportable after a sale.
 // Same honesty policy as the listing kits: a photo that cannot be resolved
-// or downloaded is skipped, never a broken download.
+// or downloaded is skipped, never a broken download. Naming matches the
+// backup (Owner, 2026-11-04): the zip is `<piece>.zip` and every file inside
+// carries the piece's name (`<piece>-1.jpg`, `<piece>-2.jpg`, …).
 export async function buildItemPhotosZip(itemId: string): Promise<KitZip | null> {
   await requireUser();
 
@@ -181,17 +183,18 @@ export async function buildItemPhotosZip(itemId: string): Promise<KitZip | null>
   });
   if (!item || item.state === "DRAFT" || item.photos.length === 0) return null;
 
+  const base = item.slug ?? slugItem(item.name);
   const zip = new JSZip();
   for (const [index, photo] of item.photos.entries()) {
     const url = originalUrl(photo);
     if (url === null) continue;
     const bytes = await fetchPhoto(url);
     if (bytes === null) continue;
-    zip.file(`photo-${index + 1}.${photo.format}`, bytes);
+    zip.file(`${base}-${index + 1}.${photo.format}`, bytes);
   }
 
   return {
-    filename: `${item.slug ?? slugItem(item.name)}-photos.zip`,
+    filename: `${base}.zip`,
     bytes: await zip.generateAsync({ type: "nodebuffer" }),
   };
 }

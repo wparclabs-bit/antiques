@@ -282,12 +282,16 @@ test("an item photos zip packs every photo in position order, named after the pi
 
   const kit = await buildItemPhotosZip(itemId);
   expect(kit).not.toBeNull();
-  expect(kit!.filename).toBe("jati-teak-cabinet-photos.zip");
+  expect(kit!.filename).toBe("jati-teak-cabinet.zip");
 
+  // Same naming rule as the backup: every file carries the piece's name.
   const zip = await JSZip.loadAsync(kit!.bytes);
-  expect(Object.keys(zip.files).sort()).toEqual(["photo-1.jpg", "photo-2.jpg"]);
-  expect(Buffer.compare(await zip.file("photo-1.jpg")!.async("nodebuffer"), photoBytes(1))).toBe(0);
-  expect(Buffer.compare(await zip.file("photo-2.jpg")!.async("nodebuffer"), photoBytes(2))).toBe(0);
+  expect(Object.keys(zip.files).sort()).toEqual([
+    "jati-teak-cabinet-1.jpg",
+    "jati-teak-cabinet-2.jpg",
+  ]);
+  expect(Buffer.compare(await zip.file("jati-teak-cabinet-1.jpg")!.async("nodebuffer"), photoBytes(1))).toBe(0);
+  expect(Buffer.compare(await zip.file("jati-teak-cabinet-2.jpg")!.async("nodebuffer"), photoBytes(2))).toBe(0);
 
   // The photos come from the stored originals — the base CDN file, with no
   // size transformation applied.

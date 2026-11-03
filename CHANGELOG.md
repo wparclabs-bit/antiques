@@ -22,14 +22,16 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 ## 2026-11-04 — Data out: backup, photo export, WhatsApp buttons
 
 - **The family's data now has a home copy**: one command on the Owner's PC
-  (`npm run backup`) writes a dated `backups/<date>/` folder holding the
-  full production database as standard SQL plus every photo in a readable
-  folder per piece — original quality, SKBCB certificate scans and the
-  showcase hero included, and **every file named after the piece**: the
-  piece's whole record as plain text (`<piece>.txt` — names, both stories,
-  condition, dimensions) beside its photos (`<piece>-1`, `<piece>-2`, …).
-  Old backups are never overwritten; backups never enter git.
-  First production run: 2026-11-04.
+  (`npm run backup`) writes a `backups/<date>-01/` folder (a second run the
+  same day becomes `-02`, then `-03`, …) holding the full production
+  database as standard SQL plus every photo in a readable folder per piece
+  — original quality, SKBCB certificate scans and the showcase hero
+  included, and **every file named after the piece**: the piece's whole
+  record as plain text (`<piece>.txt` — names, both stories, condition,
+  dimensions) beside its photos (`<piece>-1`, `<piece>-2`, …). The
+  item-page **photos ZIP** follows the same naming (`<piece>.zip` with
+  `<piece>-1.jpg`, …). Old backups are never overwritten; backups never
+  enter git. First production run: 2026-11-04.
 - **Every piece's photos can now be downloaded in one click**: a
   "Download photos (ZIP)" button on the cockpit item page delivers all of
   that piece's photos at original quality, named after the piece. Hidden

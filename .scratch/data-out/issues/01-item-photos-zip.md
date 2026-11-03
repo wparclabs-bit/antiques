@@ -33,3 +33,8 @@ transformation); route `photos-zip` mirrors the listing-kit route; button lives 
 the Photos card (state gate at render). 5 new tests — 172/172, tsc/lint/build clean.
 
 **2026-11-04 (Owner):** Verified on Vercel — "Done good Enough".
+
+**2026-11-04 (Owner feedback, same day):** ZIP naming aligned with the
+backup: the download is now `<piece>.zip` carrying `<piece>-1.jpg`,
+`<piece>-2.jpg`, … (was `<piece>-photos.zip` with `photo-1.jpg`…).
+Deployed.

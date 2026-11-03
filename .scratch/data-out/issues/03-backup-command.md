@@ -76,4 +76,10 @@ the earlier same-day run cleared first): 113 photos + 41 text records in
 the new naming. 9 plan tests green; docs updated everywhere the old
 `piece.txt` name appeared.
 
+**2026-11-04 (Owner feedback, same day):** "Folder name YYYY-MM-DD-01 or 02
+or 03" — same-day runs now each get their own numbered folder: the shell
+counts existing `backups/<date>-NN` folders and the run lands in the next
+number (`-01` first, `-02` second, …), so reruns never mix. Production
+re-run fresh: `backups/2026-11-04-01/`. 9 plan tests cover the sequence.
+
 **2026-11-04 (Owner):** Backup verified on the real folder — "Done".

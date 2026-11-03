@@ -30,9 +30,13 @@ function item(overrides: Partial<BackupItemRow> = {}): BackupItemRow {
   };
 }
 
-test("the plan is filed under the run's date, yyyy-mm-dd", () => {
+test("the plan is filed under the run's date with its same-day sequence, yyyy-mm-dd-NN", () => {
   const plan = buildBackupPlan([item()], null, NOV_4_2026);
-  expect(plan.dateFolder).toBe("2026-11-04");
+  expect(plan.dateFolder).toBe("2026-11-04-01");
+  const second = buildBackupPlan([item()], null, NOV_4_2026, 2);
+  expect(second.dateFolder).toBe("2026-11-04-02");
+  const third = buildBackupPlan([item()], null, NOV_4_2026, 3);
+  expect(third.dateFolder).toBe("2026-11-04-03");
 });
 
 test("each piece gets its slug folder with position-ordered photo names", () => {

@@ -40,15 +40,17 @@ export type BackupEntry = {
 export type BackupTextFile = { relativePath: string; content: string };
 
 export type BackupPlan = {
-  // The run's dated folder under backups/ — one per run, so old backups
-  // are never overwritten (Owner decision, 2026-11-04).
+  // The run's folder under backups/ — the date plus the same-day sequence
+  // (YYYY-MM-DD-01, -02, …), so every run lands in its own folder and old
+  // backups are never overwritten or mixed (Owner decision, 2026-11-04).
   dateFolder: string;
   entries: BackupEntry[];
   textFiles: BackupTextFile[];
   indexLines: string[];
 };
 
-function dateFolderFor(now: Date): string {
+// The date part of a backup folder, in the Owner's local time.
+export function backupBaseFolder(now: Date): string {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
@@ -89,9 +91,12 @@ function pieceText(item: BackupItemRow): string {
 export function buildBackupPlan(
   items: BackupItemRow[],
   hero: BackupImageRow | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  // Which run this is for the date — the command shell counts the folders
+  // it already has and passes the next number (first run of the day = 1).
+  sequence: number = 1
 ): BackupPlan {
-  const dateFolder = dateFolderFor(now);
+  const dateFolder = `${backupBaseFolder(now)}-${String(Math.max(1, sequence)).padStart(2, "0")}`;
   const entries: BackupEntry[] = [];
   const textFiles: BackupTextFile[] = [];
   const indexLines = [

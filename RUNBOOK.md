@@ -57,12 +57,13 @@ The Neon connection string lives in the Neon console (project → Connect →
 DATABASE_URL="<neon pooled url>" npm run backup
 ```
 
-Writes `backups/<today>/`: `database.sql` (full production database,
-standard SQL) + `photos/` (one folder per piece — every file inside is
-named after the piece: its `.txt` record + original-quality photos and
-certificate scans; the showcase hero sits in its own `_showcase` folder) +
-`index.txt`. Old backups are never overwritten; `backups/` never enters
-git. Run it regularly — it is the family's safety copy.
+Writes `backups/<today>-01/` (a second run the same day becomes `-02`, then
+`-03`, …): `database.sql` (full production database, standard SQL) +
+`photos/` (one folder per piece — every file inside is named after the
+piece: its `.txt` record + original-quality photos and certificate scans;
+the showcase hero sits in its own `_showcase` folder) + `index.txt`. Old
+backups are never overwritten; `backups/` never enters git. Run it
+regularly — it is the family's safety copy.
 
 Restore (when it matters): install PostgreSQL, then
 `psql -d <newdb> -f backups/<date>/database.sql`.

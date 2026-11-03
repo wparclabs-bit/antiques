@@ -1,10 +1,11 @@
 import "dotenv/config";
 import { execFile } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { prisma } from "../src/lib/db";
-import { buildBackupPlan } from "../src/lib/backup/plan";
+import { backupBaseFolder, buildBackupPlan } from "../src/lib/backup/plan";
 import {
   isPhotoStorageConfigured,
   originalUrl,
@@ -63,6 +64,20 @@ async function dumpDatabase(databaseUrl: string, outDir: string) {
   }
 }
 
+// Same-day runs each get their own numbered folder: 2026-11-04-01, -02, …
+// (Owner request, 2026-11-04). The number is whatever this machine has not
+// used yet for the date — first run of the day is 01.
+function nextSequenceFor(base: string): number {
+  const root = path.join(process.cwd(), "backups");
+  if (!existsSync(root)) return 1;
+  const pattern = new RegExp(`^${base}-(\\d+)$`);
+  const used = readdirSync(root)
+    .map((name) => name.match(pattern)?.[1])
+    .filter((value): value is string => value !== undefined)
+    .map(Number);
+  return (used.length > 0 ? Math.max(...used) : 0) + 1;
+}
+
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -105,6 +120,7 @@ async function main() {
     }),
   ]);
 
+  const now = new Date();
   const plan = buildBackupPlan(
     items.map((item) => ({
       name: item.name,
@@ -128,7 +144,9 @@ async function main() {
     })),
     heroRow?.heroImagePublicId && heroRow?.heroImageFormat
       ? { publicId: heroRow.heroImagePublicId, format: heroRow.heroImageFormat }
-      : null
+      : null,
+    now,
+    nextSequenceFor(backupBaseFolder(now))
   );
 
   const outDir = path.join(process.cwd(), "backups", plan.dateFolder);

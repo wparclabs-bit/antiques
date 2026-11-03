@@ -77,13 +77,13 @@ HTTP endpoint. Suites run sequentially against one shared test database.
 DATABASE_URL="<neon pooled url>" npm run backup
 ```
 
-Writes `backups/<date>/`: `database.sql` (the whole production database as
-standard SQL) plus `photos/` — one readable folder per piece where every
-file is named after the piece: its `.txt` record (names, both stories,
-condition, dimensions), original-quality photos, SKBCB certificate scans;
-the showcase hero sits in its own `_showcase` folder. Old backups are never
-overwritten; `backups/` never enters git. The live site is untouched — this
-is a copy.
+Writes `backups/<date>-01/` (a second run the same day becomes `-02`, then
+`-03`, …): `database.sql` (the whole production database as standard SQL)
+plus `photos/` — one readable folder per piece where every file is named
+after the piece: its `.txt` record (names, both stories, condition,
+dimensions), original-quality photos, SKBCB certificate scans; the showcase
+hero sits in its own `_showcase` folder. Old backups are never overwritten;
+`backups/` never enters git. The live site is untouched — this is a copy.
 
 ## Deploy
 

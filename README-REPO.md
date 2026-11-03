@@ -14,7 +14,7 @@ A private web application for an Indonesian family selling inherited antiques ab
 - **Social posting log** — drafts for Instagram/Story/Facebook plus a free-text log of where the family actually posted.
 - **Public Showcase** — edge-cached, bilingual landing + `/piece/<slug>` pages, Top-6 highlight strip, WhatsApp request buttons, language and theme toggles.
 - **Owner cockpit** — Ledger home with attention rows, searchable catalog, inventory views, clearance checklist, sales list, settings (pricing, showcase identity, social platforms, Top-6).
-- **Data out** — per-item photo ZIP downloads (originals, Cataloged onward) and the `npm run backup` command: a dated `backups/<date>/` folder with the production database as standard SQL plus every photo in a readable folder per piece, each file named after the piece (its `.txt` record included).
+- **Data out** — per-item photo ZIP downloads (originals, Cataloged onward; `<piece>.zip` carrying `<piece>-1.jpg`, `<piece>-2.jpg`, …) and the `npm run backup` command: a `backups/<date>-01/` folder (same-day reruns: `-02`, `-03`, …) with the production database as standard SQL plus every photo in a readable folder per piece, each file named after the piece (its `.txt` record included).
 
 ## Tech Stack
 
