@@ -1,0 +1,169 @@
+import "dotenv/config";
+import { execFile } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import { prisma } from "../src/lib/db";
+import { buildBackupPlan } from "../src/lib/backup/plan";
+import {
+  isPhotoStorageConfigured,
+  originalUrl,
+} from "../src/lib/photos/cloudinary";
+
+// The family's backup command (data-out ticket 03). Run it on the family's
+// own PC — never on the hosting platform, where time and size limits would
+// fight a real-sized archive:
+//
+//   DATABASE_URL="<neon pooled url>" npm run backup
+//
+// It writes backups/<yyyy-mm-dd>/ with database.sql (a standard SQL dump via
+// the project's Docker Postgres image — no local Postgres install needed),
+// every Cloudinary photo in a readable folder per piece, and index.txt
+// explaining the layout. The pasted URL is read from the environment only
+// and is never printed or stored.
+
+const execFileAsync = promisify(execFile);
+
+// The database dump runs inside the same Postgres image docker-compose
+// uses, so nothing needs installing. The volume mount wants a Docker-style
+// absolute path; Windows drive paths work once backslashes are gone.
+// Inside the container "localhost" is the container itself — a database
+// running on the family's PC is reached through Docker Desktop's
+// host.docker.internal alias instead (public hosts like Neon are unaffected).
+function dumpTargetUrl(databaseUrl: string): string {
+  return databaseUrl.replace(/@(localhost|127\.0\.0\.1)(?=[:/])/, "@host.docker.internal");
+}
+
+async function dumpDatabase(databaseUrl: string, outDir: string) {
+  const mounted = process.platform === "win32" ? outDir.replace(/\\/g, "/") : outDir;
+  try {
+    await execFileAsync(
+      "docker",
+      [
+        "run", "--rm",
+        "-v", `${mounted}:/out`,
+        "postgres:17-alpine",
+        "pg_dump", "--no-owner", "--no-privileges",
+        "--dbname", dumpTargetUrl(databaseUrl),
+        "--file", "/out/database.sql",
+      ],
+      { timeout: 10 * 60 * 1000 }
+    );
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.split("\n").slice(-1)[0] : "";
+    throw new Error(
+      `The database dump failed — is the database URL right and reachable? ${detail}`
+    );
+  }
+}
+
+async function main() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error(
+      "No database URL. Paste the production URL into the environment for this run:\n" +
+        '  DATABASE_URL="<neon pooled url>" npm run backup\n' +
+        "The URL is never stored or printed."
+    );
+  }
+
+  try {
+    await execFileAsync("docker", ["info"], { timeout: 30_000 });
+  } catch {
+    throw new Error(
+      "Docker is not reachable. Start Docker Desktop, wait for it to run, then try again."
+    );
+  }
+
+  const [items, heroRow] = await Promise.all([
+    prisma.item.findMany({
+      orderBy: { name: "asc" },
+      select: {
+        name: true,
+        slug: true,
+        skbcbScanPublicId: true,
+        skbcbScanFormat: true,
+        photos: { orderBy: { position: "asc" } },
+      },
+    }),
+    prisma.showcaseSetting.findUnique({
+      where: { id: "main" },
+      select: { heroImagePublicId: true, heroImageFormat: true },
+    }),
+  ]);
+
+  const plan = buildBackupPlan(
+    items.map((item) => ({
+      name: item.name,
+      slug: item.slug,
+      photos: item.photos.map((photo) => ({
+        publicId: photo.publicId,
+        format: photo.format,
+        position: photo.position,
+      })),
+      certificateScan:
+        item.skbcbScanPublicId && item.skbcbScanFormat
+          ? { publicId: item.skbcbScanPublicId, format: item.skbcbScanFormat }
+          : null,
+    })),
+    heroRow?.heroImagePublicId && heroRow?.heroImageFormat
+      ? { publicId: heroRow.heroImagePublicId, format: heroRow.heroImageFormat }
+      : null
+  );
+
+  const outDir = path.join(process.cwd(), "backups", plan.dateFolder);
+  await mkdir(path.join(outDir, "photos"), { recursive: true });
+
+  process.stdout.write("Dumping the database (this can take a minute)...\n");
+  await dumpDatabase(databaseUrl, outDir);
+
+  // Photos: the stored originals, one file per plan entry. A download that
+  // fails becomes a note in index.txt — never a broken backup.
+  const notes: string[] = [];
+  let downloaded = 0;
+  let failed = 0;
+  if (isPhotoStorageConfigured()) {
+    for (const entry of plan.entries) {
+      const url = originalUrl(entry.source);
+      const destination = path.join(outDir, entry.relativePath);
+      try {
+        if (!url) throw new Error("photo storage not configured");
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        await mkdir(path.dirname(destination), { recursive: true });
+        await writeFile(destination, bytes);
+        downloaded += 1;
+      } catch (error) {
+        failed += 1;
+        notes.push(
+          `  ${entry.relativePath}: not downloaded (${error instanceof Error ? error.message : "unknown error"})`
+        );
+      }
+    }
+  } else {
+    notes.push("  Photo storage is not configured on this machine — NO photos were backed up.");
+  }
+
+  const indexLines = [
+    ...plan.indexLines,
+    "",
+    `Photos downloaded: ${downloaded}${failed > 0 ? ` — failed: ${failed}` : ""}`,
+    ...(notes.length > 0 ? ["Notes:", ...notes] : []),
+    "",
+  ];
+  await writeFile(path.join(outDir, "index.txt"), indexLines.join("\n"));
+
+  process.stdout.write(
+    `Backup written to backups/${plan.dateFolder}\n` +
+      `  database.sql + ${downloaded} photo file(s)` +
+      `${failed > 0 ? ` (${failed} failed — see index.txt)` : ""}\n`
+  );
+}
+
+main()
+  .catch((error) => {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

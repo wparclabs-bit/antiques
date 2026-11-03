@@ -45,3 +45,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# family data backups (data-out ticket 03) — never commit these
+/backups

@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { originalUrl } from "@/lib/photos/cloudinary";
+import { slugItem } from "@/lib/export/slug";
 import { getListings, type ListingView } from "@/lib/listings/actions";
 import type { ItemCategory } from "@/generated/prisma/enums";
 
@@ -15,16 +16,6 @@ import type { ItemCategory } from "@/generated/prisma/enums";
 // using copy + per-photo downloads.
 
 export type KitZip = { filename: string; bytes: Buffer };
-
-function slugItem(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40) || "item"
-  );
-}
 
 // Bundle folders carry the listing's short id so two pieces with the same
 // name never collide inside one zip.
