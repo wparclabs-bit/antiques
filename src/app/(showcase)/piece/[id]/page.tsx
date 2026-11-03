@@ -13,6 +13,7 @@ import {
   whatsappEnquireUrl,
 } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
+import { absolutePieceUrl } from "@/lib/showcase/links";
 import { CATEGORY_LABELS, enquireMessage, STRINGS } from "@/lib/showcase/i18n";
 import { WhatsAppButton } from "../../whatsapp-button";
 import { PiecePhotos } from "../photos";
@@ -55,7 +56,12 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
   const t = STRINGS[lang];
   const displayName = nameFor(lang, item);
   const template = templateFor(item.category);
-  const enquire = whatsappEnquireUrl(settings.whatsappNumber, enquireMessage(lang, displayName));
+  // The request message carries the piece's canonical address, so the chat
+  // shows the photo preview card and survives being read on another device.
+  const enquire = whatsappEnquireUrl(
+    settings.whatsappNumber,
+    enquireMessage(lang, displayName, await absolutePieceUrl(item.slug, item.id))
+  );
 
   return (
     <div className="flex flex-col gap-10 pb-16 pt-24 md:pt-28">

@@ -9,6 +9,10 @@ import {
 } from "@/lib/catalog/display";
 import type { AttentionRow } from "@/lib/attention";
 import type { ItemListItem } from "@/lib/catalog/actions";
+import { storyTeaser } from "@/lib/showcase/public-items";
+import { pieceHref, showcaseOrigin } from "@/lib/showcase/links";
+import { whatsappShareUrl } from "@/lib/showcase/settings";
+import { shareMessage } from "@/lib/showcase/i18n";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -190,7 +194,7 @@ export function CatalogToolbar({
   );
 }
 
-export function CatalogResults({
+export async function CatalogResults({
   items,
   filters,
 }: {
@@ -198,6 +202,21 @@ export function CatalogResults({
   filters: CatalogFilters;
 }) {
   const { q, category, state } = filters;
+
+  // data-out ticket 02: the family pushes a piece into any WhatsApp chat —
+  // the link carries text only, and WhatsApp's own picker chooses the
+  // recipient. The message speaks the main fields' language (family chats
+  // read Indonesian); the link is the piece's public page.
+  const origin = await showcaseOrigin();
+  const shareUrl = (item: ItemListItem) =>
+    whatsappShareUrl(
+      shareMessage(
+        "id",
+        item.name,
+        storyTeaser(item.provenance),
+        `${origin}${pieceHref(item.slug, item.id)}`
+      )
+    );
 
   if (items.length === 0) {
     return (
@@ -261,6 +280,17 @@ export function CatalogResults({
                 </div>
               </CardContent>
             </Link>
+            <div className="border-t border-border px-4 py-2">
+              <Button
+                variant="outline"
+                size="sm"
+                render={
+                  <a href={shareUrl(item)} target="_blank" rel="noopener noreferrer" />
+                }
+              >
+                Share
+              </Button>
+            </div>
           </Card>
         </li>
       ))}

@@ -81,3 +81,11 @@ export function whatsappEnquireUrl(
   if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
+
+// The family's share-everywhere link (data-out ticket 02): text only and
+// deliberately NO number — WhatsApp then shows its own chat picker, and the
+// family chooses the recipient there. Unlike the enquire link it needs no
+// stored number, so it always exists.
+export function whatsappShareUrl(message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}

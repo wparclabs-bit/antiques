@@ -39,6 +39,10 @@ export type ItemListItem = {
   photoCount: number;
   thumbnailUrl: string | null;
   costBasisIdr: number | null;
+  // The public address and the main story (data-out ticket 02): the Catalog
+  // card's Share button deep-links WhatsApp with the piece's public page.
+  slug: string | null;
+  provenance: string | null;
   // The recorded sale (ticket 07), shown on Catalog cards so the family's
   // own sold prices are visible at a glance.
   sale: { price: number; currency: string; marketplaceName: string } | null;
@@ -512,6 +516,8 @@ export async function listItems(
       ? photoVariantUrl(item.photos[0], "thumbnail")
       : null,
     costBasisIdr: item.costBasisIdr,
+    slug: item.slug,
+    provenance: item.provenance,
     sale: item.sale
       ? {
             price: Number(item.sale.price),

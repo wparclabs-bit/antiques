@@ -80,8 +80,28 @@ export const CATEGORY_LABELS: Record<Lang, Record<ItemCategory, string>> = {
   },
 };
 
-export function enquireMessage(lang: Lang, itemName: string): string {
+// The buyer's one-tap message (data-out ticket 02): the visitor asks the
+// family about THAT piece — name and page link pre-filled, so the chat
+// shows the piece's photo preview card from the link's OG tags.
+export function enquireMessage(lang: Lang, itemName: string, url: string): string {
   return lang === "id"
-    ? `Halo, saya tertarik dengan "${itemName}" dari Showcase Anda.`
-    : `Hello, I'm interested in "${itemName}" from your Showcase.`;
+    ? `Halo! Saya ingin menanyakan barang ini: "${itemName}" ${url}`
+    : `Hello! I would like to request this piece: "${itemName}" ${url}`;
+}
+
+// The family's share message (data-out ticket 02): what a chat receives
+// when the cockpit Share button pushes a piece out. The English and
+// Indonesian wordings are both kept here like every dictionary string; the
+// cockpit sends the Indonesian one — the pieces' main fields are what
+// Indonesian readers see, and family chats speak that language.
+export function shareMessage(
+  lang: Lang,
+  itemName: string,
+  storyLine: string | null,
+  url: string
+): string {
+  const line = storyLine ? ` ${storyLine}` : "";
+  return lang === "id"
+    ? `Menurutmu bagaimana "${itemName}"?${line} ${url}`
+    : `What do you think of "${itemName}"?${line} ${url}`;
 }
