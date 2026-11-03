@@ -41,3 +41,5 @@ Share footer button — opens WhatsApp with text only, recipient picked in
 WhatsApp ("check our contact number from WA"). Cockpit sends the
 Indonesian wording (main fields = family-chat language, per spec). 5 new
 pure tests — 177/177, lint 0 errors (the vendored img warning remains).
+
+**2026-11-04 (Owner):** Verified on Vercel — "Done good Enough".

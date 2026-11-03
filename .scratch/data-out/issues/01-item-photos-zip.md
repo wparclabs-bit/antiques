@@ -31,3 +31,5 @@ Shipped, so the archive stays exportable.
 ⇒ null → 404); `originalUrl` added to the photo storage module (base CDN file, no
 transformation); route `photos-zip` mirrors the listing-kit route; button lives on
 the Photos card (state gate at render). 5 new tests — 172/172, tsc/lint/build clean.
+
+**2026-11-04 (Owner):** Verified on Vercel — "Done good Enough".

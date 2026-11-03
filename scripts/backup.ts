@@ -24,12 +24,15 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-// The database dump runs inside the same Postgres image docker-compose
-// uses, so nothing needs installing. The volume mount wants a Docker-style
-// absolute path; Windows drive paths work once backslashes are gone.
-// Inside the container "localhost" is the container itself — a database
-// running on the family's PC is reached through Docker Desktop's
-// host.docker.internal alias instead (public hosts like Neon are unaffected).
+// The database dump runs inside a Dockerized Postgres image, so nothing
+// needs installing. The image must be AT LEAST as new as the server being
+// dumped (pg_dump refuses older-version servers): production Neon runs
+// Postgres 18, and an 18 pg_dump can still dump the local 17. The volume
+// mount wants a Docker-style absolute path; Windows drive paths work once
+// backslashes are gone. Inside the container "localhost" is the container
+// itself — a database running on the family's PC is reached through Docker
+// Desktop's host.docker.internal alias instead (public hosts like Neon are
+// unaffected).
 function dumpTargetUrl(databaseUrl: string): string {
   return databaseUrl.replace(/@(localhost|127\.0\.0\.1)(?=[:/])/, "@host.docker.internal");
 }
@@ -42,7 +45,7 @@ async function dumpDatabase(databaseUrl: string, outDir: string) {
       [
         "run", "--rm",
         "-v", `${mounted}:/out`,
-        "postgres:17-alpine",
+        "postgres:18-alpine",
         "pg_dump", "--no-owner", "--no-privileges",
         "--dbname", dumpTargetUrl(databaseUrl),
         "--file", "/out/database.sql",
@@ -50,7 +53,10 @@ async function dumpDatabase(databaseUrl: string, outDir: string) {
       { timeout: 10 * 60 * 1000 }
     );
   } catch (error) {
-    const detail = error instanceof Error ? error.message.split("\n").slice(-1)[0] : "";
+    const detail =
+      error instanceof Error
+        ? error.message.split("\n").map((line) => line.trim()).find(Boolean)
+        : "";
     throw new Error(
       `The database dump failed — is the database URL right and reachable? ${detail}`
     );
