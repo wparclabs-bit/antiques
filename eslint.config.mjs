@@ -18,7 +18,7 @@ const eslintConfig = defineConfig([
   {
     // Vendored react-bits components (MIT) — their ref-in-render pattern
     // predates the strict react-hooks/refs rule; used as shipped.
-    files: ["src/components/AccordionGallery.tsx"],
+    files: ["src/components/AccordionGallery.tsx", "src/components/SideRays.tsx"],
     rules: { "react-hooks/refs": "off" },
   },
 ]);

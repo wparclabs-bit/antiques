@@ -10,7 +10,6 @@ import {
 } from "@/lib/showcase/public-items";
 import {
   collectionNameFor,
-  getShowcaseSettings,
   whatsappEnquireUrl,
 } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
