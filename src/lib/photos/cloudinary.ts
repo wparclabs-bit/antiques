@@ -158,6 +158,17 @@ export function photoVariantUrl(
   return imageUrl(photo, PHOTO_VARIANTS[variant]);
 }
 
+// The stored file itself — the browser-downscaled upload, with no derived
+// transformation. The backup command and the per-item photos archive serve
+// exactly what was uploaded, never a variant.
+export function originalUrl(
+  photo: { publicId: string; format: string }
+): string | null {
+  const config = storageConfig();
+  if (!config) return null;
+  return `https://res.cloudinary.com/${config.cloudName}/image/upload/${photo.publicId}.${photo.format}`;
+}
+
 // The same variant, but served as a file download (Cloudinary's
 // fl_attachment sets Content-Disposition) — the photo-bundle half of a
 // listing package, one click per photo.

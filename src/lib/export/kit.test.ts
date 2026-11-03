@@ -23,7 +23,7 @@ import { cookieStore } from "@/test/browser-transport";
 import { catalogItem, createItem, listItems, type ItemFormState } from "@/lib/catalog/actions";
 import { getShippingSettings } from "@/lib/shipping/actions";
 import { recordListing, getListings } from "@/lib/listings/actions";
-import { buildCategoryKit, buildListingKit } from "@/lib/export/kit";
+import { buildCategoryKit, buildItemPhotosZip, buildListingKit } from "@/lib/export/kit";
 
 const initialFormState: ItemFormState = { error: null, fieldErrors: {} };
 
@@ -265,4 +265,74 @@ test("a category bundle packs one folder per listed item and a manifest of the s
 test("kit downloads need a signed-in family login", async () => {
   await expect(buildListingKit("any", "any")).rejects.toBeInstanceOf(ForbiddenError);
   await expect(buildCategoryKit("FURNITURE", "any")).rejects.toBeInstanceOf(ForbiddenError);
+});
+
+// ---------------------------------------------------------------------------
+// Per-item photos archives (data-out ticket 01): every stored original in
+// position order, in a zip named for the piece — available from Cataloged
+// onward, never for a Draft. Same honesty policy as the listing kits: a
+// photo that cannot be downloaded is skipped, not a broken download.
+// ---------------------------------------------------------------------------
+
+test("an item photos zip packs every photo in position order, named after the piece", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  stubPhotoDownloads();
+  const itemId = await catalogedCabinetId();
+
+  const kit = await buildItemPhotosZip(itemId);
+  expect(kit).not.toBeNull();
+  expect(kit!.filename).toBe("jati-teak-cabinet-photos.zip");
+
+  const zip = await JSZip.loadAsync(kit!.bytes);
+  expect(Object.keys(zip.files).sort()).toEqual(["photo-1.jpg", "photo-2.jpg"]);
+  expect(Buffer.compare(await zip.file("photo-1.jpg")!.async("nodebuffer"), photoBytes(1))).toBe(0);
+  expect(Buffer.compare(await zip.file("photo-2.jpg")!.async("nodebuffer"), photoBytes(2))).toBe(0);
+
+  // The photos come from the stored originals — the base CDN file, with no
+  // size transformation applied.
+  const fetchCalls = vi.mocked(fetch).mock.calls.map((call) => String(call[0]));
+  expect(fetchCalls[0]).toContain("/image/upload/antiques/items/f-1.jpg");
+  expect(fetchCalls[0]).not.toContain("w_");
+});
+
+test("a draft has no photos zip until it is cataloged", async () => {
+  await signInAsOwner();
+  const draftId = await createItemThroughSeam({
+    name: "Draft Chair",
+    category: "FURNITURE",
+    "attr.material": "Teak",
+    "attr.style": "Colonial",
+    "attr.period": "Early 20th century",
+    "attr.heightCm": "110",
+    "attr.widthCm": "50",
+    "attr.depthCm": "50",
+    "attr.weightKg": "12",
+    conditionNotes: "Some wear consistent with age.",
+    provenance: "From grandmother's house in Bandung.",
+  });
+  await giveItemPhotos(draftId, 1);
+  expect(await buildItemPhotosZip(draftId)).toBeNull();
+
+  const result = await catalogItem({ error: null }, form({ itemId: draftId }));
+  if (result.error) throw new Error(`fixture not cataloged: ${result.error}`);
+  configurePhotoStorage();
+  stubPhotoDownloads();
+  expect(await buildItemPhotosZip(draftId)).not.toBeNull();
+});
+
+test("a cataloged piece with no photos left exports nothing", async () => {
+  await signInAsOwner();
+  const itemId = await catalogedCabinetId();
+  await prisma.photo.deleteMany({ where: { itemId } });
+  expect(await buildItemPhotosZip(itemId)).toBeNull();
+});
+
+test("an unknown item has no photos zip", async () => {
+  await signInAsOwner();
+  expect(await buildItemPhotosZip("nope")).toBeNull();
+});
+
+test("photos zip downloads need a signed-in family login", async () => {
+  await expect(buildItemPhotosZip("any")).rejects.toBeInstanceOf(ForbiddenError);
 });

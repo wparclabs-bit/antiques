@@ -407,6 +407,19 @@ function RecordSection({
             <p className="text-sm text-muted-foreground">No photos yet.</p>
           )}
           <AddPhotosForm itemId={item.id} />
+          {item.state !== "DRAFT" ? (
+            // data-out ticket 01: the archive stays exportable after a sale;
+            // a Draft has nothing exportable yet.
+            <div>
+              <Button
+                variant="outline"
+                size="sm"
+                render={<a href={`/family/items/${item.id}/photos-zip`} />}
+              >
+                Download photos (ZIP)
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

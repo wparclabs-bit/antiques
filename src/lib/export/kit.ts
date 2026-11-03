@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { originalUrl } from "@/lib/photos/cloudinary";
 import { getListings, type ListingView } from "@/lib/listings/actions";
 import type { ItemCategory } from "@/generated/prisma/enums";
 
@@ -165,6 +166,41 @@ export async function buildCategoryKit(
       .replace(/[^a-z0-9]+/g, "-")}-${marketplace.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")}-kits.zip`,
+    bytes: await zip.generateAsync({ type: "nodebuffer" }),
+  };
+}
+
+// The per-item photos archive behind the item page's "Download photos (ZIP)"
+// button (data-out ticket 01): every stored original in position order, in a
+// zip named for the piece. Available from Cataloged onward — a Draft has
+// nothing exportable yet, and the archive stays exportable after a sale.
+// Same honesty policy as the listing kits: a photo that cannot be resolved
+// or downloaded is skipped, never a broken download.
+export async function buildItemPhotosZip(itemId: string): Promise<KitZip | null> {
+  await requireUser();
+
+  const item = await prisma.item.findUnique({
+    where: { id: itemId },
+    select: {
+      name: true,
+      slug: true,
+      state: true,
+      photos: { orderBy: { position: "asc" } },
+    },
+  });
+  if (!item || item.state === "DRAFT" || item.photos.length === 0) return null;
+
+  const zip = new JSZip();
+  for (const [index, photo] of item.photos.entries()) {
+    const url = originalUrl(photo);
+    if (url === null) continue;
+    const bytes = await fetchPhoto(url);
+    if (bytes === null) continue;
+    zip.file(`photo-${index + 1}.${photo.format}`, bytes);
+  }
+
+  return {
+    filename: `${item.slug ?? slugItem(item.name)}-photos.zip`,
     bytes: await zip.generateAsync({ type: "nodebuffer" }),
   };
 }
