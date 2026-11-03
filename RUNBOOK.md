@@ -58,8 +58,9 @@ DATABASE_URL="<neon pooled url>" npm run backup
 ```
 
 Writes `backups/<today>/`: `database.sql` (full production database,
-standard SQL) + `photos/` (one folder per piece: `piece.txt` record +
-original-quality photos, certificate scans, and the showcase hero) +
+standard SQL) + `photos/` (one folder per piece — every file inside is
+named after the piece: its `.txt` record + original-quality photos and
+certificate scans; the showcase hero sits in its own `_showcase` folder) +
 `index.txt`. Old backups are never overwritten; `backups/` never enters
 git. Run it regularly — it is the family's safety copy.
 

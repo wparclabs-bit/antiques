@@ -78,11 +78,12 @@ DATABASE_URL="<neon pooled url>" npm run backup
 ```
 
 Writes `backups/<date>/`: `database.sql` (the whole production database as
-standard SQL) plus `photos/` — one readable folder per piece with its
-`piece.txt` record (names, both stories, condition, dimensions), original-
-quality photos, SKBCB certificate scans, and the showcase hero. Old backups
-are never overwritten; `backups/` never enters git. The live site is
-untouched — this is a copy.
+standard SQL) plus `photos/` — one readable folder per piece where every
+file is named after the piece: its `.txt` record (names, both stories,
+condition, dimensions), original-quality photos, SKBCB certificate scans;
+the showcase hero sits in its own `_showcase` folder. Old backups are never
+overwritten; `backups/` never enters git. The live site is untouched — this
+is a copy.
 
 ## Deploy
 

@@ -38,8 +38,8 @@ test("the plan is filed under the run's date, yyyy-mm-dd", () => {
 test("each piece gets its slug folder with position-ordered photo names", () => {
   const plan = buildBackupPlan([item()], null, NOV_4_2026);
   expect(plan.entries.map((entry) => entry.relativePath)).toEqual([
-    "photos/kursi-rotan-anyam-jati-tua/photo-1.jpg",
-    "photos/kursi-rotan-anyam-jati-tua/photo-2.jpg",
+    "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua-1.jpg",
+    "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua-2.jpg",
   ]);
 });
 
@@ -58,9 +58,9 @@ test("photos are numbered by their position order, not their input order", () =>
     "antiques/items/late",
   ]);
   expect(plan.entries.map((entry) => entry.relativePath)).toEqual([
-    "photos/kursi-rotan-anyam-jati-tua/photo-1.jpg",
-    "photos/kursi-rotan-anyam-jati-tua/photo-2.jpg",
-    "photos/kursi-rotan-anyam-jati-tua/photo-3.jpg",
+    "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua-1.jpg",
+    "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua-2.jpg",
+    "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua-3.jpg",
   ]);
 });
 
@@ -70,24 +70,24 @@ test("a piece without a slug falls back to a readable folder from its name", () 
   expect(plan.indexLines.join("\n")).toContain("meja-marmer-bulet-1 — Meja Marmer Bulet 1");
 });
 
-test("a certificate scan lands inside its piece's folder", () => {
+test("a certificate scan lands inside its piece's folder, named after the piece", () => {
   const certified = item({
     certificateScan: { publicId: "antiques/certificates/scan-1", format: "pdf" },
   });
   const plan = buildBackupPlan([certified], null, NOV_4_2026);
   expect(plan.entries.map((entry) => entry.relativePath)).toContain(
-    "photos/kursi-rotan-anyam-jati-tua/certificate-scan.pdf"
+    "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua-certificate.pdf"
   );
 });
 
-test("the showcase hero gets its own folder", () => {
+test("the showcase hero gets its own folder, named after the folder", () => {
   const plan = buildBackupPlan(
     [item()],
     { publicId: "antiques/showcase/hero", format: "webp" },
     NOV_4_2026
   );
   expect(plan.entries.map((entry) => entry.relativePath)).toContain(
-    "photos/_showcase/hero.webp"
+    "photos/_showcase/_showcase.webp"
   );
   expect(plan.indexLines.join("\n")).toContain("_showcase");
 });
@@ -104,10 +104,12 @@ test("the index maps every folder to its piece, including photo-less pieces", ()
 // carries piece.txt — name, story, condition, and the category's details
 // (dimensions etc.) in plain text, so the archive reads without the app.
 
-test("each piece's folder carries a piece.txt with the readable record", () => {
+test("each piece's folder carries a text record named after the piece", () => {
   const plan = buildBackupPlan([item()], null, NOV_4_2026);
   const text = plan.textFiles.find(
-    (file) => file.relativePath === "photos/kursi-rotan-anyam-jati-tua/piece.txt"
+    (file) =>
+      file.relativePath ===
+      "photos/kursi-rotan-anyam-jati-tua/kursi-rotan-anyam-jati-tua.txt"
   );
   expect(text).toBeDefined();
   const content = text!.content;
@@ -125,7 +127,7 @@ test("each piece's folder carries a piece.txt with the readable record", () => {
   expect(content).toContain("Depth: 55 cm");
 });
 
-test("empty sections stay out of piece.txt", () => {
+test("empty sections stay out of the text record", () => {
   const sparse = item({
     nameAlt: null,
     provenanceAlt: null,

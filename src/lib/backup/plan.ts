@@ -99,26 +99,26 @@ export function buildBackupPlan(
     "",
     "database.sql — the full production database (standard SQL; restores into any Postgres).",
     "",
-    "One folder per piece — the piece's record (piece.txt) plus its photos:",
+    "One folder per piece — every file inside is named after the piece:",
   ];
 
   for (const item of items) {
     const folder = item.slug ?? slugItem(item.name);
     textFiles.push({
-      relativePath: `photos/${folder}/piece.txt`,
+      relativePath: `photos/${folder}/${folder}.txt`,
       content: pieceText(item),
     });
     const ordered = [...item.photos].sort((a, b) => a.position - b.position);
     for (const [index, photo] of ordered.entries()) {
       entries.push({
         source: { publicId: photo.publicId, format: photo.format },
-        relativePath: `photos/${folder}/photo-${index + 1}.${photo.format}`,
+        relativePath: `photos/${folder}/${folder}-${index + 1}.${photo.format}`,
       });
     }
     if (item.certificateScan) {
       entries.push({
         source: item.certificateScan,
-        relativePath: `photos/${folder}/certificate-scan.${item.certificateScan.format}`,
+        relativePath: `photos/${folder}/${folder}-certificate.${item.certificateScan.format}`,
       });
     }
     indexLines.push(
@@ -127,7 +127,7 @@ export function buildBackupPlan(
   }
 
   if (hero) {
-    entries.push({ source: hero, relativePath: `photos/_showcase/hero.${hero.format}` });
+    entries.push({ source: hero, relativePath: `photos/_showcase/_showcase.${hero.format}` });
     indexLines.push("  _showcase — the Showcase hero image");
   }
 

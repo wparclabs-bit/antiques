@@ -66,4 +66,14 @@ if they want costs included). Production re-run: all 41 piece.txt files
 written (spot-checked kursi-rotan-anyam-jati-tua). 2 new plan tests —
 186/186, tsc clean.
 
+**2026-11-04 (Owner feedback, same day):** "Name inside folder should be
+same as folder, both the image and text files" — file naming reworked:
+every file inside a piece's folder now carries the piece's name
+(`<piece>-1.jpg`, `<piece>-2.jpg`, …, `<piece>.txt`,
+`<piece>-certificate.pdf`; the hero follows in its `_showcase` folder as
+`_showcase.webp`). Production backup re-run fresh (old-format files from
+the earlier same-day run cleared first): 113 photos + 41 text records in
+the new naming. 9 plan tests green; docs updated everywhere the old
+`piece.txt` name appeared.
+
 **2026-11-04 (Owner):** Backup verified on the real folder — "Done".
