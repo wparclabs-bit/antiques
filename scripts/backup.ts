@@ -87,6 +87,13 @@ async function main() {
       select: {
         name: true,
         slug: true,
+        nameAlt: true,
+        category: true,
+        state: true,
+        provenance: true,
+        provenanceAlt: true,
+        conditionNotes: true,
+        attributes: true,
         skbcbScanPublicId: true,
         skbcbScanFormat: true,
         photos: { orderBy: { position: "asc" } },
@@ -102,6 +109,13 @@ async function main() {
     items.map((item) => ({
       name: item.name,
       slug: item.slug,
+      nameAlt: item.nameAlt,
+      category: item.category,
+      state: item.state,
+      provenance: item.provenance,
+      provenanceAlt: item.provenanceAlt,
+      conditionNotes: item.conditionNotes,
+      attributes: (item.attributes ?? {}) as Record<string, unknown>,
       photos: item.photos.map((photo) => ({
         publicId: photo.publicId,
         format: photo.format,
@@ -119,6 +133,14 @@ async function main() {
 
   const outDir = path.join(process.cwd(), "backups", plan.dateFolder);
   await mkdir(path.join(outDir, "photos"), { recursive: true });
+
+  // The readable records first (tiny files) — every piece's folder gets its
+  // piece.txt even if its photos fail later.
+  for (const file of plan.textFiles) {
+    const destination = path.join(outDir, file.relativePath);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, file.content, "utf8");
+  }
 
   process.stdout.write("Dumping the database (this can take a minute)...\n");
   await dumpDatabase(databaseUrl, outDir);

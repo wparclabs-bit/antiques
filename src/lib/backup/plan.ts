@@ -1,4 +1,6 @@
 import { slugItem } from "@/lib/export/slug";
+import { templateFor } from "@/lib/catalog/categories";
+import type { ItemCategory } from "@/generated/prisma/enums";
 
 // The backup plan (data-out ticket 03): a pure mapping from the family's
 // production rows to the files a backup run writes. No I/O here — the
@@ -17,6 +19,17 @@ export type BackupItemRow = {
   // The SKBCB compliance scan (GLOSSARY.md) belongs to its piece: it is
   // archived inside that piece's folder, never loose.
   certificateScan: BackupImageRow | null;
+  // The readable record (Owner add-on, 2026-11-04): each piece's folder
+  // also carries piece.txt with this text, so the archive reads without
+  // the app. Descriptive fields only — cost basis and sales stay in
+  // database.sql, keeping piece.txt shareable.
+  nameAlt: string | null;
+  category: ItemCategory;
+  state: string;
+  provenance: string | null;
+  provenanceAlt: string | null;
+  conditionNotes: string | null;
+  attributes: Record<string, unknown>;
 };
 
 export type BackupEntry = {
@@ -24,11 +37,14 @@ export type BackupEntry = {
   relativePath: string;
 };
 
+export type BackupTextFile = { relativePath: string; content: string };
+
 export type BackupPlan = {
   // The run's dated folder under backups/ — one per run, so old backups
   // are never overwritten (Owner decision, 2026-11-04).
   dateFolder: string;
   entries: BackupEntry[];
+  textFiles: BackupTextFile[];
   indexLines: string[];
 };
 
@@ -39,6 +55,37 @@ function dateFolderFor(now: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function section(title: string, body: string | null): string[] {
+  if (!body || body.trim() === "") return [];
+  return [title, body.trim(), ""];
+}
+
+// The piece's record as plain text: names, stories, condition, and the
+// category template's details (dimensions etc.) with their labels and
+// units. Empty fields simply don't appear.
+function pieceText(item: BackupItemRow): string {
+  const template = templateFor(item.category);
+  const lines: string[] = [item.name.trim(), ""];
+  if (item.nameAlt) lines.push(`English name: ${item.nameAlt.trim()}`, "");
+  lines.push(`Category: ${template.label} — ${item.state}`, "");
+
+  lines.push(...section("STORY", item.provenance));
+  lines.push(...section("STORY (ENGLISH)", item.provenanceAlt));
+  lines.push(...section("CONDITION", item.conditionNotes));
+
+  const detailLines = template.fields
+    .filter((field) => item.attributes[field.key] !== undefined)
+    .map((field) => {
+      const unit = field.unit ? ` ${field.unit}` : "";
+      return `${field.label}: ${String(item.attributes[field.key])}${unit}`;
+    });
+  if (detailLines.length > 0) {
+    lines.push("DETAILS", ...detailLines, "");
+  }
+
+  return lines.join("\n");
+}
+
 export function buildBackupPlan(
   items: BackupItemRow[],
   hero: BackupImageRow | null,
@@ -46,16 +93,21 @@ export function buildBackupPlan(
 ): BackupPlan {
   const dateFolder = dateFolderFor(now);
   const entries: BackupEntry[] = [];
+  const textFiles: BackupTextFile[] = [];
   const indexLines = [
     `Antiques backup ${dateFolder}`,
     "",
     "database.sql — the full production database (standard SQL; restores into any Postgres).",
     "",
-    "Photos, one folder per piece:",
+    "One folder per piece — the piece's record (piece.txt) plus its photos:",
   ];
 
   for (const item of items) {
     const folder = item.slug ?? slugItem(item.name);
+    textFiles.push({
+      relativePath: `photos/${folder}/piece.txt`,
+      content: pieceText(item),
+    });
     const ordered = [...item.photos].sort((a, b) => a.position - b.position);
     for (const [index, photo] of ordered.entries()) {
       entries.push({
@@ -79,5 +131,5 @@ export function buildBackupPlan(
     indexLines.push("  _showcase — the Showcase hero image");
   }
 
-  return { dateFolder, entries, indexLines };
+  return { dateFolder, entries, textFiles, indexLines };
 }

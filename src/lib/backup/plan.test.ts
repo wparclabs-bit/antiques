@@ -14,6 +14,13 @@ function item(overrides: Partial<BackupItemRow> = {}): BackupItemRow {
   return {
     name: "Kursi Rotan Anyam Jati Tua",
     slug: "kursi-rotan-anyam-jati-tua",
+    nameAlt: "Antique Teak Armchair with Woven Rattan",
+    category: "SEATING",
+    state: "CATALOGED",
+    provenance: "Dari rumah nenek di Bandung.",
+    provenanceAlt: "From grandmother's house in Bandung.",
+    conditionNotes: "Some wear consistent with age.",
+    attributes: { material: "Teak", heightCm: 110, widthCm: 50, depthCm: 55 },
     photos: [
       { publicId: "antiques/items/a", format: "jpg", position: 1 },
       { publicId: "antiques/items/b", format: "jpg", position: 2 },
@@ -91,4 +98,46 @@ test("the index maps every folder to its piece, including photo-less pieces", ()
   expect(index).toContain("kursi-rotan-anyam-jati-tua — Kursi Rotan Anyam Jati Tua (2 photos)");
   expect(index).toContain("guci-kayu-jati — Guci Kayu Jati (0 photos)");
   expect(index).toContain("database.sql");
+});
+
+// The readable record (Owner add-on, 2026-11-04): each piece's folder also
+// carries piece.txt — name, story, condition, and the category's details
+// (dimensions etc.) in plain text, so the archive reads without the app.
+
+test("each piece's folder carries a piece.txt with the readable record", () => {
+  const plan = buildBackupPlan([item()], null, NOV_4_2026);
+  const text = plan.textFiles.find(
+    (file) => file.relativePath === "photos/kursi-rotan-anyam-jati-tua/piece.txt"
+  );
+  expect(text).toBeDefined();
+  const content = text!.content;
+  expect(content).toContain("Kursi Rotan Anyam Jati Tua");
+  expect(content).toContain("English name: Antique Teak Armchair with Woven Rattan");
+  expect(content).toContain("STORY");
+  expect(content).toContain("Dari rumah nenek di Bandung.");
+  expect(content).toContain("From grandmother's house in Bandung.");
+  expect(content).toContain("CONDITION");
+  expect(content).toContain("Some wear consistent with age.");
+  // Details render the category template's labels and units.
+  expect(content).toContain("Wood / material: Teak");
+  expect(content).toContain("Height: 110 cm");
+  expect(content).toContain("Width: 50 cm");
+  expect(content).toContain("Depth: 55 cm");
+});
+
+test("empty sections stay out of piece.txt", () => {
+  const sparse = item({
+    nameAlt: null,
+    provenanceAlt: null,
+    conditionNotes: null,
+    attributes: {},
+  });
+  const plan = buildBackupPlan([sparse], null, NOV_4_2026);
+  const content = plan.textFiles[0]!.content;
+  expect(content).not.toContain("English name:");
+  expect(content).not.toContain("STORY (ENGLISH)");
+  expect(content).not.toContain("CONDITION");
+  expect(content).not.toContain("DETAILS");
+  // The main story is still there.
+  expect(content).toContain("Dari rumah nenek di Bandung.");
 });
