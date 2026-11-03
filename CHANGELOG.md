@@ -16,8 +16,10 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
   (`npm run backup`) writes a dated `backups/<date>/` folder holding the
   full production database as standard SQL plus every photo in a readable
   folder per piece — original quality, SKBCB certificate scans and the
-  showcase hero included. Old backups are never overwritten; backups never
-  enter git.
+  showcase hero included. Each piece's folder also carries **piece.txt** —
+  the piece's whole record in plain text (names, both stories, condition,
+  dimensions). Old backups are never overwritten; backups never enter git.
+  First production run: 2026-11-04.
 - **Every piece's photos can now be downloaded in one click**: a
   "Download photos (ZIP)" button on the cockpit item page delivers all of
   that piece's photos at original quality, named after the piece. Hidden

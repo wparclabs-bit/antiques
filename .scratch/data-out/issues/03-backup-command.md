@@ -47,3 +47,23 @@ are rewritten to `host.docker.internal` (Neon targets are public hosts,
 unaffected). **Remaining for the human:** the first PRODUCTION run — paste
 the Neon pooled URL: `DATABASE_URL="<url>" npm run backup`, then eyeball
 the folder. 184/184 tests, lint/typecheck clean.
+
+**2026-11-04 (agent):** First PRODUCTION run executed (Owner chose to paste
+the Neon URL in chat; agent ran it). First attempt failed — **Neon prod is
+Postgres 18.6, the dockerized pg_dump was 17** ("server version mismatch");
+image bumped to `postgres:18-alpine` (commit `71f5c00`). Result:
+`backups/2026-11-04/` = real database.sql (96K) + **113 photo files** across
+41 slug-named folders + `_showcase/hero.webp` + index.txt. No certificate
+scans yet (none uploaded — expected). `backups/` confirmed invisible to git.
+
+**2026-11-04 (agent):** Owner add-on "I need the text too, dimension etc":
+every piece folder now also carries **piece.txt** — the readable record:
+name + English name, category/state, STORY (Indonesian) + STORY (ENGLISH),
+CONDITION, and DETAILS with the category template's labels and units
+(dimensions etc.). Descriptive fields only — cost basis and sales stay in
+database.sql, keeping piece.txt shareable (Owner informed; one-line change
+if they want costs included). Production re-run: all 41 piece.txt files
+written (spot-checked kursi-rotan-anyam-jati-tua). 2 new plan tests —
+186/186, tsc clean.
+
+**2026-11-04 (Owner):** Backup verified on the real folder — "Done".

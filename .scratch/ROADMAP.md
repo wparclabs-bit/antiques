@@ -49,8 +49,9 @@ family cockpit at `/family` (ADR-0004).
   per-piece photo folders, git-ignored), the per-item "Download photos
   (ZIP)" button (originals, Cataloged onward), and the WhatsApp rework —
   request wording with the piece link on the public page, Share-to-picker
-  on every cockpit Catalog card. Owner's first production backup run still
-  owed (paste the Neon URL, verify the folder).
+  on every cockpit Catalog card. First production backup run done
+  (2026-11-04: database.sql + 113 photos + 41 piece.txt records); the Owner
+  accepted all three tickets.
 
 ## Next milestone
 
