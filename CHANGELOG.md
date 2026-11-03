@@ -10,6 +10,25 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ---
 
+## 2026-11-04 — Data out: backup, photo export, WhatsApp buttons
+
+- **The family's data now has a home copy**: one command on the Owner's PC
+  (`npm run backup`) writes a dated `backups/<date>/` folder holding the
+  full production database as standard SQL plus every photo in a readable
+  folder per piece — original quality, SKBCB certificate scans and the
+  showcase hero included. Old backups are never overwritten; backups never
+  enter git.
+- **Every piece's photos can now be downloaded in one click**: a
+  "Download photos (ZIP)" button on the cockpit item page delivers all of
+  that piece's photos at original quality, named after the piece. Hidden
+  while a piece is still a Draft; stays available after a sale.
+- **WhatsApp got sharper on both sides**: the public piece page's button
+  now pre-writes "Hello! I would like to request this piece: [Name]" with
+  the page link (so chats show the photo preview card), and every card in
+  the cockpit Catalog gained a **Share** button — WhatsApp opens with the
+  message typed and lets the family pick any chat, group, or contact.
+  The landing page's general contact button is unchanged.
+
 ## 2026-11-01 — Showcase polish week
 
 - **The hero was redesigned live with the Owner**: full-screen photo hero

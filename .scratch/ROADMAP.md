@@ -42,13 +42,23 @@ family cockpit at `/family` (ADR-0004).
   header (documented deviation from "same contents, icons only").
 - Enquire pre-fill says "from your Showcase" (spec wrote "on your Showcase").
 
+### Data-out effort (`.scratch/data-out/`, 2026-11-04)
+
+- Tickets 01–03, built before ticket 09 at the Owner's call: the backup
+  command (`npm run backup` → dated `backups/<date>/` with SQL + readable
+  per-piece photo folders, git-ignored), the per-item "Download photos
+  (ZIP)" button (originals, Cataloged onward), and the WhatsApp rework —
+  request wording with the piece link on the public page, Share-to-picker
+  on every cockpit Catalog card. Owner's first production backup run still
+  owed (paste the Neon URL, verify the folder).
+
 ## Next milestone
 
 - **Ticket 09 — v1 release** (`.scratch/sellers-cockpit-v1/issues/09-v1-release.md`):
   the no-new-features checklist — fresh-clone test suite, seeded rates/FX on
   production, Android camera verification on a real phone, cockpit runbook.
   Unblocked — the Owner accepted showcase tickets 01–08 on 2026-11-04;
-  this is next.
+  the data-out effort (above) landed first; this is next.
 
 ## Idea parking lot (post-v1 candidates, ungrilled)
 
