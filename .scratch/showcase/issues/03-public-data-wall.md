@@ -12,7 +12,7 @@ helper) — never Prisma directly.** Test-first: the tests are the wall.
 
 **Blocked by:** None (pure lib work; can run parallel to 01).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Public query returns only Cataloged/Listed/Reserved items with the public-safe field list, photos in position order
 - [x] Tests prove cost basis, SKBCB, valuation, comparable, listing, and sale data cannot appear in any payload

@@ -13,7 +13,7 @@ shared in chats. Data only through the ticket-03 module.
 
 **Blocked by:** 03, 04 (needs the wall and the shell it sits in).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] `/piece/[id]` renders gallery → story → condition → attributes → prefilled WhatsApp enquire → back link
 - [x] Draft/Sold/Shipped/unknown ids render not-found

@@ -14,7 +14,7 @@ the page never blocks on it.
 
 **Blocked by:** 04, 05 (translates the pages that exist).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Every Showcase UI string exists in EN + ID; toggle persists, default EN
 - [x] Item carries the optional second story; cockpit edit form exposes it

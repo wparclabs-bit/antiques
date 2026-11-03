@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (lifecycle machine), 06 (Listings to sell through).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Reserved, Sold, and Shipped transitions work within the enforced state machine
 - [x] The actual sale can be recorded on an Item — price, currency, marketplace, date — as an Owner-only action

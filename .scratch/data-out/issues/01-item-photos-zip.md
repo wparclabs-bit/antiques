@@ -9,11 +9,15 @@ Shipped, so the archive stays exportable.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [x] The export module builds a per-item ZIP: `photo-1`, `photo-2`, … in
-      position order, carrying the stored originals' bytes
-- [x] ZIP filename is the piece's slug + "photos"
+- [x] The export module builds a per-item ZIP: the piece's own name with a
+      position number (`<piece>-1.jpg`, `<piece>-2.jpg`, … — amended
+      2026-11-04 from `photo-1`/`photo-2`), carrying the stored originals'
+      bytes; a run where nothing downloads yields no ZIP at all (no empty
+      success)
+- [x] ZIP filename is the piece's slug (amended 2026-11-04: `<piece>.zip`,
+      was `<piece>-photos.zip`)
 - [x] Draft pieces are refused with a clear error; every later state works
 - [x] The download route is session-guarded (signed-out gets rejected)
 - [x] The cockpit item page shows the button for Cataloged-and-later states

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Items must exist to hold Comparables).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Comparables can be recorded against an Item: source marketplace, URL, date, sold price with currency, and notes
 - [x] Sold-listing search links for eBay and Etsy are generated from the Item's attributes in one click

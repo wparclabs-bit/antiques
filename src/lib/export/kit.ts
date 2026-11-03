@@ -1,8 +1,8 @@
 import JSZip from "jszip";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { originalUrl } from "@/lib/photos/cloudinary";
-import { slugItem } from "@/lib/export/slug";
+import { fetchPhotoBytes, originalUrl } from "@/lib/photos/cloudinary";
+import { pieceBase, slugItem } from "@/lib/export/slug";
 import { getListings, type ListingView } from "@/lib/listings/actions";
 import type { ItemCategory } from "@/generated/prisma/enums";
 
@@ -15,25 +15,12 @@ import type { ItemCategory } from "@/generated/prisma/enums";
 // skipped (and why). Marketplace posting happens on a PC; the phone keeps
 // using copy + per-photo downloads.
 
-export type KitZip = { filename: string; bytes: Buffer };
+export type ZipDownload = { filename: string; bytes: Buffer };
 
 // Bundle folders carry the listing's short id so two pieces with the same
 // name never collide inside one zip.
 function slug(name: string, uniqueHint: string): string {
   return `${slugItem(name)}-${uniqueHint.slice(0, 4)}`;
-}
-
-// The bytes behind one photo URL. Unauthenticated-by-design (unsigned
-// Cloudinary variant URLs); null when the fetch fails — the manifest
-// reports it rather than the whole download failing.
-async function fetchPhoto(url: string): Promise<Buffer | null> {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    return Buffer.from(await response.arrayBuffer());
-  } catch {
-    return null;
-  }
 }
 
 // One listing's materials as folder contents: the package text plus every
@@ -59,7 +46,7 @@ async function addKitFolder(
       problems.push(`${name}: photo URL unavailable — Cloudinary not configured`);
       continue;
     }
-    const bytes = await fetchPhoto(url);
+    const bytes = await fetchPhotoBytes(url);
     if (bytes === null) {
       problems.push(`${name}: could not be downloaded from photo storage`);
       continue;
@@ -75,7 +62,7 @@ async function addKitFolder(
 export async function buildListingKit(
   itemId: string,
   listingId: string
-): Promise<KitZip | null> {
+): Promise<ZipDownload | null> {
   await requireUser();
 
   const view = await getListings(itemId);
@@ -102,7 +89,7 @@ export async function buildListingKit(
 export async function buildCategoryKit(
   category: ItemCategory,
   marketplaceId: string
-): Promise<KitZip | null> {
+): Promise<ZipDownload | null> {
   await requireUser();
 
   const marketplace = await prisma.marketplace.findUnique({
@@ -165,11 +152,12 @@ export async function buildCategoryKit(
 // button (data-out ticket 01): every stored original in position order, in a
 // zip named for the piece. Available from Cataloged onward — a Draft has
 // nothing exportable yet, and the archive stays exportable after a sale.
-// Same honesty policy as the listing kits: a photo that cannot be resolved
-// or downloaded is skipped, never a broken download. Naming matches the
-// backup (Owner, 2026-11-04): the zip is `<piece>.zip` and every file inside
-// carries the piece's name (`<piece>-1.jpg`, `<piece>-2.jpg`, …).
-export async function buildItemPhotosZip(itemId: string): Promise<KitZip | null> {
+// Honesty policy: a photo that cannot be resolved or downloaded is skipped
+// — but if NOTHING made it in, there is no archive: null (→ 404) instead of
+// an empty zip that would look like success (code-review fix, 2026-11-04).
+// Naming matches the backup (Owner, 2026-11-04): the zip is `<piece>.zip`
+// and every file inside carries the piece's name (`<piece>-1.jpg`, …).
+export async function buildItemPhotosZip(itemId: string): Promise<ZipDownload | null> {
   await requireUser();
 
   const item = await prisma.item.findUnique({
@@ -183,15 +171,16 @@ export async function buildItemPhotosZip(itemId: string): Promise<KitZip | null>
   });
   if (!item || item.state === "DRAFT" || item.photos.length === 0) return null;
 
-  const base = item.slug ?? slugItem(item.name);
+  const base = pieceBase(item.slug, item.name);
   const zip = new JSZip();
   for (const [index, photo] of item.photos.entries()) {
     const url = originalUrl(photo);
     if (url === null) continue;
-    const bytes = await fetchPhoto(url);
+    const bytes = await fetchPhotoBytes(url);
     if (bytes === null) continue;
     zip.file(`${base}-${index + 1}.${photo.format}`, bytes);
   }
+  if (Object.keys(zip.files).length === 0) return null;
 
   return {
     filename: `${base}.zip`,

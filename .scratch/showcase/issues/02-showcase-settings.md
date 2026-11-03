@@ -11,7 +11,7 @@ fallbacks when unset: placeholder collection name, no tagline, and — important
 
 **Blocked by:** 01 (the Settings page lives at `/family/settings`).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] `ShowcaseSetting` singleton stores collectionName, tagline, whatsappNumber, hero image reference
 - [x] Settings page edits all four; hero uploads via the existing Cloudinary pipeline (downscale + size cap respected)

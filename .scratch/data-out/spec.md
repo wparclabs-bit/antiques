@@ -103,6 +103,11 @@ Three features, all "getting the data out":
   `backups/<yyyy-mm-dd>/` with `database.sql`, `photos/<item-slug>/photo-N.<ext>`
   (position order), certificate scans inside their item's folder, the hero
   under its own folder, and an `index.txt` mapping folders to item names.
+  *(Amended 2026-11-04 during the code review, per Owner feedback: the
+  folder gains a same-day sequence — `backups/<yyyy-mm-dd>-01`, `-02`, … —
+  so reruns never mix; and every file inside a piece's folder is named
+  after the piece: `<item-slug>-1.<ext>`, …, `<item-slug>.txt`,
+  `<item-slug>-certificate.<ext>`, hero `_showcase/_showcase.<ext>`.)*
 - **The database dump uses pg_dump executed inside the project's Docker
   Postgres image** against the pasted Neon URL — no local Postgres install
   needed, output is a standard SQL file. The Neon URL is pasted per run via
@@ -112,14 +117,20 @@ Three features, all "getting the data out":
   I/O (spawning pg_dump, downloading files, writing to disk) in the script
   shell around it. This mirrors the repo's pure-core/thin-I/O pattern.
 - **Cloudinary access**: originals are pulled from their unsigned CDN base
-  URLs; the file listing comes from Cloudinary's Admin API by folder prefix
-  (a new call site beside the existing Upload API usage in the photo
-  storage module — the second sanctioned external integration).
+  URLs. *(Amended 2026-11-04 during the code review: the file listing comes
+  from the database's own rows — Item photos, SKBCB scan fields, and the
+  ShowcaseSetting hero — not the Cloudinary Admin API as first written.
+  The database is the source of truth for everything the app manages;
+  Cloudinary assets no DB row references are not backed up, and they do not
+  appear in the app either. No Admin API call site exists.)*
 - **`backups/` goes into .gitignore** (Owner approved in the playback).
 - **Photo ZIP export extends the existing export module** beside the
   listing-kit builder, reusing its zip-and-fetch patterns, served by a new
   session-guarded cockpit download route. The ZIP is the item's slug plus
   "photos"; files inside are `photo-1`, `photo-2`, … in position order.
+  *(Amended 2026-11-04 per Owner feedback: the ZIP is `<piece>.zip` and its
+  files are named after the piece — `<piece>-1.jpg`, `<piece>-2.jpg`, … —
+  matching the backup's naming.)*
   Originals here mean the stored originals (the app uploads browser-
   downscaled images ≤10 MB each), so a full ZIP stays a few MB — inside
   serverless limits.

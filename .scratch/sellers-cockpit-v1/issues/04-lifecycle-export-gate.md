@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Items and their 50+ flag must exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The full state machine is enforced server-side: valid transitions work, invalid ones are rejected
 - [x] An SKBCB certificate number and a scan of the certificate can be recorded on an Item

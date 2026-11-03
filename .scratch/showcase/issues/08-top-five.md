@@ -9,7 +9,7 @@ the first pick. Sold or drafted pieces drop off the strip by themselves.
 
 **Blocked by:** 03, 04 (the wall and the landing it sits in).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] `Item.topRank` (1–5, null = not highlighted), migration applied to dev/test and Neon
 - [x] The wall exposes `topRank` and `listTopShowcaseItems()` (states respected — hidden states never strip)

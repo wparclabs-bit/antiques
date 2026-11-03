@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Next.js + TypeScript app with PostgreSQL via Prisma, Tailwind + shadcn/ui, deployed to free-tier hosting on a public URL *(deployed 2026-10-24: https://antiques-nine.vercel.app — Vercel Hobby + Neon, via Vercel CLI; see README "Deploy")*
 - [x] Next.js + TypeScript app with PostgreSQL via Prisma, Tailwind + shadcn/ui

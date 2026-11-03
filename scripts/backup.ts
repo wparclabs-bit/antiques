@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { prisma } from "../src/lib/db";
 import { backupBaseFolder, buildBackupPlan } from "../src/lib/backup/plan";
 import {
+  fetchPhotoBytes,
   isPhotoStorageConfigured,
   originalUrl,
 } from "../src/lib/photos/cloudinary";
@@ -54,12 +55,36 @@ async function dumpDatabase(databaseUrl: string, outDir: string) {
       { timeout: 10 * 60 * 1000 }
     );
   } catch (error) {
-    const detail =
-      error instanceof Error
-        ? error.message.split("\n").map((line) => line.trim()).find(Boolean)
-        : "";
+    // Node's execFile rejection embeds the ENTIRE command line — including
+    // the --dbname URL with its password — in error.message. Prefer the
+    // dump's own stderr, and redact both URL forms from anything that does
+    // get through: ticket 03's rule is that the pasted URL is never
+    // printed (code-review fix, 2026-11-04).
+    const stderr = (error as { stderr?: string }).stderr;
+    const raw: string = stderr || (error instanceof Error ? error.message : String(error));
+    // The full URL (both forms) and, as defense in depth, the bare host —
+    // libpq/Prisma messages may name the host without the credentials.
+    let host: string | null = null;
+    try {
+      host = new URL(databaseUrl).hostname;
+    } catch {
+      // Not a parseable URL — the full-URL redactions still apply.
+    }
+    const redacted: string | undefined = raw
+      .split("\n")
+      .map((line: string) => line.trim())
+      .filter(Boolean)
+      .map((line: string) =>
+        [databaseUrl, dumpTargetUrl(databaseUrl)].reduce(
+          (text: string, secret: string) => text.split(secret).join("<database-url>"),
+          line
+        )
+      )
+      .map((line: string) => (host ? line.split(host).join("<database-host>") : line))
+      .filter((line: string) => !line.startsWith("Command failed:"))
+      .find(Boolean);
     throw new Error(
-      `The database dump failed — is the database URL right and reachable? ${detail}`
+      `The database dump failed — is the database URL right and reachable? ${redacted ?? "no detail available"}`
     );
   }
 }
@@ -174,9 +199,8 @@ async function main() {
       const destination = path.join(outDir, entry.relativePath);
       try {
         if (!url) throw new Error("photo storage not configured");
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const bytes = Buffer.from(await response.arrayBuffer());
+        const bytes = await fetchPhotoBytes(url);
+        if (bytes === null) throw new Error("download failed");
         await mkdir(path.dirname(destination), { recursive: true });
         await writeFile(destination, bytes);
         downloaded += 1;

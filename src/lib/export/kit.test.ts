@@ -340,3 +340,15 @@ test("an unknown item has no photos zip", async () => {
 test("photos zip downloads need a signed-in family login", async () => {
   await expect(buildItemPhotosZip("any")).rejects.toBeInstanceOf(ForbiddenError);
 });
+
+test("an outage that stops every photo download yields no zip at all", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  // Every download fails: shipping an empty zip would look like success.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: false, arrayBuffer: async () => new ArrayBuffer(0) }))
+  );
+  const itemId = await catalogedCabinetId();
+  expect(await buildItemPhotosZip(itemId)).toBeNull();
+});

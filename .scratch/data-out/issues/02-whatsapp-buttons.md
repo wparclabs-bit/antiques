@@ -13,7 +13,7 @@ means no public button anywhere.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The piece-page message becomes "Hello! I would like to request this
       piece: [Name] <link>" (EN) / "Halo! Saya ingin menanyakan barang ini:

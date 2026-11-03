@@ -1,4 +1,4 @@
-import { slugItem } from "@/lib/export/slug";
+import { pieceBase } from "@/lib/export/slug";
 import { templateFor } from "@/lib/catalog/categories";
 import type { ItemCategory } from "@/generated/prisma/enums";
 
@@ -108,7 +108,7 @@ export function buildBackupPlan(
   ];
 
   for (const item of items) {
-    const folder = item.slug ?? slugItem(item.name);
+    const folder = pieceBase(item.slug, item.name);
     textFiles.push({
       relativePath: `photos/${folder}/${folder}.txt`,
       content: pieceText(item),

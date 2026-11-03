@@ -176,6 +176,20 @@ export function attachmentUrl(displayUrl: string): string {
   return displayUrl.replace("/image/upload/", "/image/upload/fl_attachment/");
 }
 
+// The bytes behind one photo URL (variant or original — both are unsigned
+// CDN URLs). The one definition shared by the listing kits, the per-item
+// photos ZIP, and the backup command: null when the fetch fails, so every
+// caller can report the skip honestly instead of crashing.
+export async function fetchPhotoBytes(url: string): Promise<Buffer | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    return Buffer.from(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
 // Client-side-of-the-API checks before any upload: the browser's file picker
 // can be bypassed, so the server re-checks type, size, and count.
 export function photoUploadProblem(files: File[]): string | null {

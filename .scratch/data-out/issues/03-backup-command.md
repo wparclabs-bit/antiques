@@ -2,18 +2,20 @@
 
 **What to build:** The Owner runs one command on their PC (`npm run backup`,
 with the production database URL pasted into the environment for that run)
-and gets a dated folder `backups/<yyyy-mm-dd>/` holding: the full production
+and gets a folder `backups/<yyyy-mm-dd>-NN/` (amended 2026-11-04: same-day
+runs sequence themselves `-01`, `-02`, …) holding: the full production
 database as one standard SQL file, every Cloudinary photo grouped in a
-readable folder per piece (files named `photo-1`, `photo-2`, … in the
-piece's photo order), each piece's SKBCB certificate scan inside its own
-folder, the showcase hero under its own folder, and an `index.txt` mapping
-every folder to its item name. Old backups are never overwritten; the
-folder is excluded from git; missing prerequisites produce a clear error
-instead of a crash. The live site is untouched — this is a copy.
+readable folder per piece (files named after the piece — amended from
+`photo-1`/`photo-2`: `<piece>-1.jpg`, `<piece>-2.jpg`, … in the piece's
+photo order), each piece's SKBCB certificate scan inside its own folder,
+the showcase hero under its own folder, and an `index.txt` mapping every
+folder to its item name. Old backups are never overwritten; the folder is
+excluded from git; missing prerequisites produce a clear error instead of a
+crash. The live site is untouched — this is a copy.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The pure plan builder turns production rows into the full backup plan:
       per-item folders, position-ordered photo names, certificate scans in
@@ -22,7 +24,7 @@ instead of a crash. The live site is untouched — this is a copy.
 - [x] The command shell executes the plan: database dumped to standard SQL
       via the project's Docker Postgres image (no local Postgres install
       needed), photos pulled from Cloudinary originals, files written under
-      `backups/<yyyy-mm-dd>/`
+      `backups/<yyyy-mm-dd>-NN/`
 - [x] Clear errors for: no database URL in the environment, Docker not
       reachable, Cloudinary not configured (with a note in the manifest
       rather than a crash where sensible)

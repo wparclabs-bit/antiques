@@ -1,7 +1,5 @@
-// The readable file-safe name rule shared by every export surface: listing
-// kits (zip folders and filenames) and the backup command (per-piece photo
-// folders) both turn a piece's name into something a human can navigate.
-// Pure module — no I/O, no imports.
+// The readable file-safe name rules shared by the ZIP exports (listing kits,
+// per-item photos) and the backup command. Pure module — no I/O, no imports.
 
 export function slugItem(name: string): string {
   return (
@@ -11,4 +9,12 @@ export function slugItem(name: string): string {
       .replace(/^-+|-+$/g, "")
       .slice(0, 40) || "item"
   );
+}
+
+// The folder/file base for one piece: its canonical slug when the record
+// has one, else a readable form of the name. The single definition of the
+// rule that keeps the ZIP exports and the backup calling a piece the same
+// thing (code review, 2026-11-04 — was duplicated in kit.ts and plan.ts).
+export function pieceBase(slug: string | null, name: string): string {
+  return slug ?? slugItem(name);
 }

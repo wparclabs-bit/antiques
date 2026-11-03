@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 ✓ (restyling once, after the last new screens exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Pass 1 — structure (the agreed scope)
 

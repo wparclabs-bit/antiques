@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Item dimensions, weight, and cost basis must exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The Owner can edit the rates table per forwarder and destination zone; it is seeded with the researched defaults (DHL Express insured 1–2% of declared value with IDR 170k minimum and 70 kg piece limit; Pos Indonesia economy; sea freight per cubic meter)
 - [x] A shipping estimate is produced from an Item's dimensions and weight plus a destination zone

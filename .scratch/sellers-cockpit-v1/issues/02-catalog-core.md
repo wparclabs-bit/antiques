@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (scaffold, roles, test harness).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] An Item can be created in any of the six categories (Furniture, Ceramics & Porcelain, Art & Paintings, Books, Watch, Pen) and the form asks that category's attribute schema including measurement fields
 - [x] Photos upload from an Android browser camera and are stored with auto-derived marketplace-sized variants

@@ -10,7 +10,7 @@ remembered. Every text/background pair keeps ≥4.5:1 contrast in both modes, an
 
 **Blocked by:** 04 (needs the shell), 06 (toggles land together).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Dark palette on public pages; cockpit unaffected (light-only)
 - [x] Toggle in sidebar + mobile bottom bar; choice persisted; first visit is light

@@ -4,12 +4,14 @@
 
 **Blocked by:** 07, 08, 10 (the facelift lands before release — the Owner wants v1 to ship looking right).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The full test suite passes end-to-end from a fresh checkout
 - [x] The rates table and FX rate are seeded with the researched defaults
 - [x] The app is verified usable on an Android browser, including photo upload from the camera
-- [x] Family Cataloger accounts are invited and functioning
+- [x] Family accounts are invited and functioning (amended 2026-11-04:
+      "Cataloger" was the role ADR-0003 removed — the Owner chose family
+      members as full-rights Owners, invited via the Settings form)
 - [x] A short runbook exists: running the app, running tests, deploying, and how to add a category template later
 
 ## Acceptance

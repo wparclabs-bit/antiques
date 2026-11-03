@@ -26,7 +26,7 @@ helper — no direct Prisma in any public page.
 
 **Blocked by:** 01, 02, 03.
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Sidebar: wordmark, 8 category anchors, EN·ID + theme toggles, WhatsApp button; icon-only bottom bar on mobile
 - [x] Hero: settings image + yellow CTA card with name, tagline, WhatsApp CTA

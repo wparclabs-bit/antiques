@@ -13,7 +13,7 @@ ticket 04 lands, `/` shows a simple interim placeholder ("The Showcase is coming
 
 **Blocked by:** None (can start immediately — after the pass-2 work is committed, see spec Pre-flight).
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] All cockpit pages and route handlers live under `/family/*` at their new addresses
 - [x] `requireUser` redirects to `/family/login`; signing in lands on `/family`

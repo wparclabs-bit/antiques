@@ -40,7 +40,9 @@ family cockpit at `/family` (ADR-0004).
 - Gallery is click-to-swap; ticket 05's wording said "swipeable".
 - Mobile bottom bar carries 8 category icons; toggles live in the top
   header (documented deviation from "same contents, icons only").
-- Enquire pre-fill says "from your Showcase" (spec wrote "on your Showcase").
+
+*(Resolved 2026-11-04: the enquire-copy deviation — the pre-fill was
+replaced outright by the Owner's request wording in the data-out effort.)*
 
 ### Data-out effort (`.scratch/data-out/`, 2026-11-04)
 

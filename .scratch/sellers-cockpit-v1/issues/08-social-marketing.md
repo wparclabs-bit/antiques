@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (drafts are generated from Listings).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] From a Listing, an Instagram caption with hashtags, an Instagram story text, and a Facebook post are generated, assembled from the Item and Listing
 - [x] Each draft is copy-ready in one action

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (price evidence), 04 (gate must guard the Listed transition), 05 (Price Floor).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Listings can be recorded against an Item: Marketplace, price with currency, status
 - [x] The draft generator produces an eBay-formatted package and an Etsy-formatted package: title, description assembled from Item attributes, photos, price
