@@ -87,6 +87,16 @@ The suggested minimum Listing price for an Item: cost basis + shipping +
 insurance + marketplace fees + the Owner's margin.
 _Avoid_: break-even, minimum price
 
+**Backup**:
+The family's safety copy at home, produced by the `npm run backup` command on
+the Owner's PC. A dated `backups/<date>/` folder holding the production
+database as standard SQL plus a readable folder per piece: its photos at
+original quality and its **piece.txt** — the piece's whole record in plain
+text (names in both languages, story, condition, dimensions). Backups are
+never overwritten by later runs and never enter git. The live site is
+untouched — a Backup is a copy, not a move.
+_Avoid_: export (that word is the marketplace Listing-kit ZIP), download, sync
+
 ## Categories
 
 The Item categories, each defining the attribute fields its Items carry:
