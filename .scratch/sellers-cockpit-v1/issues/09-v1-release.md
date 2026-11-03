@@ -6,8 +6,24 @@
 
 **Status:** ready-for-agent
 
-- [ ] The full test suite passes end-to-end from a fresh checkout
-- [ ] The rates table and FX rate are seeded with the researched defaults
+- [x] The full test suite passes end-to-end from a fresh checkout
+- [x] The rates table and FX rate are seeded with the researched defaults
 - [ ] The app is verified usable on an Android browser, including photo upload from the camera
 - [ ] Family Cataloger accounts are invited and functioning
-- [ ] A short runbook exists: running the app, running tests, deploying, and how to add a category template later
+- [x] A short runbook exists: running the app, running tests, deploying, and how to add a category template later
+
+## Comments
+
+**2026-11-04 (agent):** Three of five boxes closed:
+- **Fresh checkout**: cloned the repo to a clean directory, `npm install`,
+  full suite — **186/186 green** (the clone was deleted after the check).
+- **Seed on production**: verified from the production backup dump itself —
+  9 ForwarderRate rows (DHL / Pos / Sea × Asia / Europe / North America),
+  marketplaces, pricing settings all present. Verify-only, as predicted.
+- **Runbook**: `RUNBOOK.md` at the repo root — run / test / deploy / backup
+  (incl. restore) / add-a-category / fresh-clone check, in plain language.
+
+Remaining (both the Owner's): the Android phone check (camera photo upload)
+and the family-accounts item — which predates ADR-0003's one-role decision
+and needs the Owner's call (invite extra accounts as Owners, or record the
+item as superseded by ADR-0003).
