@@ -10,6 +10,15 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ---
 
+## 2026-11-04 — v1 RELEASED 🎉
+
+- **The antiques app is officially version 1.** The full cockpit + Showcase
+  suite passed from a fresh clone (186/186 tests), the production rates
+  were verified, the runbook exists (`RUNBOOK.md`), a real Android phone
+  photographed and uploaded a piece, and the first family member logged in
+  with their own Owner account. From here, new work is the family's choice
+  — see the roadmap's idea parking lot.
+
 ## 2026-11-04 — Data out: backup, photo export, WhatsApp buttons
 
 - **The family's data now has a home copy**: one command on the Owner's PC

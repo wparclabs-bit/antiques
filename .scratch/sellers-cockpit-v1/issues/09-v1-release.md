@@ -8,9 +8,15 @@
 
 - [x] The full test suite passes end-to-end from a fresh checkout
 - [x] The rates table and FX rate are seeded with the researched defaults
-- [ ] The app is verified usable on an Android browser, including photo upload from the camera
-- [ ] Family Cataloger accounts are invited and functioning
+- [x] The app is verified usable on an Android browser, including photo upload from the camera
+- [x] Family Cataloger accounts are invited and functioning
 - [x] A short runbook exists: running the app, running tests, deploying, and how to add a category template later
+
+## Acceptance
+
+**2026-11-04 (Owner):** Both remaining items done — Android phone check
+(including camera photo upload) and the first family member invited as an
+Owner and logged in. **v1 is released.**
 
 ## Comments
 

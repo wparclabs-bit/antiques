@@ -55,12 +55,10 @@ family cockpit at `/family` (ADR-0004).
 
 ## Next milestone
 
-- **Ticket 09 — v1 release** (`.scratch/sellers-cockpit-v1/issues/09-v1-release.md`):
-  3 of 5 checklist items done (2026-11-04): fresh-clone suite green (186/186
-  from a clean checkout), production rates/FX seed verified (via the backup
-  dump), `RUNBOOK.md` written. Remaining, both the Owner's: the Android
-  phone check (camera photo upload) and the family-accounts item (predates
-  ADR-0003's one-role decision — needs the Owner's call).
+- **v1 RELEASED 2026-11-04** 🎉 — ticket 09 closed: fresh-clone suite green,
+  production seed verified, `RUNBOOK.md` written, Android camera check done,
+  first family member invited as an Owner. No milestone is scheduled; the
+  idea parking lot below waits for the Owner's next word.
 
 ## Idea parking lot (post-v1 candidates, ungrilled)
 
