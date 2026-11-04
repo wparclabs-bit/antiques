@@ -48,3 +48,10 @@ next-env.d.ts
 
 # family data backups (data-out ticket 03) — never commit these
 /backups
+
+# Family-private research (scrubbed from history 2026-11-05 — never commit)
+/.scratch/research/antiques-sales-strategy-bandung-abroad.md
+/.scratch/research/antiques-sales-strategy-bandung-abroad.xlsx
+.scratch/research/.~lock.*
+# Local agent tooling (scrubbed from history 2026-11-05)
+/.claude/
