@@ -11,6 +11,8 @@ export type Lang = "en" | "id";
 const EN_STRINGS = {
   viewPiece: "View piece",
   enquire: "Enquire about this piece",
+  heroLine: "Colonial-era teak from our family home in Bandung — ask us about any piece.",
+  whatsappCta: "WhatsApp us",
   contactLine: "You can contact us at",
   story: "The story",
   condition: "Condition",
@@ -29,6 +31,8 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
   id: {
     viewPiece: "Lihat barang",
     enquire: "Tanya tentang barang ini",
+    heroLine: "Perabot jati kolonial dari rumah keluarga kami di Bandung — tanyakan kepada kami.",
+    whatsappCta: "Chat via WhatsApp",
     contactLine: "Anda dapat menghubungi kami di",
     story: "Ceritanya",
     condition: "Kondisi",

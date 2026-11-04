@@ -85,6 +85,7 @@ export default async function ShowcaseLanding() {
             <h1 className="text-3xl font-bold leading-tight tracking-tight text-white md:text-4xl">
               {collectionNameFor(lang, settings)}
             </h1>
+            <p className="mt-2 text-base leading-snug text-white/80">{t.heroLine}</p>
             {taglineFor(lang, settings) ? (
               <p className="mt-3 text-lg leading-snug text-white/85">
                 {taglineFor(lang, settings)}
@@ -94,8 +95,9 @@ export default async function ShowcaseLanding() {
               <span className="text-sm text-white/85">{t.contactLine}</span>
               <WhatsAppButton
                 url={heroCta}
-                label={t.sidebarCta}
-                className="inline-flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white transition-transform hover:scale-110"
+                label={t.whatsappCta}
+                variant="pill"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white transition-transform hover:scale-105"
               />
             </div>
           </div>
