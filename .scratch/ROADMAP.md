@@ -65,6 +65,16 @@ replaced outright by the Owner's request wording in the data-out effort.)*
   Excel draft stay LOCAL-ONLY deliberately (public repo) — recorded in
   `.scratch/sales-research/issues/01-research-and-page.md`.
 
+### Roadmap polish via dynamic workflow (2026-11-05)
+
+- The first dynamic-workflow build (one sequential builder subagent escalating
+  Owner decisions, deterministic gates): **unset tagline shows nothing**
+  (spec-conformant; Settings input no longer prefilled; Owner clears the
+  stored EN line in Settings themselves) and **Owner-only Delete Item**
+  (Drafts only, hard delete, type-the-name guard, Cloudinary cleanup,
+  no schema change). 201/201 tests; Owner verified both on Vercel:
+  "Thanks its done from my side, both are ok".
+
 ## Next milestone
 
 - **v1 RELEASED 2026-11-04** 🎉 — ticket 09 closed: fresh-clone suite green,

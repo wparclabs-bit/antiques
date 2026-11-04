@@ -10,6 +10,20 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ---
 
+## 2026-11-05 — Delete Item + the tagline rule
+
+- **Wrong or duplicate records can now be removed in the app**: an
+  Owner-only **Delete** on an item's page — works on **Drafts only** (the
+  Catalog stays an archive: Cataloged, Sold and Shipped pieces can never be
+  deleted), deletes the record, its photos and stored originals for real,
+  and unlocks only after you **type the piece's name**. A recent backup
+  remains the safety net.
+- **The tagline rule now follows the spec**: when no tagline is set, the
+  public hero shows nothing instead of a default line — and the Settings
+  form no longer pre-fills text you never typed.
+- Built through the first dynamic workflow (a builder agent that asked the
+  Owner the design questions mid-build); full gates green.
+
 ## 2026-11-04 — Sales research + the Research page
 
 - **The family's selling questions got a full research pass** (5 tracks: Bandung
