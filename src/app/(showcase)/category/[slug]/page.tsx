@@ -56,18 +56,18 @@ export default async function CategoryPage({
   if (inCategory.length === 0) notFound();
 
   return (
-    <div className="bg-[#F8FAFC] pb-24">
+    <div className="bg-[#faf6ef] pb-24">
       <div className="mx-auto w-full max-w-[1100px] px-6 pt-24 md:pt-28">
         <Link
           href="/"
-          className="text-sm text-[#475569] underline-offset-2 hover:underline"
+          className="text-sm text-[#6b5d49] underline-offset-2 hover:underline"
         >
           ← {t.back}
         </Link>
-        <h1 className="mt-4 [font-family:var(--font-cormorant)] text-5xl font-semibold tracking-tight text-[#0F172A] md:text-6xl">
+        <h1 className="mt-4 [font-family:var(--font-cormorant)] text-5xl font-semibold tracking-tight text-[#2b2419] md:text-6xl">
           {CATEGORY_LABELS[lang][category]}
         </h1>
-        <p className="mt-2 [font-family:var(--font-crimson)] text-lg text-[#475569]">
+        <p className="mt-2 [font-family:var(--font-crimson)] text-lg text-[#6b5d49]">
           {piecesCount(lang, inCategory.length)}
         </p>
       </div>
@@ -114,7 +114,7 @@ function CategoryRow({
   const photo = item.photos[0];
 
   return (
-    <article className="rounded-3xl bg-white p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)] md:p-10">
+    <article className="rounded-3xl bg-[#fffdf8] p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)] md:p-10">
       <Link
         href={`/piece/${item.slug ?? item.id}`}
         className="group grid items-center gap-8 md:grid-cols-2"
@@ -123,21 +123,21 @@ function CategoryRow({
           <div className="flex items-center gap-4">
             <span
               aria-hidden
-              className="[font-family:var(--font-cormorant)] text-3xl font-semibold text-[#94a3b8]"
+              className="[font-family:var(--font-cormorant)] text-3xl font-semibold text-[#b45309]"
             >
               {String(index + 1).padStart(2, "0")}
             </span>
             {material ? (
-              <span className="rounded-full bg-[#F2F3F4] px-3 py-1 text-sm text-[#334155]">
+              <span className="rounded-full bg-[#f1eadb] px-3 py-1 text-sm text-[#4a3f2e]">
                 {String(material)}
               </span>
             ) : null}
           </div>
-          <h2 className="mt-4 [font-family:var(--font-cormorant)] text-3xl font-semibold tracking-tight text-[#0F172A] md:text-4xl">
+          <h2 className="mt-4 [font-family:var(--font-cormorant)] text-3xl font-semibold tracking-tight text-[#2b2419] md:text-4xl">
             {displayName}
           </h2>
           {teaser ? (
-            <p className="mt-3 [font-family:var(--font-crimson)] text-lg leading-relaxed text-[#334155]">
+            <p className="mt-3 [font-family:var(--font-crimson)] text-lg leading-relaxed text-[#4a3f2e]">
               {teaser}
             </p>
           ) : null}
@@ -146,14 +146,14 @@ function CategoryRow({
               {chips.map((chip) => (
                 <span
                   key={chip}
-                  className="rounded-full border border-[#E6E8EA] px-3 py-1 text-sm text-[#475569]"
+                  className="rounded-full border border-[#e5dac5] px-3 py-1 text-sm text-[#6b5d49]"
                 >
                   {chip}
                 </span>
               ))}
             </div>
           ) : null}
-          <span className="mt-5 inline-flex items-center gap-1.5 font-medium text-[#059669]">
+          <span className="mt-5 inline-flex items-center gap-1.5 font-medium text-[#9a3412]">
             {viewPiece}
             <span aria-hidden>→</span>
           </span>
@@ -168,7 +168,7 @@ function CategoryRow({
               className="aspect-[4/3] w-full rounded-2xl object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
           ) : (
-            <div className="aspect-[4/3] w-full rounded-2xl bg-[#F2F3F4]" />
+            <div className="aspect-[4/3] w-full rounded-2xl bg-[#f1eadb]" />
           )}
         </div>
       </Link>

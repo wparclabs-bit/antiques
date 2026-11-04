@@ -130,7 +130,7 @@ export default async function ShowcaseLanding() {
       <section aria-labelledby="ledger-h" className="px-6 md:px-10">
         <h2
           id="ledger-h"
-          className="[font-family:var(--font-cormorant)] text-4xl font-semibold tracking-tight text-[#334155] md:text-5xl"
+          className="[font-family:var(--font-cormorant)] text-4xl font-semibold tracking-tight text-[#2b2419] md:text-5xl"
         >
           {t.ledgerHeading}
         </h2>
@@ -138,10 +138,10 @@ export default async function ShowcaseLanding() {
           {sections.map(({ category, items }, index) => {
             const { slug } = sectionMeta(category);
             const lead = items[0];
-            const tint = ["#E8ECEF", "#EFE9E2", "#E5EBE7", "#F0E7DE"][index % 4];
+            const tint = ["#efe6d6", "#f3e7d0", "#f1eadb", "#e5dac5"][index % 4];
             return (
               <Link key={category} href={`/category/${slug}`} className="group block">
-                <div className="relative aspect-[4/5] overflow-hidden bg-[#F2F3F4]">
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#f1eadb]">
                   {lead ? (
                     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
                     <img
@@ -157,10 +157,10 @@ export default async function ShowcaseLanding() {
                     style={{ background: tint, mixBlendMode: "multiply" }}
                   />
                 </div>
-                <div className="mt-3 [font-family:var(--font-cormorant)] text-xl font-semibold text-[#0F172A]">
+                <div className="mt-3 [font-family:var(--font-cormorant)] text-xl font-semibold text-[#2b2419]">
                   {CATEGORY_LABELS[lang][category]}
                 </div>
-                <div className="mt-0.5 [font-family:var(--font-crimson)] text-sm text-[#475569]">
+                <div className="mt-0.5 [font-family:var(--font-crimson)] text-sm text-[#6b5d49]">
                   {piecesCount(lang, items.length)}
                 </div>
               </Link>

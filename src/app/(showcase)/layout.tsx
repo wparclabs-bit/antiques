@@ -51,7 +51,7 @@ export default async function ShowcaseLayout({
   }));
 
   return (
-    <div className={`${cormorant.variable} ${crimson.variable} min-h-dvh bg-white text-[#111111] dark:bg-[#131311] dark:text-[#f5f4f0]`}>
+    <div className={`${cormorant.variable} ${crimson.variable} min-h-dvh bg-[#faf6ef] text-[#2b2419] dark:bg-[#131311] dark:text-[#f5f4f0]`}>
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       {/* Every image on the Showcase comes from Cloudinary — open the
           connection before the first render asks for it. */}
@@ -82,7 +82,7 @@ export default async function ShowcaseLayout({
           per category with pieces. */}
       <nav
         aria-label="Categories"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-black/10 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-white/15 dark:bg-[#131311]/90"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#e5dac5] bg-[#fffdf8]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-white/15 dark:bg-[#131311]/90"
       >
         {navCategories.map(({ category, slug }) => {
           const { Icon } = sectionMeta(category);

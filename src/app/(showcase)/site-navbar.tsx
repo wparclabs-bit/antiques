@@ -45,7 +45,7 @@ export function SiteNavbar({
   const blended = overHero && !scrolled;
   const surface = blended
     ? "border-white/15 bg-white/5 text-white backdrop-blur-sm"
-    : "border-black/10 bg-white/5 text-[#111111] backdrop-blur-sm dark:border-white/15 dark:bg-[#131311]/5 dark:text-[#f5f4f0]";
+    : "border-[#e5dac5]/60 bg-[#fffdf8]/5 text-[#2b2419] backdrop-blur-sm dark:border-white/15 dark:bg-[#131311]/5 dark:text-[#f5f4f0]";
   const linkTone = blended
     ? "text-white/80 hover:bg-white/10 hover:text-white"
     : "text-black/70 hover:bg-black/5 hover:text-black dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white";
