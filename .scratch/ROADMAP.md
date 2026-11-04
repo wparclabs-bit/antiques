@@ -97,11 +97,11 @@ replaced outright by the Owner's request wording in the data-out effort.)*
 
 ## Next milestone
 
-- **v1 RELEASED 2026-11-04** 🎉 — ticket 09 closed: fresh-clone suite green,
-  production seed verified, `RUNBOOK.md` written, Android camera check done,
-  first family member invited as an Owner. Post-v1 work shipped same week:
-  the data-out effort and the sales-research page (above). No milestone is
-  scheduled; the idea parking lot below waits for the Owner's next word.
+- **VERSION 1.0.0** (2026-11-05) — v1 released 2026-11-04 (ticket 09) and the
+  release milestone closed a day later with the data-out effort, the sales
+  research, the roadmap-polish features and the ledger category flow, all
+  Owner-verified. No milestone is scheduled; the idea parking lot below
+  waits for the Owner's next word.
 
 ## Idea parking lot (post-v1 candidates, ungrilled)
 

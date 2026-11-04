@@ -26,16 +26,21 @@ tokens, order; second round re-skinned the cards warm). Shipped:
 
 **Blocked by:** None.
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Ledger cards after Top picks; walls removed
 - [x] `/category/<slug>` pages with numbered kora rows, warm-archive tokens
 - [x] Navbar + bottom bar link the pages; empty categories 404 (verified)
 - [x] Bilingual (names/stories per visitor language; ledger heading
-      "The ledger"/"Katalog"; piecesCount helper)
+      upgraded to "Collection"/"Koleksi" per the Owner; piecesCount helper)
 - [x] Gates: 201/201 tests, tsc, lint, build; deployed (3e3d4ab flow,
-      45622c8 tokens)
-- [ ] Owner verification on Vercel → acceptance line
+      45622c8 tokens, d6d481c Masonry+ScrollStack)
+- [x] Owner verification on Vercel → acceptance line
+
+## Acceptance
+
+**2026-11-05 (Owner):** "Done" — verified on Vercel; the phase closes as
+**version 1.0**.
 
 ## Comments
 

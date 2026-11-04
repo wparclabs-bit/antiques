@@ -8,6 +8,9 @@ detail lives in the tickets (`.scratch/*/issues/`), the spec amendments
 Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 `/family` (login).
 
+**Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
+ritual, sales research and the ledger category flow, verified by the Owner.
+
 ---
 
 ## 2026-11-05 — The ledger: category pages in the archive style
