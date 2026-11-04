@@ -16,6 +16,7 @@ const DESTINATIONS = [
   { href: "/family/sales", label: "Sale log" },
   { href: "/family/export", label: "Export" },
   { href: "/family/clearance", label: "Clearance" },
+  { href: "/family/research", label: "Research" },
   { href: "/family/settings", label: "Settings" },
 ];
 
