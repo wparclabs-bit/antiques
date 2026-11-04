@@ -14,6 +14,7 @@ A private web application for an Indonesian family selling inherited antiques ab
 - **Social posting log** — drafts for Instagram/Story/Facebook plus a free-text log of where the family actually posted.
 - **Public Showcase** — edge-cached, bilingual landing + `/piece/<slug>` pages, Top-6 highlight strip, WhatsApp request buttons, language and theme toggles.
 - **Owner cockpit** — Ledger home with attention rows, searchable catalog, inventory views, clearance checklist, sales list, settings (pricing, showcase identity, social platforms, Top-6).
+- **Sales research page** — the login-gated `/family/research`: per-piece price ranges in both age scenarios (as-antique vs as-new-build), Bandung places with consignment/buyout terms, ranked channels and destinations, condition adjuster. Family-private by design.
 - **Data out** — per-item photo ZIP downloads (originals, Cataloged onward; `<piece>.zip` carrying `<piece>-1.jpg`, `<piece>-2.jpg`, …) and the `npm run backup` command: a `backups/<date>-01/` folder (same-day reruns: `-02`, `-03`, …) with the production database as standard SQL plus every photo in a readable folder per piece, each file named after the piece (its `.txt` record included).
 
 ## Tech Stack
@@ -126,6 +127,7 @@ antiques/
 │   │   │   │                    #   social forms + listing-kit + photos-zip routes
 │   │   │   ├── clearance/       # SKBCB needs-clearance checklist
 │   │   │   ├── export/          # batch listing-kit ZIPs (+ download route)
+│   │   │   ├── research/        # sales-research page (login-gated, family-private)
 │   │   │   ├── sales/           # recorded sales
 │   │   │   └── settings/        # pricing, showcase identity, social platforms
 │   │   ├── layout.tsx, not-found.tsx, globals.css
@@ -142,6 +144,7 @@ antiques/
 │   │   ├── shipping/            # forwarder rates, pure estimate math, seed
 │   │   ├── export/              # JSZip listing kits + per-item photos ZIP + slug helper
 │   │   ├── backup/              # pure backup plan builder (the command shell is scripts/backup.ts)
+│   │   ├── research/            # typed sales-research dataset behind /family/research
 │   │   ├── social/              # posting log + platform drafts
 │   │   ├── showcase/            # public-items wall ("use cache"), settings, i18n, links
 │   │   ├── photos/              # Cloudinary signed uploads + derived variants
