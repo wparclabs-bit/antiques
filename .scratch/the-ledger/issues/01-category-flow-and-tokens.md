@@ -1,0 +1,55 @@
+# 01: The ledger — category cards + kora-style category pages
+
+**Type:** task
+**What was built:** The Owner adopted two references: the taste-skill trial's
+ledger cards (screenshot 1) and kora.framer.media's numbered editorial flow
+(screenshot 2). Grilled over 2 rounds (replace-vs-keep, row mapping, routing,
+tokens, order; second round re-skinned the cards warm). Shipped:
+
+- **Landing**: "The ledger" cards after the Top picks — photo (grayscale with
+  warm rotating tints), category name (Cormorant), piece count — 4 columns
+  desktop, 2 on phones. The alternating category walls + the inline ItemCard
+  were deleted (replaced, Owner decision Q1-a).
+- **New `/category/<slug>` pages** (slug per category-meta): every piece as a
+  numbered editorial row — 01 · material pill · Cormorant name · Crimson
+  story teaser · attribute chips (period/origin/style + dimensions) · photo
+  (right on desktop, first on phones) — white rounded-3xl shadow panels on
+  parchment. Row click → `/piece/<slug>`. Empty or unknown category → 404
+  (PPR: 200 shell + 404 UI, same as piece pages).
+- **Tokens** (Owner: the Family cockpit's system, Q4-b): the live
+  `globals.css` tokens — cream `#faf6ef` ground, warm ink `#2b2419`, rust
+  `#9a3412` primary (marquee band, view-piece links, contact action), brass
+  `#b45309` numbers, `#fffdf8` panels, Cormorant Garamond + Crimson Pro via
+  next/font on the Showcase layout (`--font-cormorant`/`--font-crimson`).
+  WhatsApp stays brand green; dark mode untouched.
+- **Navbar + phone bottom bar** link `/category/<slug>` (were `#anchors`).
+
+**Blocked by:** None.
+
+**Status:** ready-for-human
+
+- [x] Ledger cards after Top picks; walls removed
+- [x] `/category/<slug>` pages with numbered kora rows, warm-archive tokens
+- [x] Navbar + bottom bar link the pages; empty categories 404 (verified)
+- [x] Bilingual (names/stories per visitor language; ledger heading
+      "The ledger"/"Katalog"; piecesCount helper)
+- [x] Gates: 201/201 tests, tsc, lint, build; deployed (3e3d4ab flow,
+      45622c8 tokens)
+- [ ] Owner verification on Vercel → acceptance line
+
+## Comments
+
+**2026-11-05 (agent):** Grilled twice — the Owner's answers in brief:
+walls replaced (Q1-a); rows confirmed (Q2); new route (Q3-a); tokens = the
+Family cockpit's (Q4-b, corrected the record: those tokens came from the
+**design-system skill**, not impeccable — impeccable was never installed;
+and the live `globals.css` values are cream/rust, warmer than MASTER.md's
+slate/green intent — globals is truth); order as the walls (Q5). Second
+round: cards re-skinned warm (Q1-b over my keep-navy recommendation);
+empty category 404 (Q2-a).
+**2026-11-05 (agent):** Commits `3e3d4ab` (flow) + `45622c8` (token adoption)
++ `308b719`/`fbfc290` (docs). Same-day hero-clarity pass shipped earlier
+(f7778ad). Verified live: `/category/seating` 200 with EN names;
+`/category/ceramics` renders the 404 UI; landing shows "The ledger".
+Known disclosed artifacts: the fixed navbar/bottom-bar scroll overlap
+(inherent), PPR 200-shell on 404s (established).

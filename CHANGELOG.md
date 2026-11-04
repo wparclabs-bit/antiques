@@ -24,8 +24,11 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 - The navbar and the phone bottom bar now open these category pages; the
   piece pages are unchanged; empty categories 404 (they were already hidden).
 - The public site now carries the warm-archive faces (Cormorant Garamond +
-  Crimson Pro) on the ledger cards and category pages — the rest of the
-  Showcase keeps its existing look.
+  Crimson Pro) on the ledger cards and category pages — and the **landing
+  itself adopted the cockpit's live color tokens**: cream ground `#faf6ef`,
+  warm ink, a rust `#9a3412` marquee band and action buttons, brass numbers,
+  parchment panels. The hero photo, Top picks and WhatsApp green are
+  untouched; dark mode unchanged.
 
 ## 2026-11-05 — Landing revamp: the hero explains itself
 

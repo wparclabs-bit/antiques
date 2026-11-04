@@ -116,6 +116,7 @@ antiques/
 │   │   ├── (showcase)/          # PUBLIC surface (ADR-0004)
 │   │   │   ├── page.tsx         # landing: hero, Top-5 accordion, category walls
 │   │   │   ├── piece/[id]/      # /piece/<slug> detail pages (photos, story)
+│   │   ├── category/[slug]/  # /category/<slug> numbered piece pages (ledger)
 │   │   │   ├── site-navbar.tsx, language-toggle.tsx, theme-toggle.tsx
 │   │   │   ├── top-picks-accordion.tsx, whatsapp-button.tsx, photos.tsx
 │   │   │   └── category-meta.ts

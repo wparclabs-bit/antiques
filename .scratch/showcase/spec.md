@@ -145,3 +145,14 @@ section is the record of what actually shipped.
   `taglineAlt`); ID visitors see them, EN visitors keep the originals —
   the singleton's orientation is mirrored from the items' (main = English
   here, because the English brand line was chosen first).
+
+- **The ledger + category pages** (2026-11-05): the alternating category
+  walls were REPLACED by "The ledger" cards after the Top picks (photo,
+  category name, piece count — grayscale with warm tints), each opening a
+  new `/category/<slug>` page where every piece is a numbered editorial row
+  (kora.framer.media flow: 01 · material pill · Cormorant name · story
+  teaser · attribute chips · photo) set in the Family cockpit's warm-archive
+  tokens per the Owner's choice. Navbar + phone bottom bar link the pages;
+  empty categories 404. Unset tagline shows nothing (2026-11-05, Owner
+  decision — the default line is gone and the Settings input no longer
+  pre-fills).

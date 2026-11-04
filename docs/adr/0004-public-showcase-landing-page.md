@@ -29,3 +29,15 @@ public-safe data (no cost basis, valuations, comparables, or certificate scans).
   moment it ships.
 - The Item states hidden from the Showcase (Draft, Sold, Shipped) stay hidden as data;
   the Showcase renders only public-safe fields per Item.
+
+## Amendment — 2026-11-05: the ledger borrows the archive's tokens
+
+The Owner extended the public design language: the landing's ledger cards
+and the new `/category/<slug>` pages are set in the **cockpit's warm-archive
+tokens** (cream `#faf6ef`, warm ink `#2b2419`, rust `#9a3412`, brass `#b45309`,
+Cormorant Garamond + Crimson Pro — per `design-system/antiques/MASTER.md` and
+the live `globals.css` tokens, which the cockpit drifted to from this ADR's
+original slate/green intent). The hero, Top picks and contact keep the
+existing look; WhatsApp stays brand green; dark mode is untouched. Two
+faces still, but the boundary moved: the ledger/category pages are the
+warm archive's voice on the public side — deliberate, not drift.

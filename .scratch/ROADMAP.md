@@ -75,6 +75,26 @@ replaced outright by the Owner's request wording in the data-out effort.)*
   no schema change). 201/201 tests; Owner verified both on Vercel:
   "Thanks its done from my side, both are ok".
 
+### The ledger + token adoption (`.scratch/the-ledger/`, 2026-11-05)
+
+- Owner-adopted from the taste-skill trial: "The ledger" category cards
+  replaced the walls; **new `/category/<slug>` pages** with kora-style
+  numbered piece rows, set in the Family cockpit's warm-archive tokens
+  (cream/rust/brass, Cormorant + Crimson — Owner chose the cockpit's live
+  tokens for the public pages; the design-system skill built those tokens,
+  not impeccable). Navbar + bottom bar link the pages; empty categories 404.
+  A landing hero-clarity pass shipped the same day (plain what-this-is line
+  + labeled WhatsApp pill). Owner verification pending.
+
+### taste-skill trial (2026-11-05, outside the repo)
+
+- The Owner's "can we run this" for github.com/leonxlnx/taste-skill was run
+  as a controlled trial (Option C): installed user-level, a standalone page
+  built at `C:\Users\user\taste-trial\` — Owner's verdict: **not their
+  taste**. The skill's inspect/lint measurement tooling stays useful (it
+  produced the landing's before/after measurements); its art directions are
+  retired for this repo.
+
 ## Next milestone
 
 - **v1 RELEASED 2026-11-04** 🎉 — ticket 09 closed: fresh-clone suite green,
