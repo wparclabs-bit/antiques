@@ -144,7 +144,8 @@ export default async function ResearchPage() {
             </div>
           </div>
           <p className="text-sm text-muted-foreground sm:col-span-2">
-            Abroad ≈ 2–3× the Indonesian ask for the same piece — but only the
+            Abroad pays a real premium: the auction/sold level runs ≈2–3× the
+            Indonesian ask (retail asks run higher still) — but only the
             high-value pieces survive freight. Condition assumed: good heirloom
             (see the adjuster below). Market research, not a formal appraisal.
           </p>
