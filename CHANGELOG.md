@@ -10,6 +10,20 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ---
 
+## 2026-11-05 — Landing revamp: the hero explains itself
+
+- **The hero card now says what the site is**: a plain line under the
+  collection name — "Colonial-era teak from our family home in Bandung —
+  ask us about any piece" (Indonesian on ID mode) — so a first-time visitor
+  knows what they're looking at even before reading the tagline.
+- **The WhatsApp action is now a labeled pill** (icon + "WhatsApp us") in
+  the hero card instead of a bare icon — impossible to miss.
+- **On phones, the Top-picks accordion panel titles wrap** instead of
+  truncating mid-name ("…Storage Chest B…"), and the panels lost their
+  heavy shadow — cleaner stack, full names readable.
+- Rolled back? The pre-revamp state is tagged `landing-pre-revamp` on
+  GitHub, and every Vercel deployment is retained.
+
 ## 2026-11-05 — Delete Item + the tagline rule
 
 - **Wrong or duplicate records can now be removed in the app**: an
