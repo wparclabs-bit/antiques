@@ -24,6 +24,7 @@ const EN_STRINGS = {
   sidebarCtaBody: "Hello, I'm interested in your antique collection.",
   photos: "Photos",
   topPicks: "Top picks",
+  ledgerHeading: "The ledger",
 };
 
 export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
@@ -44,8 +45,14 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     sidebarCtaBody: "Halo, saya tertarik dengan koleksi antik Anda.",
     photos: "Foto",
     topPicks: "Pilihan utama",
+    ledgerHeading: "Katalog",
   },
 };
+
+/** "7 pieces" / "7 barang" — the ledger card and category page count line. */
+export function piecesCount(lang: Lang, n: number): string {
+  return lang === "id" ? `${n} barang` : `${n} ${n === 1 ? "piece" : "pieces"}`;
+}
 
 // Derived from the English dictionary, so a new string cannot be added to
 // one language and forgotten in the other — the compiler refuses.
