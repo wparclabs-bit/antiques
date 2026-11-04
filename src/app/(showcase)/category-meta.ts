@@ -54,3 +54,11 @@ export function sectionMeta(category: ItemCategory): {
 } {
   return SLUGS_AND_ICONS[category];
 }
+
+/** The category behind a /category/<slug> URL — null for unknown slugs. */
+export function categoryBySlug(slug: string): ItemCategory | null {
+  const entry = Object.entries(SLUGS_AND_ICONS).find(
+    ([, value]) => value.slug === slug,
+  );
+  return entry ? (entry[0] as ItemCategory) : null;
+}

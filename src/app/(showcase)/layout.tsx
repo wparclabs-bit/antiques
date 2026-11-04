@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { Cormorant_Garamond, Crimson_Pro } from "next/font/google";
 import { collectionNameFor, whatsappEnquireUrl } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
 import {
@@ -9,6 +10,22 @@ import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
 import { sectionMeta } from "./category-meta";
 import { SiteNavbar } from "./site-navbar";
 import { themeInitScript } from "./theme-toggle";
+
+// The warm-archive faces (design-system/antiques/MASTER.md): Cormorant
+// Garamond for headings, Crimson Pro for running text — used by the
+// ledger cards and the category pages via the CSS variables below.
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+const crimson = Crimson_Pro({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-crimson",
+  display: "swap",
+});
 
 // The Showcase shell (ADR-0004): everything outside /family is public.
 // Owner's 2026-11-01 redesign: the side navbar is gone — a flat top navbar
@@ -34,7 +51,7 @@ export default async function ShowcaseLayout({
   }));
 
   return (
-    <div className="min-h-dvh bg-white text-[#111111] dark:bg-[#131311] dark:text-[#f5f4f0]">
+    <div className={`${cormorant.variable} ${crimson.variable} min-h-dvh bg-white text-[#111111] dark:bg-[#131311] dark:text-[#f5f4f0]`}>
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       {/* Every image on the Showcase comes from Cloudinary — open the
           connection before the first render asks for it. */}
@@ -72,7 +89,7 @@ export default async function ShowcaseLayout({
           return (
             <a
               key={slug}
-              href={`#${slug}`}
+              href={`/category/${slug}`}
               aria-label={CATEGORY_LABELS[lang][category]}
               className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 py-2.5 text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white"
             >

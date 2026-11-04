@@ -2,15 +2,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { collectionNameFor, taglineFor, whatsappEnquireUrl } from "@/lib/showcase/settings";
 import { getShowcaseView } from "@/lib/showcase/language";
-import { CATEGORY_LABELS, STRINGS } from "@/lib/showcase/i18n";
+import { CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
 import {
   groupShowcaseByCategory,
   listShowcaseItems,
   listTopShowcaseItems,
   nameFor,
-  storyFor,
-  storyTeaser,
-  type ShowcaseItem,
 } from "@/lib/showcase/public-items";
 import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
@@ -126,88 +123,52 @@ export default async function ShowcaseLanding() {
         </section>
       ) : null}
 
-      {/* One section per category that has pieces — empty categories hide
+      {/* The ledger (Owner, 2026-11-05): category cards after the top picks —
+          each card opens the category's numbered page at /category/<slug>.
+          Replaces the alternating category walls. Empty categories hide
           themselves and reappear with the first piece cataloged. */}
-      {sections.map(({ category, items }) => {
-        const { slug, Icon } = sectionMeta(category);
-        return (
-          <section key={category} id={slug} className="scroll-mt-24 px-6 md:px-10">
-            <h2 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
-              <Icon aria-hidden className="size-6" />
-              {CATEGORY_LABELS[lang][category]}
-            </h2>
-            <div className="mt-8 flex flex-col gap-12 md:gap-14">
-              {items.map((item, position) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  flip={position % 2 === 1}
-                  lang={lang}
-                  viewPiece={t.viewPiece}
-                />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      <section aria-labelledby="ledger-h" className="px-6 md:px-10">
+        <h2
+          id="ledger-h"
+          className="[font-family:var(--font-cormorant)] text-4xl font-semibold tracking-tight text-[#334155] md:text-5xl"
+        >
+          {t.ledgerHeading}
+        </h2>
+        <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-7">
+          {sections.map(({ category, items }, index) => {
+            const { slug } = sectionMeta(category);
+            const lead = items[0];
+            const tint = ["#E8ECEF", "#EFE9E2", "#E5EBE7", "#F0E7DE"][index % 4];
+            return (
+              <Link key={category} href={`/category/${slug}`} className="group block">
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#F2F3F4]">
+                  {lead ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
+                    <img
+                      src={lead.photos[0]?.small}
+                      alt={nameFor(lang, lead)}
+                      loading="lazy"
+                      className="h-full w-full object-cover grayscale contrast-[1.1] transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                  ) : null}
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 opacity-80"
+                    style={{ background: tint, mixBlendMode: "multiply" }}
+                  />
+                </div>
+                <div className="mt-3 [font-family:var(--font-cormorant)] text-xl font-semibold text-[#0F172A]">
+                  {CATEGORY_LABELS[lang][category]}
+                </div>
+                <div className="mt-0.5 [font-family:var(--font-crimson)] text-sm text-[#475569]">
+                  {piecesCount(lang, items.length)}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
       </div>
     </>
-  );
-}
-
-// The editorial card: picture and words side by side, sides alternating —
-// every piece gets presence, like a boutique rather than a grid.
-function ItemCard({
-  item,
-  flip,
-  lang,
-  viewPiece,
-}: {
-  item: ShowcaseItem;
-  flip: boolean;
-  lang: "en" | "id";
-  viewPiece: string;
-}) {
-  const photo = item.photos[0];
-  const displayName = nameFor(lang, item);
-  const teaser = storyTeaser(storyFor(lang, item));
-  return (
-    <Link
-      href={`/piece/${item.slug ?? item.id}`}
-      className="group grid items-center gap-5 md:grid-cols-2 md:gap-10"
-    >
-      <div
-        className={`flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-[#f6f5f2] md:aspect-[3/2] dark:border-white/15 dark:bg-[#1c1c19] ${
-          flip ? "md:order-2" : ""
-        }`}
-      >
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
-          <img
-            src={photo.small}
-            alt={displayName}
-            loading="lazy"
-            className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
-          />
-        ) : (
-          <span className="px-6 text-center text-sm text-black/40 dark:text-white/40">
-            {displayName}
-          </span>
-        )}
-      </div>
-      <div className={`flex flex-col gap-2 ${flip ? "md:order-1" : ""}`}>
-        <h3 className="text-xl font-bold tracking-tight group-hover:underline md:text-2xl">
-          {displayName}
-        </h3>
-        {teaser ? (
-          <p className="leading-relaxed text-black/60 dark:text-white/60">{teaser}</p>
-        ) : null}
-        <span className="mt-1 inline-flex w-fit items-center gap-1.5 border-b-2 border-[#111111] pb-0.5 text-sm font-bold dark:border-[#ffdb00]">
-          {viewPiece}
-          <span aria-hidden>→</span>
-        </span>
-        <span className="sr-only">{CATEGORY_LABELS[lang][item.category]}</span>
-      </div>
-    </Link>
   );
 }

@@ -70,7 +70,7 @@ export function SiteNavbar({
           {categories.map(({ category, slug }) => (
             <a
               key={slug}
-              href={`#${slug}`}
+              href={`/category/${slug}`}
               className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-medium transition-colors ${linkTone}`}
             >
               {CATEGORY_LABELS[lang][category]}
