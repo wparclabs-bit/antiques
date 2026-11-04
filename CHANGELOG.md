@@ -10,6 +10,23 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ---
 
+## 2026-11-04 — Sales research + the Research page
+
+- **The family's selling questions got a full research pass** (5 tracks: Bandung
+  consignment/buyout places with fees, ranked selling channels for Indonesia,
+  best destination countries with export feasibility, and price ranges per
+  piece — in Indonesia (Rp) and abroad ($), each priced BOTH ways: as-antique
+  vs as-new-build, since the family is still confirming ages). Highlights:
+  dealers pay ≈40–50% of ask; the USA/Netherlands/Australia are the top
+  destinations; the story you can document is worth 3–5× abroad.
+- **New cockpit page: `/family/research`** (nav → "Research") — the whole
+  research as living tables: all 40 pieces with price ranges both scenarios,
+  Bandung places, ranked channels and destinations, and a condition-adjuster
+  cheat-sheet for the walkthrough. Login-gated like the rest of the cockpit —
+  it is the family's negotiation playbook and is never public.
+- The detailed report file and an Excel draft stay **local-only on purpose**
+  (public repo) — the cockpit page is the family-facing copy.
+
 ## 2026-11-04 — v1 RELEASED 🎉
 
 - **The antiques app is officially version 1.** The full cockpit + Showcase

@@ -55,12 +55,22 @@ replaced outright by the Owner's request wording in the data-out effort.)*
   (2026-11-04: database.sql + 113 photos + 41 piece.txt records); the Owner
   accepted all three tickets.
 
+### Sales research + Research page (`.scratch/sales-research/`, 2026-11-04)
+
+- Owner-requested research, 5 tracks (Bandung places w/ consignment-vs-buyout
+  fees, ranked ID channels, destination countries, ID + abroad price ranges
+  per piece, both age scenarios). Shipped as `/family/research` (login-gated
+  cockpit page, nav link) rendering the typed dataset in
+  `src/lib/research/sales-data.ts`; 6 data tests. The full .md report and an
+  Excel draft stay LOCAL-ONLY deliberately (public repo) — see HANDOFF.md.
+
 ## Next milestone
 
 - **v1 RELEASED 2026-11-04** 🎉 — ticket 09 closed: fresh-clone suite green,
   production seed verified, `RUNBOOK.md` written, Android camera check done,
-  first family member invited as an Owner. No milestone is scheduled; the
-  idea parking lot below waits for the Owner's next word.
+  first family member invited as an Owner. Post-v1 work shipped same week:
+  the data-out effort and the sales-research page (above). No milestone is
+  scheduled; the idea parking lot below waits for the Owner's next word.
 
 ## Idea parking lot (post-v1 candidates, ungrilled)
 
