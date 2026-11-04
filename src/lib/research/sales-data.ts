@@ -16,6 +16,8 @@ export const FREIGHT_USD_PER_M3 = 170; // sea LCL Europe benchmark
 // exceeds $500 per cubic metre — everything else loses money shipped.
 export const SHIP_WORTH_USD_PER_M3 = 500;
 
+export type PriceRange = [number, number];
+
 export type PieceRow = {
   name: string;
   nameEn: string;
@@ -25,86 +27,88 @@ export type PieceRow = {
   /** Cubic metres estimated from the piece's own recorded dimensions. */
   m3: number;
   /** Indonesian prices, Rp juta. dealer = buyout today; ask = private sale; new = Jepara reproduction floor. */
-  idDealer: [number, number];
-  idAsk: [number, number];
-  idNew: [number, number];
+  idDealer: PriceRange;
+  idAsk: PriceRange;
+  idNew: PriceRange;
   /** Abroad prices, USD. sold = auction/dealer realized; ask = retail listing; new = export FOB. */
-  abSold: [number, number];
-  abAsk: [number, number];
-  abNew: [number, number];
+  abSold: PriceRange;
+  abAsk: PriceRange;
+  abNew: PriceRange;
 };
 
-const p = (
-  name: string,
-  nameEn: string,
-  category: PieceRow["category"],
-  size: string,
-  material: string,
-  dims: [number, number, number],
-  idDealer: [number, number],
-  idAsk: [number, number],
-  idNew: [number, number],
-  abSold: [number, number],
-  abAsk: [number, number],
-  abNew: [number, number],
-): PieceRow => ({
-  name,
-  nameEn,
-  category,
-  size,
-  material,
+export type RowSeed = {
+  name: string;
+  nameEn: string;
+  category: PieceRow["category"];
+  size: string;
+  material: string;
+  dims: [number, number, number];
+  idDealer: PriceRange;
+  idAsk: PriceRange;
+  idNew: PriceRange;
+  abSold: PriceRange;
+  abAsk: PriceRange;
+  abNew: PriceRange;
+};
+
+const p = (seed: RowSeed): PieceRow => ({
+  name: seed.name,
+  nameEn: seed.nameEn,
+  category: seed.category,
+  size: seed.size,
+  material: seed.material,
   // True volume at 3 decimals — flat pieces (frames, lintels: 2–4 cm deep)
   // have tiny but non-zero m³, which the freight rule depends on.
-  m3: Math.max(0.001, Math.round((dims[0] * dims[1] * dims[2]) / 1000) / 1000),
-  idDealer,
-  idAsk,
-  idNew,
-  abSold,
-  abAsk,
-  abNew,
+  m3: Math.max(0.001, Math.round((seed.dims[0] * seed.dims[1] * seed.dims[2]) / 1000) / 1000),
+  idDealer: seed.idDealer,
+  idAsk: seed.idAsk,
+  idNew: seed.idNew,
+  abSold: seed.abSold,
+  abAsk: seed.abAsk,
+  abNew: seed.abNew,
 });
 
 export const PIECES: PieceRow[] = [
-  p("Kursi Betawi Bubut Kulit Merah", "Betawi Bobbin Armchair, Leather", "Seating", "H71 · bobbin", "Jati", [71, 61, 65], [1, 2], [2.5, 5], [1.2, 2.5], [400, 900], [2500, 5000], [130, 400]),
-  p("Kursi Malas Jati Bubut Kulit Merah", "Bobbin Teak Easy Chair, Leather", "Seating", "H102", "Teak", [102, 65, 90], [0.7, 1.5], [1.5, 3], [1, 2], [300, 700], [1250, 2250], [200, 300]),
-  p("Kursi Rendah Ukir Emas Jawa", "Low Javanese Carved Armchair, Gilded", "Seating", "H74 · gilded", "Teak", [74, 60, 45], [1, 2], [2, 5], [1.5, 3], [300, 700], [1000, 2500], [150, 350]),
-  p("Kursi Rotan Anyam Jati Tua", "Teak Armchair, Woven Rattan", "Seating", "H93", "Teak+Bamboo", [93, 63, 86], [1, 2], [2.5, 5], [1.2, 2.5], [300, 700], [1000, 2500], [150, 400]),
-  p("Sofa Rotan Anyam Kayu Tua", "Two-Seater Rattan Bench", "Seating", "W126", "Jati+Bamboo", [93, 126, 70], [1, 2], [2, 4.5], [1.5, 3], [200, 500], [500, 1200], [150, 400]),
-  p("Sofa Rotan Anyam Jati Honey", "Honey Teak Rattan Loveseat", "Seating", "W126", "Jati+Bamboo", [93, 126, 70], [1, 2], [2, 4.5], [1.5, 3], [200, 500], [500, 1200], [150, 400]),
-  p("Sofa Ukir Kolonial Kain Salmon", "Carved Colonial Sofa, Salmon", "Seating", "W210", "Jati", [90, 210, 54], [2, 4], [4, 9], [4, 8], [400, 1000], [2000, 6100], [400, 800]),
-  p("Meja Bulat Kaki Puntir 2 Tingkat", "Round 2-Tier Table, Bobbin Legs", "Tables", "H61 · 2-tier", "Jati", [61, 55, 55], [1, 2], [2, 4], [1.5, 3.5], [300, 800], [600, 2900], [100, 350]),
-  p("Meja Bulat Kaki Lengkung Silang", "Round Table, Curved Cross Legs", "Tables", "H50", "Teak", [50, 60, 60], [1, 2], [2, 4], [1.5, 3.5], [300, 800], [600, 2900], [100, 350]),
-  p("Meja Bulat Kaki Bola Batau", "Round Table, Ball-Turned Legs (marble)", "Tables", "H71 · marble", "Teak+Marble", [71, 65, 65], [1.5, 3], [2.5, 6], [1.75, 3], [300, 800], [800, 1800], [120, 350]),
-  p("Meja Kopi Bulat Kaki Tebal", "Round Low Coffee Table, Thick Legs", "Tables", "H75", "Jati", [75, 70, 70], [0.8, 1.5], [1.5, 3], [1, 2], [200, 500], [500, 1500], [100, 300]),
-  p("Meja Kopi Bali Ukir Segi Enam", "Bali Carved Hexagonal Coffee Table", "Tables", "H43 · hex", "Teak", [43, 82, 82], [1, 2], [2.5, 5], [1.5, 3], [200, 600], [2000, 3900], [80, 250]),
-  p("Meja Tamu Ukir Relief Bali", "Carved Coffee Table, Bali Relief", "Tables", "W160", "Teak", [47, 160, 80], [1, 2], [2.5, 5], [1.5, 3], [300, 800], [1500, 3000], [100, 300]),
-  p("Meja Bulat Marmer Kaki Ukir", "Round Marble-Top, Carved Pedestal", "Tables", "H40 · marble", "Jati+Marmer", [40, 85, 85], [1.5, 3], [2.5, 6.5], [1.75, 3], [300, 600], [800, 1500], [80, 250]),
-  p("Meja Marmer Bulat Kaki Besi", "Round Marble Table, Iron Base", "Tables", "H45 · marble", "Brass+Marble", [45, 40, 40], [1, 2], [1.5, 4], [1, 2], [200, 400], [600, 1000], [80, 200]),
-  p("Meja Marmer Kaki Ukir Kolonial", "Marble-Top Table, Carved Base", "Tables", "H75 · marble", "Teak+Marble", [75, 85, 61], [1.5, 3], [2.5, 6.5], [1.75, 3], [300, 600], [800, 1500], [80, 250]),
-  p("Meja Sudut Marmer 3 Tingkat", "3-Tier Marble Corner Table", "Tables", "H68 · marble", "Jati+Marmer", [68, 40, 40], [1, 2.5], [2, 5], [1.5, 3], [150, 400], [300, 800], [80, 200]),
-  p("Meja Makan Marmer Ukir Kolonial", "Marble-Top Dining Table, Carved", "Tables", "D120 · marble", "Teak+Marble", [75, 120, 120], [3, 6], [6, 12], [4, 8], [800, 1500], [1595, 3000], [150, 400]),
-  p("Lemari Hias Jati Kaca Kolonial", "Large Colonial Teak Display Cabinet", "Cabinets & Storage", "H206 W220", "Teak", [206, 220, 58], [8, 12], [18, 25], [2, 5], [1000, 2500], [4000, 12500], [400, 600]),
-  p("Lemari Oval Kaca Kaki Lengkung", "Oval Vitrine, Curved Glass", "Cabinets & Storage", "H80", "Jati", [80, 80, 50], [2, 4], [4, 8], [3, 6], [300, 800], [800, 2500], [150, 400]),
-  p("Lemari Dinding Ukir Kaca Kisi", "Wall Cabinet, Glass-Grid Doors", "Cabinets & Storage", "H72", "Jati", [72, 70, 25], [1, 2], [2, 4.5], [2, 3.5], [150, 400], [300, 800], [100, 250]),
-  p("Lemari Madura Ukir Emas Mahkota", "Madura Gilt Cabinet, Crown Top", "Cabinets & Storage", "H174 · gilt", "Jati", [174, 87, 44], [2, 5], [5, 12], [5.5, 10], [500, 1500], [1500, 4000], [300, 700]),
-  p("Lemari Dinding Ukir Emas Hitam", "Black-Gold Carved Wall Cabinet", "Cabinets & Storage", "H60 (small)", "Jati", [60, 40, 15], [0.5, 1], [1, 2], [0.8, 1.5], [100, 300], [200, 500], [60, 150]),
-  p("Peti Duduk Ukir Kolonial", "Carved Storage Chest Bench", "Cabinets & Storage", "W98", "Teak", [63, 98, 44], [2, 3.5], [4, 9], [1.2, 3], [250, 500], [500, 1500], [100, 300]),
-  p("Bingkai Ukir Bunga Kayu Cokelat", "Carved Floral Picture Frame", "Decor", "H38 (small)", "Teak", [38, 31, 2], [0.2, 0.6], [0.5, 1.5], [0.1, 0.6], [30, 100], [80, 250], [15, 60]),
-  p("Bingkai Ukir Besar Mahoni Tua", "Large Carved Frame", "Decor", "H68", "Albacia", [68, 55, 2], [0.3, 0.8], [0.8, 2.8], [0.1, 1], [40, 150], [100, 300], [20, 80]),
-  p("Cermin Jendela Madura Ukir Kuno", "Madura Wall Mirror with Shutters", "Decor", "H110", "Jati", [110, 95, 4], [0.8, 2], [1.5, 4], [0.9, 1.9], [150, 400], [400, 975], [33, 80]),
-  p("Gantungan Baju Cermin Marmer Kolonial", "Colonial Hall Stand, Mirror+Marble", "Decor", "H197", "Jati", [197, 75, 35], [1.5, 3], [3, 7], [1, 2.5], [200, 500], [400, 900], [100, 250]),
-  p("Gantungan Topi Dinding Ukir Jati", "Carved Wall Hat/Coat Rack", "Decor", "W150", "Teak", [70, 150, 20], [0.8, 1.5], [1.5, 3], [0.2, 1], [100, 300], [250, 600], [40, 120]),
-  p("Guci Kayu Jati Bubut Besar", "Large Turned Teak Floor Vase", "Decor", "H100", "Teak", [100, 30, 30], [0.3, 0.6], [0.5, 1.5], [0.1, 0.3], [40, 120], [100, 250], [15, 50]),
-  p("Jam Dinding Regulator Kolonial", "Colonial Regulator Wall Clock", "Decor", "H90 · clock", "Jati", [90, 40, 20], [1, 3], [2, 10], [0.3, 0.6], [150, 400], [485, 595], [60, 120]),
-  p("Jendela Kunci Jati Ukir Kuno", "Carved Teak Shuttered Window (pair)", "Decor", "H130 (pair)", "Teak", [130, 120, 2.5], [1.5, 3], [3, 6], [1, 3], [200, 500], [500, 1200], [60, 180]),
-  p("Partisi Ukir Bali 2 Panel", "Carved Bali 2-Panel Room Divider", "Decor", "H180", "Teak", [180, 110, 30], [1, 2], [2, 4], [1.1, 2], [300, 800], [1200, 2800], [150, 400]),
-  p("Ukiran Dinding Barong Bali", "Carved Barong Mask Wall Plaque", "Decor", "W95", "Jati", [25, 95, 3], [0.3, 1], [0.6, 3], [0.4, 1.3], [50, 300], [150, 500], [20, 80]),
-  p("Ukiran Dinding Perahu Kalimantan", "Kalimantan Carved Boat Wall Panel", "Decor", "W190", "Albacia", [34, 190, 3], [0.8, 2], [1.5, 4], [0.5, 1.5], [100, 300], [250, 765], [30, 100]),
-  p("Ukiran Lengkung Kayu Klasik", "Large Carved Arched Panel", "Decor", "W150", "Jati", [65, 150, 2], [1, 2], [2, 4], [0.8, 2], [150, 400], [400, 1000], [40, 150]),
-  p("Ukiran Palang Pintu Cat Kuno", "Carved Overdoor Lintel, Old Paint", "Decor", "W216", "Albacia", [70, 216, 3], [0.8, 2], [1.5, 4], [0.5, 2], [100, 300], [250, 600], [30, 100]),
-  p("Ukiran Palang Pintu Motif Garuda", "Carved Lintel, Garuda Motif", "Decor", "W200", "Albacia", [58, 200, 3], [0.8, 2], [1.5, 4], [0.5, 2], [100, 400], [300, 800], [40, 150]),
-  p("Tempat Tissue Kayu Ukir", "Carved Wooden Tissue Box", "Decor", "H10 (tiny)", "Teak", [10, 30, 10], [0.05, 0.15], [0.1, 0.3], [0.05, 0.15], [15, 50], [30, 80], [10, 30]),
-  p("Lukisan Relief Bali Panjang", "Long Balinese Relief Wall Panel", "Art", "Panel", "Wood", [60, 180, 4], [1.5, 4], [3, 8], [1, 3], [200, 600], [500, 1500], [50, 200]),
+  p({ name: "Kursi Betawi Bubut Kulit Merah", nameEn: "Betawi Bobbin Armchair, Leather", category: "Seating", size: "H71 · bobbin", material: "Jati", dims: [71, 61, 65], idDealer: [1, 2], idAsk: [2.5, 5], idNew: [1.2, 2.5], abSold: [400, 900], abAsk: [2500, 5000], abNew: [130, 400] }),
+  p({ name: "Kursi Malas Jati Bubut Kulit Merah", nameEn: "Bobbin Teak Easy Chair, Leather", category: "Seating", size: "H102", material: "Teak", dims: [102, 65, 90], idDealer: [0.7, 1.5], idAsk: [1.5, 3], idNew: [1, 2], abSold: [300, 700], abAsk: [1250, 2250], abNew: [200, 300] }),
+  p({ name: "Kursi Rendah Ukir Emas Jawa", nameEn: "Low Javanese Carved Armchair, Gilded", category: "Seating", size: "H74 · gilded", material: "Teak", dims: [74, 60, 45], idDealer: [1, 2], idAsk: [2, 5], idNew: [1.5, 3], abSold: [300, 700], abAsk: [1000, 2500], abNew: [150, 350] }),
+  p({ name: "Kursi Rotan Anyam Jati Tua", nameEn: "Teak Armchair, Woven Rattan", category: "Seating", size: "H93", material: "Teak+Bamboo", dims: [93, 63, 86], idDealer: [1, 2], idAsk: [2.5, 5], idNew: [1.2, 2.5], abSold: [300, 700], abAsk: [1000, 2500], abNew: [150, 400] }),
+  p({ name: "Sofa Rotan Anyam Kayu Tua", nameEn: "Two-Seater Rattan Bench", category: "Seating", size: "W126", material: "Jati+Bamboo", dims: [93, 126, 70], idDealer: [1, 2], idAsk: [2, 4.5], idNew: [1.5, 3], abSold: [200, 500], abAsk: [500, 1200], abNew: [150, 400] }),
+  p({ name: "Sofa Rotan Anyam Jati Honey", nameEn: "Honey Teak Rattan Loveseat", category: "Seating", size: "W126", material: "Jati+Bamboo", dims: [93, 126, 70], idDealer: [1, 2], idAsk: [2, 4.5], idNew: [1.5, 3], abSold: [200, 500], abAsk: [500, 1200], abNew: [150, 400] }),
+  p({ name: "Sofa Ukir Kolonial Kain Salmon", nameEn: "Carved Colonial Sofa, Salmon", category: "Seating", size: "W210", material: "Jati", dims: [90, 210, 54], idDealer: [2, 4], idAsk: [4, 9], idNew: [4, 8], abSold: [400, 1000], abAsk: [2000, 6100], abNew: [400, 800] }),
+  p({ name: "Meja Bulat Kaki Puntir 2 Tingkat", nameEn: "Round 2-Tier Table, Bobbin Legs", category: "Tables", size: "H61 · 2-tier", material: "Jati", dims: [61, 55, 55], idDealer: [1, 2], idAsk: [2, 4], idNew: [1.5, 3.5], abSold: [300, 800], abAsk: [600, 2900], abNew: [100, 350] }),
+  p({ name: "Meja Bulat Kaki Lengkung Silang", nameEn: "Round Table, Curved Cross Legs", category: "Tables", size: "H50", material: "Teak", dims: [50, 60, 60], idDealer: [1, 2], idAsk: [2, 4], idNew: [1.5, 3.5], abSold: [300, 800], abAsk: [600, 2900], abNew: [100, 350] }),
+  p({ name: "Meja Bulat Kaki Bola Batau", nameEn: "Round Table, Ball-Turned Legs (marble)", category: "Tables", size: "H71 · marble", material: "Teak+Marble", dims: [71, 65, 65], idDealer: [1.5, 3], idAsk: [2.5, 6], idNew: [1.75, 3], abSold: [300, 800], abAsk: [800, 1800], abNew: [120, 350] }),
+  p({ name: "Meja Kopi Bulat Kaki Tebal", nameEn: "Round Low Coffee Table, Thick Legs", category: "Tables", size: "H75", material: "Jati", dims: [75, 70, 70], idDealer: [0.8, 1.5], idAsk: [1.5, 3], idNew: [1, 2], abSold: [200, 500], abAsk: [500, 1500], abNew: [100, 300] }),
+  p({ name: "Meja Kopi Bali Ukir Segi Enam", nameEn: "Bali Carved Hexagonal Coffee Table", category: "Tables", size: "H43 · hex", material: "Teak", dims: [43, 82, 82], idDealer: [1, 2], idAsk: [2.5, 5], idNew: [1.5, 3], abSold: [200, 600], abAsk: [2000, 3900], abNew: [80, 250] }),
+  p({ name: "Meja Tamu Ukir Relief Bali", nameEn: "Carved Coffee Table, Bali Relief", category: "Tables", size: "W160", material: "Teak", dims: [47, 160, 80], idDealer: [1, 2], idAsk: [2.5, 5], idNew: [1.5, 3], abSold: [300, 800], abAsk: [1500, 3000], abNew: [100, 300] }),
+  p({ name: "Meja Bulat Marmer Kaki Ukir", nameEn: "Round Marble-Top, Carved Pedestal", category: "Tables", size: "H40 · marble", material: "Jati+Marmer", dims: [40, 85, 85], idDealer: [1.5, 3], idAsk: [2.5, 6.5], idNew: [1.75, 3], abSold: [300, 600], abAsk: [800, 1500], abNew: [80, 250] }),
+  p({ name: "Meja Marmer Bulat Kaki Besi", nameEn: "Round Marble Table, Iron Base", category: "Tables", size: "H45 · marble", material: "Brass+Marble", dims: [45, 40, 40], idDealer: [1, 2], idAsk: [1.5, 4], idNew: [1, 2], abSold: [200, 400], abAsk: [600, 1000], abNew: [80, 200] }),
+  p({ name: "Meja Marmer Kaki Ukir Kolonial", nameEn: "Marble-Top Table, Carved Base", category: "Tables", size: "H75 · marble", material: "Teak+Marble", dims: [75, 85, 61], idDealer: [1.5, 3], idAsk: [2.5, 6.5], idNew: [1.75, 3], abSold: [300, 600], abAsk: [800, 1500], abNew: [80, 250] }),
+  p({ name: "Meja Sudut Marmer 3 Tingkat", nameEn: "3-Tier Marble Corner Table", category: "Tables", size: "H68 · marble", material: "Jati+Marmer", dims: [68, 40, 40], idDealer: [1, 2.5], idAsk: [2, 5], idNew: [1.5, 3], abSold: [150, 400], abAsk: [300, 800], abNew: [80, 200] }),
+  p({ name: "Meja Makan Marmer Ukir Kolonial", nameEn: "Marble-Top Dining Table, Carved", category: "Tables", size: "D120 · marble", material: "Teak+Marble", dims: [75, 120, 120], idDealer: [3, 6], idAsk: [6, 12], idNew: [4, 8], abSold: [800, 1500], abAsk: [1595, 3000], abNew: [150, 400] }),
+  p({ name: "Lemari Hias Jati Kaca Kolonial", nameEn: "Large Colonial Teak Display Cabinet", category: "Cabinets & Storage", size: "H206 W220", material: "Teak", dims: [206, 220, 58], idDealer: [8, 12], idAsk: [18, 25], idNew: [2, 5], abSold: [1000, 2500], abAsk: [4000, 12500], abNew: [400, 600] }),
+  p({ name: "Lemari Oval Kaca Kaki Lengkung", nameEn: "Oval Vitrine, Curved Glass", category: "Cabinets & Storage", size: "H80", material: "Jati", dims: [80, 80, 50], idDealer: [2, 4], idAsk: [4, 8], idNew: [3, 6], abSold: [300, 800], abAsk: [800, 2500], abNew: [150, 400] }),
+  p({ name: "Lemari Dinding Ukir Kaca Kisi", nameEn: "Wall Cabinet, Glass-Grid Doors", category: "Cabinets & Storage", size: "H72", material: "Jati", dims: [72, 70, 25], idDealer: [1, 2], idAsk: [2, 4.5], idNew: [2, 3.5], abSold: [150, 400], abAsk: [300, 800], abNew: [100, 250] }),
+  p({ name: "Lemari Madura Ukir Emas Mahkota", nameEn: "Madura Gilt Cabinet, Crown Top", category: "Cabinets & Storage", size: "H174 · gilt", material: "Jati", dims: [174, 87, 44], idDealer: [2, 5], idAsk: [5, 12], idNew: [5.5, 10], abSold: [500, 1500], abAsk: [1500, 4000], abNew: [300, 700] }),
+  p({ name: "Lemari Dinding Ukir Emas Hitam", nameEn: "Black-Gold Carved Wall Cabinet", category: "Cabinets & Storage", size: "H60 (small)", material: "Jati", dims: [60, 40, 15], idDealer: [0.5, 1], idAsk: [1, 2], idNew: [0.8, 1.5], abSold: [100, 300], abAsk: [200, 500], abNew: [60, 150] }),
+  p({ name: "Peti Duduk Ukir Kolonial", nameEn: "Carved Storage Chest Bench", category: "Cabinets & Storage", size: "W98", material: "Teak", dims: [63, 98, 44], idDealer: [2, 3.5], idAsk: [4, 9], idNew: [1.2, 3], abSold: [250, 500], abAsk: [500, 1500], abNew: [100, 300] }),
+  p({ name: "Bingkai Ukir Bunga Kayu Cokelat", nameEn: "Carved Floral Picture Frame", category: "Decor", size: "H38 (small)", material: "Teak", dims: [38, 31, 2], idDealer: [0.2, 0.6], idAsk: [0.5, 1.5], idNew: [0.1, 0.6], abSold: [30, 100], abAsk: [80, 250], abNew: [15, 60] }),
+  p({ name: "Bingkai Ukir Besar Mahoni Tua", nameEn: "Large Carved Frame", category: "Decor", size: "H68", material: "Albacia", dims: [68, 55, 2], idDealer: [0.3, 0.8], idAsk: [0.8, 2.8], idNew: [0.1, 1], abSold: [40, 150], abAsk: [100, 300], abNew: [20, 80] }),
+  p({ name: "Cermin Jendela Madura Ukir Kuno", nameEn: "Madura Wall Mirror with Shutters", category: "Decor", size: "H110", material: "Jati", dims: [110, 95, 4], idDealer: [0.8, 2], idAsk: [1.5, 4], idNew: [0.9, 1.9], abSold: [150, 400], abAsk: [400, 975], abNew: [33, 80] }),
+  p({ name: "Gantungan Baju Cermin Marmer Kolonial", nameEn: "Colonial Hall Stand, Mirror+Marble", category: "Decor", size: "H197", material: "Jati", dims: [197, 75, 35], idDealer: [1.5, 3], idAsk: [3, 7], idNew: [1, 2.5], abSold: [200, 500], abAsk: [400, 900], abNew: [100, 250] }),
+  p({ name: "Gantungan Topi Dinding Ukir Jati", nameEn: "Carved Wall Hat/Coat Rack", category: "Decor", size: "W150", material: "Teak", dims: [70, 150, 20], idDealer: [0.8, 1.5], idAsk: [1.5, 3], idNew: [0.2, 1], abSold: [100, 300], abAsk: [250, 600], abNew: [40, 120] }),
+  p({ name: "Guci Kayu Jati Bubut Besar", nameEn: "Large Turned Teak Floor Vase", category: "Decor", size: "H100", material: "Teak", dims: [100, 30, 30], idDealer: [0.3, 0.6], idAsk: [0.5, 1.5], idNew: [0.1, 0.3], abSold: [40, 120], abAsk: [100, 250], abNew: [15, 50] }),
+  p({ name: "Jam Dinding Regulator Kolonial", nameEn: "Colonial Regulator Wall Clock", category: "Decor", size: "H90 · clock", material: "Jati", dims: [90, 40, 20], idDealer: [1, 3], idAsk: [2, 10], idNew: [0.3, 0.6], abSold: [150, 400], abAsk: [485, 595], abNew: [60, 120] }),
+  p({ name: "Jendela Kunci Jati Ukir Kuno", nameEn: "Carved Teak Shuttered Window (pair)", category: "Decor", size: "H130 (pair)", material: "Teak", dims: [130, 120, 2.5], idDealer: [1.5, 3], idAsk: [3, 6], idNew: [1, 3], abSold: [200, 500], abAsk: [500, 1200], abNew: [60, 180] }),
+  p({ name: "Partisi Ukir Bali 2 Panel", nameEn: "Carved Bali 2-Panel Room Divider", category: "Decor", size: "H180", material: "Teak", dims: [180, 110, 30], idDealer: [1, 2], idAsk: [2, 4], idNew: [1.1, 2], abSold: [300, 800], abAsk: [1200, 2800], abNew: [150, 400] }),
+  p({ name: "Ukiran Dinding Barong Bali", nameEn: "Carved Barong Mask Wall Plaque", category: "Decor", size: "W95", material: "Jati", dims: [25, 95, 3], idDealer: [0.3, 1], idAsk: [0.6, 3], idNew: [0.4, 1.3], abSold: [50, 300], abAsk: [150, 500], abNew: [20, 80] }),
+  p({ name: "Ukiran Dinding Perahu Kalimantan", nameEn: "Kalimantan Carved Boat Wall Panel", category: "Decor", size: "W190", material: "Albacia", dims: [34, 190, 3], idDealer: [0.8, 2], idAsk: [1.5, 4], idNew: [0.5, 1.5], abSold: [100, 300], abAsk: [250, 765], abNew: [30, 100] }),
+  p({ name: "Ukiran Lengkung Kayu Klasik", nameEn: "Large Carved Arched Panel", category: "Decor", size: "W150", material: "Jati", dims: [65, 150, 2], idDealer: [1, 2], idAsk: [2, 4], idNew: [0.8, 2], abSold: [150, 400], abAsk: [400, 1000], abNew: [40, 150] }),
+  p({ name: "Ukiran Palang Pintu Cat Kuno", nameEn: "Carved Overdoor Lintel, Old Paint", category: "Decor", size: "W216", material: "Albacia", dims: [70, 216, 3], idDealer: [0.8, 2], idAsk: [1.5, 4], idNew: [0.5, 2], abSold: [100, 300], abAsk: [250, 600], abNew: [30, 100] }),
+  p({ name: "Ukiran Palang Pintu Motif Garuda", nameEn: "Carved Lintel, Garuda Motif", category: "Decor", size: "W200", material: "Albacia", dims: [58, 200, 3], idDealer: [0.8, 2], idAsk: [1.5, 4], idNew: [0.5, 2], abSold: [100, 400], abAsk: [300, 800], abNew: [40, 150] }),
+  p({ name: "Tempat Tissue Kayu Ukir", nameEn: "Carved Wooden Tissue Box", category: "Decor", size: "H10 (tiny)", material: "Teak", dims: [10, 30, 10], idDealer: [0.05, 0.15], idAsk: [0.1, 0.3], idNew: [0.05, 0.15], abSold: [15, 50], abAsk: [30, 80], abNew: [10, 30] }),
+  p({ name: "Lukisan Relief Bali Panjang", nameEn: "Long Balinese Relief Wall Panel", category: "Art", size: "Panel", material: "Wood", dims: [60, 180, 4], idDealer: [1.5, 4], idAsk: [3, 8], idNew: [1, 3], abSold: [200, 600], abAsk: [500, 1500], abNew: [50, 200] }),
 ];
 
 export const PIECE_CATEGORIES = [
@@ -115,14 +119,13 @@ export const PIECE_CATEGORIES = [
   "Art",
 ] as const;
 
-/** Abroad ask midpoint ÷ m³ — the ship-only-above-$500/m³ rule. */
-export function shipWorthy(piece: PieceRow): boolean {
-  const askMid = (piece.abAsk[0] + piece.abAsk[1]) / 2;
-  return piece.m3 > 0 && askMid / piece.m3 >= SHIP_WORTH_USD_PER_M3;
-}
-
 const askMid = (piece: PieceRow): number => (piece.idAsk[0] + piece.idAsk[1]) / 2;
 const abAskMid = (piece: PieceRow): number => (piece.abAsk[0] + piece.abAsk[1]) / 2;
+
+/** Abroad ask midpoint ÷ m³ — the ship-only-above-$500/m³ rule. */
+export function shipWorthy(piece: PieceRow): boolean {
+  return piece.m3 > 0 && abAskMid(piece) / piece.m3 >= SHIP_WORTH_USD_PER_M3;
+}
 
 export const TOTALS = {
   /** Sum of Indonesian ask midpoints, Rp juta (antique scenario). */

@@ -13,7 +13,7 @@ import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
 import SideRays from "@/components/SideRays";
 import { TopPicksAccordion } from "./top-picks-accordion";
-import Masonry from "@/components/Masonry";
+import { LedgerMasonry } from "./ledger-masonry";
 
 // The public Showcase landing (ticket 04, redesigned 2026-11-01): a
 // full-screen hero — the family photo with Side Rays shimmering over it —
@@ -131,32 +131,19 @@ export default async function ShowcaseLanding() {
       <section aria-labelledby="ledger-h" className="px-6 md:px-10">
         <h2
           id="ledger-h"
-          className="[font-family:var(--font-cormorant)] text-4xl font-semibold tracking-tight text-[#2b2419] md:text-5xl"
+          className="[font-family:var(--font-cormorant)] text-4xl font-semibold tracking-tight text-[var(--foreground)] md:text-5xl"
         >
           {t.ledgerHeading}
         </h2>
         <div className="[&_img]:grayscale [&_img]:contrast-[1.1]">
-          <Masonry
-            items={sections.map(({ category, items: categoryItems }) => {
-              const { slug } = sectionMeta(category);
-              const lead = categoryItems[0];
-              return {
-                id: slug,
-                img: lead?.photos[0]?.small ?? '',
-                title: CATEGORY_LABELS[lang][category],
-                description: piecesCount(lang, categoryItems.length),
-                url: `/category/${slug}`,
-              };
-            })}
-            columns="auto"
-            columnWidth={280}
-            gap={8}
-            animateFrom="bottom"
-            blurToFocus
-            revealOnScroll
-            hoverEffect="zoom"
-            captions="always"
-            lightbox={false}
+          <LedgerMasonry
+            items={sections.map(({ category, items: categoryItems }) => ({
+              id: sectionMeta(category).slug,
+              img: categoryItems[0]?.photos[0]?.small ?? '',
+              title: CATEGORY_LABELS[lang][category],
+              description: piecesCount(lang, categoryItems.length),
+              url: `/category/${sectionMeta(category).slug}`,
+            }))}
           />
         </div>
       </section>

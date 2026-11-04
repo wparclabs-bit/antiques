@@ -115,6 +115,13 @@ export function CatalogButton({ itemId }: { itemId: string }) {
   );
 }
 
+// The shared delete-warning copy (the item page card and this form say the
+// same thing, maintained once).
+export const DELETE_WARNING =
+  "This removes the record for good — the photos, the history, and the stored " +
+  "originals. A recent backup is the safety net; nothing else brings a deleted " +
+  "record back.";
+
 // The typed-name gate (Owner decision, 2026-11-05): the button stays
 // disabled until the piece's name is typed exactly — and the action checks
 // the typed name on the server too, so this is not the only gate. Only
@@ -142,11 +149,7 @@ export function DeleteItemForm({ itemId, name }: { itemId: string; name: string 
       >
         {pending ? "Deleting…" : "Delete this draft"}
       </Button>
-      <p className="text-xs text-muted-foreground">
-        This removes the record for good — the photos, the history, and the
-        stored originals. A recent backup is the safety net; nothing else
-        brings a deleted record back.
-      </p>
+      <p className="text-xs text-muted-foreground">{DELETE_WARNING}</p>
       <Error state={state} />
     </form>
   );

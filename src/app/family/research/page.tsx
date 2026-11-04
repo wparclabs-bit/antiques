@@ -31,9 +31,9 @@ import {
 // renders it verbatim. Session read ⇒ render per request.
 export const instant = false;
 
-const jt = (n: number): string =>
+const formatJuta = (n: number): string =>
   Number.isInteger(n) ? `${n}` : n.toFixed(n < 1 ? 2 : 1);
-const rangeJt = ([lo, hi]: [number, number]): string => `${jt(lo)}–${jt(hi)}`;
+const rangeJuta = ([lo, hi]: [number, number]): string => `${formatJuta(lo)}–${formatJuta(hi)}`;
 const rangeUsd = ([lo, hi]: [number, number]): string =>
   `$${lo.toLocaleString("en-US")}–${hi.toLocaleString("en-US")}`;
 
@@ -66,9 +66,9 @@ function PieceTable({ rows }: { rows: PieceRow[] }) {
                 <br />
                 {piece.material} · {piece.m3} m³
               </td>
-              <td className="py-2 pr-3 text-right tabular-nums">{rangeJt(piece.idDealer)}</td>
-              <td className="py-2 pr-3 text-right font-medium tabular-nums">{rangeJt(piece.idAsk)}</td>
-              <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{rangeJt(piece.idNew)}</td>
+              <td className="py-2 pr-3 text-right tabular-nums">{rangeJuta(piece.idDealer)}</td>
+              <td className="py-2 pr-3 text-right font-medium tabular-nums">{rangeJuta(piece.idAsk)}</td>
+              <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{rangeJuta(piece.idNew)}</td>
               <td className="py-2 pr-3 text-right tabular-nums">{rangeUsd(piece.abSold)}</td>
               <td className="py-2 pr-3 text-right font-medium tabular-nums">{rangeUsd(piece.abAsk)}</td>
               <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{rangeUsd(piece.abNew)}</td>

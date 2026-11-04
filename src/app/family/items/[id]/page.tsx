@@ -36,6 +36,7 @@ import {
   AddPhotosForm,
   CatalogButton,
   CostBasisForm,
+  DELETE_WARNING,
   DeleteItemForm,
   RemovePhotoButton,
 } from "./item-forms";
@@ -487,11 +488,9 @@ function RecordSection({
           <CardHeader>
             <CardTitle>Delete this draft</CardTitle>
             <CardDescription>
-              For wrong or duplicate records only. This removes the draft for
-              good — the photos, the history, and the stored originals — and
-              the Showcase never saw it. A recent backup is the safety net.
-              Once a piece is Cataloged it is part of the archive and can no
-              longer be deleted.
+              For wrong or duplicate records only. {DELETE_WARNING} Once a
+              piece is Cataloged it is part of the archive and can no longer
+              be deleted.
             </CardDescription>
           </CardHeader>
           <CardContent>

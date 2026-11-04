@@ -62,8 +62,9 @@ replaced outright by the Owner's request wording in the data-out effort.)*
   per piece, both age scenarios). Shipped as `/family/research` (login-gated
   cockpit page, nav link) rendering the typed dataset in
   `src/lib/research/sales-data.ts`; 6 data tests. The full .md report and an
-  Excel draft stay LOCAL-ONLY deliberately (public repo) — recorded in
-  `.scratch/sales-research/issues/01-research-and-page.md`.
+  Excel draft are family-private: kept local, gitignored, and a
+  2026-11-05 history scrub removed an accidental copy (see
+  `.scratch/sales-research/issues/01-research-and-page.md`).
 
 ### Roadmap polish via dynamic workflow (2026-11-05)
 

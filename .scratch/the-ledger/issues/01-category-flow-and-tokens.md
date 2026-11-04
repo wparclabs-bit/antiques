@@ -28,7 +28,10 @@ tokens, order; second round re-skinned the cards warm). Shipped:
 
 **Status:** done
 
-- [x] Ledger cards after Top picks; walls removed
+- [x] Ledger cards after Top picks; walls removed (final form: the
+      react-bits Masonry component with generic captions — the trial's
+      Cormorant/tint card styling was superseded when the Owner picked the
+      Masonry look and accepted it live)
 - [x] `/category/<slug>` pages with numbered kora rows, warm-archive tokens
 - [x] Navbar + bottom bar link the pages; empty categories 404 (verified)
 - [x] Bilingual (names/stories per visitor language; ledger heading

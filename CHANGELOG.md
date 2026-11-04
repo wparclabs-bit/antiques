@@ -29,7 +29,7 @@ ritual, sales research and the ledger category flow, verified by the Owner.
 - The public site now carries the warm-archive faces (Cormorant Garamond +
   Crimson Pro) on the ledger cards and category pages — and the **landing
   itself adopted the cockpit's live color tokens**: cream ground `#faf6ef`,
-  warm ink, a rust `#9a3412` marquee band and action buttons, brass numbers,
+  warm ink, rust `#9a3412` accents and action buttons, brass numbers,
   parchment panels. The hero photo, Top picks and WhatsApp green are
   untouched; dark mode unchanged.
 
