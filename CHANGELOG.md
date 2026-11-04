@@ -10,6 +10,23 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 
 ---
 
+## 2026-11-05 — The ledger: category pages in the archive style
+
+- **The landing's category walls became "The ledger"**: after the Top picks,
+  four category cards (photo, name, piece count) — clicking one opens the
+  category's own page.
+- **New category pages** (`/category/seating`, `/category/tables`, …): every
+  piece as a **numbered editorial row** — 01, 02, 03… with its material as a
+  pill, its name in Cormorant Garamond, its story teaser in Crimson Pro,
+  attribute chips (period, origin, dimensions) and its photograph — after the
+  kora.framer.media flow the Owner picked, set in the Family cockpit's own
+  warm-archive design tokens (design-system/antiques/MASTER.md).
+- The navbar and the phone bottom bar now open these category pages; the
+  piece pages are unchanged; empty categories 404 (they were already hidden).
+- The public site now carries the warm-archive faces (Cormorant Garamond +
+  Crimson Pro) on the ledger cards and category pages — the rest of the
+  Showcase keeps its existing look.
+
 ## 2026-11-05 — Landing revamp: the hero explains itself
 
 - **The hero card now says what the site is**: a plain line under the
