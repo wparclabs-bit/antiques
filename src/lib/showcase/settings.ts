@@ -8,7 +8,9 @@ import type { Lang } from "./i18n";
 // is on the ADR-0004 public allow-list — it must never grow private fields.
 
 export const DEFAULT_COLLECTION_NAME = "Our Indonesian Antiques";
-export const DEFAULT_TAGLINE = "Pieces that tell a story.";
+// The tagline has NO default (Owner, 2026-11-05): an unset tagline shows
+// nothing on the Showcase — the old fabricated "Pieces that tell a story."
+// was a parked spec deviation (issue 02 says "no tagline" when unset).
 
 export type ShowcaseSettingsView = {
   collectionName: string;
@@ -20,8 +22,9 @@ export type ShowcaseSettingsView = {
 };
 
 // Edge-cached like the item reads (busted by the Settings actions). A pure
-// read — if the row does not exist yet, the defaults apply and no write
-// happens inside the cached scope.
+// read — if the row does not exist yet, the collection-name default applies
+// and no write happens inside the cached scope. The tagline stays null when
+// unset: the Showcase renders nothing rather than a made-up line.
 export async function getShowcaseSettings(): Promise<ShowcaseSettingsView> {
   "use cache";
   declareShowcaseCache();
@@ -29,7 +32,7 @@ export async function getShowcaseSettings(): Promise<ShowcaseSettingsView> {
 
   return {
     collectionName: row?.collectionName ?? DEFAULT_COLLECTION_NAME,
-    tagline: row?.tagline ?? DEFAULT_TAGLINE,
+    tagline: row?.tagline ?? null,
     collectionNameAlt: row?.collectionNameAlt ?? null,
     taglineAlt: row?.taglineAlt ?? null,
     whatsappNumber: row?.whatsappNumber ?? null,

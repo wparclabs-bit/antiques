@@ -14,12 +14,20 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local agent tooling — not project code.
     ".claude/**",
+    // Generated dynamic-workflow artifacts (drafts and run journals) —
+    // harness output, rewritten every session, not project code.
+    ".zcode/**",
   ]),
   {
     // Vendored react-bits components (MIT) — their ref-in-render pattern
-    // predates the strict react-hooks/refs rule; used as shipped.
+    // predates the strict react-hooks/refs rule; used as shipped, lint
+    // rules that assume hand-written app code stay off for exactly these
+    // two files (repo convention: vendored components are lint-exempt).
     files: ["src/components/AccordionGallery.tsx", "src/components/SideRays.tsx"],
-    rules: { "react-hooks/refs": "off" },
+    rules: {
+      "react-hooks/refs": "off",
+      "@next/next/no-img-element": "off",
+    },
   },
 ]);
 

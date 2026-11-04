@@ -115,7 +115,7 @@ export default async function ResearchPage() {
             NEW = Jepara reproduction — the honest floor if a piece turns out recent.
             Two age scenarios per piece: once the walkthrough with mom settles each
             piece&apos;s age, read the ANTIQUE columns for pre-1970 pieces and the NEW
-            column for the rest. Abroad prices in USD (FX {FX_RP_PER_USD.toLocaleString("en-US")}); "Ship?" flags
+            column for the rest. Abroad prices in USD (FX {FX_RP_PER_USD.toLocaleString("en-US")}); &ldquo;Ship?&rdquo; flags
             pieces worth freighting (value &gt; ${SHIP_WORTH_USD_PER_M3}/m³ — the rest lose
             money shipped).
           </CardDescription>

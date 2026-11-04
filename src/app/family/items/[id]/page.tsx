@@ -36,6 +36,7 @@ import {
   AddPhotosForm,
   CatalogButton,
   CostBasisForm,
+  DeleteItemForm,
   RemovePhotoButton,
 } from "./item-forms";
 import { RecordSaleForm, SkbcbForm, TransitionForm } from "./lifecycle-forms";
@@ -476,6 +477,28 @@ function RecordSection({
           </CardContent>
         </Card>
       </div>
+
+      {/* Delete (Owner decision, 2026-11-05): wrong or duplicate records go
+          from here. DRAFTS ONLY — the Catalog is the family's archive, so a
+          Cataloged piece and beyond never sees this card and the action
+          refuses it on the server anyway. */}
+      {item.state === "DRAFT" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Delete this draft</CardTitle>
+            <CardDescription>
+              For wrong or duplicate records only. This removes the draft for
+              good — the photos, the history, and the stored originals — and
+              the Showcase never saw it. A recent backup is the safety net.
+              Once a piece is Cataloged it is part of the archive and can no
+              longer be deleted.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DeleteItemForm itemId={item.id} name={item.name} />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

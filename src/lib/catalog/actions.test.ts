@@ -21,6 +21,7 @@ import {
   addPhotos,
   catalogItem,
   createItem,
+  deleteItem,
   getItem,
   listItems,
   removePhoto,
@@ -1021,4 +1022,109 @@ test("editing with bad data is rejected and changes nothing", async () => {
   expect(result.error).toBeTruthy();
   expect(result.fieldErrors.heightCm).toBeTruthy();
   expect((await getItem(id))?.attributes.heightCm).toBe(180);
+});
+
+// ---------------------------------------------------------------------------
+// Delete Item (Owner decision, 2026-11-05): DRAFTS ONLY, hard delete — the
+// row and its satellites cascade, Cloudinary originals destroyed best effort
+// after the row is gone, the typed name confirmed on the server too. A
+// Cataloged piece and beyond is the family's archive (GLOSSARY.md) and can
+// never be deleted.
+// ---------------------------------------------------------------------------
+
+test("an unauthenticated caller cannot delete an item", async () => {
+  await signInAsOwner();
+  const id = await createSampleItem(CABINET_FORM);
+  cookieStore.clear();
+
+  await expect(
+    deleteItem({ error: null }, form({ itemId: id, confirmName: "Jati Teak Cabinet" }))
+  ).rejects.toThrow(/signed in/i);
+
+  // Checked straight against the database — the auth-gated reads (getItem,
+  // listItems) would themselves refuse the signed-out caller.
+  expect(await prisma.item.count({ where: { id } })).toBe(1);
+});
+
+test("a Draft can be deleted by typing its name exactly — record, photos and history all go", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  const calls = stubCloudinaryApi();
+
+  await expect(
+    createItem(
+      initialFormState,
+      formWithPhotos(CABINET_FORM, [imageFile("cabinet-1.jpg"), imageFile("cabinet-2.jpg")])
+    )
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+  const [item] = await listItems({});
+
+  await expect(
+    deleteItem({ error: null }, form({ itemId: item.id, confirmName: "Jati Teak Cabinet" }))
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  expect(await getItem(item.id)).toBeNull();
+  expect(await listItems({})).toHaveLength(0);
+  expect(await prisma.photo.count({ where: { itemId: item.id } })).toBe(0);
+  expect(await prisma.lifecycleEvent.count({ where: { itemId: item.id } })).toBe(0);
+
+  // The stored originals were told to destroy themselves on Cloudinary.
+  const destroys = calls.filter((call) => call.url.endsWith("/image/destroy"));
+  expect(destroys).toHaveLength(2);
+  expect(destroys[0].body.get("public_id")).toBe("antiques/items/uploaded-1");
+  expect(destroys[1].body.get("public_id")).toBe("antiques/items/uploaded-2");
+});
+
+test("deleting refuses a mistyped or wrongly-cased name", async () => {
+  await signInAsOwner();
+  const id = await createSampleItem(CABINET_FORM);
+
+  const wrongCase = await deleteItem(
+    { error: null },
+    form({ itemId: id, confirmName: "jati teak cabinet" })
+  );
+  expect(wrongCase.error).toMatch(/exactly/i);
+  expect(await getItem(id)).not.toBeNull();
+
+  const wrongName = await deleteItem(
+    { error: null },
+    form({ itemId: id, confirmName: "Another Piece Altogether" })
+  );
+  expect(wrongName.error).toMatch(/exactly/i);
+  expect(await getItem(id)).not.toBeNull();
+});
+
+test("only a Draft can be deleted — Cataloged and Sold stay in the Catalog forever", async () => {
+  await signInAsOwner();
+  const id = await createSampleItem(CABINET_FORM);
+  await giveItemAPhoto(id);
+  await catalogItem({ error: null }, form({ itemId: id }));
+
+  const cataloged = await deleteItem(
+    { error: null },
+    form({ itemId: id, confirmName: "Jati Teak Cabinet" })
+  );
+  expect(cataloged.error).toMatch(/Only a Draft can be deleted/);
+  expect((await getItem(id))?.state).toBe("CATALOGED");
+
+  // SOLD has no action path yet (the sale ticket); fixture arrangement, the
+  // same way seedSearchCatalog sets it.
+  await prisma.item.update({ where: { id }, data: { state: "SOLD" } });
+  const sold = await deleteItem(
+    { error: null },
+    form({ itemId: id, confirmName: "Jati Teak Cabinet" })
+  );
+  expect(sold.error).toMatch(/Only a Draft can be deleted/);
+  expect(await getItem(id)).not.toBeNull();
+});
+
+test("deleting an unknown item is a clear error", async () => {
+  await signInAsOwner();
+
+  const result = await deleteItem(
+    { error: null },
+    form({ itemId: "no-such-item", confirmName: "Anything" })
+  );
+
+  expect(result.error).toMatch(/Item not found/);
 });

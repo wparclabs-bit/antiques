@@ -16,7 +16,7 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { signIn } from "@/lib/auth/actions";
 import { updateShowcaseHero, updateShowcaseSettings } from "./actions";
-import { getShowcaseSettings, whatsappEnquireUrl } from "./settings";
+import { getShowcaseSettings, taglineFor, whatsappEnquireUrl } from "./settings";
 import { cookieStore } from "@/test/browser-transport";
 
 function form(fields: Record<string, string | File>) {
@@ -51,13 +51,52 @@ beforeEach(async () => {
 test("reading the settings returns the defaults without creating a row", async () => {
   const settings = await getShowcaseSettings();
   expect(settings.collectionName).toBe("Our Indonesian Antiques");
-  expect(settings.tagline).toBe("Pieces that tell a story.");
+  // An unset tagline fabricates nothing (spec, issue 02: "no tagline" when
+  // unset) — the fallback default was a parked deviation, removed 2026-11-05.
+  expect(settings.tagline).toBeNull();
   expect(settings.whatsappNumber).toBeNull();
   expect(settings.heroUrl).toBeNull();
   // The cached read is a pure read — no row appears until the family saves.
   expect(
     await prisma.$queryRawUnsafe(`SELECT count(*)::int AS n FROM "ShowcaseSetting"`)
   ).toEqual([{ n: 0 }]);
+});
+
+test("an unset tagline shows nothing to visitors in either language", async () => {
+  const settings = await getShowcaseSettings();
+  expect(taglineFor("en", settings)).toBeNull();
+  expect(taglineFor("id", settings)).toBeNull();
+});
+
+test("a saved tagline still shows in both languages", async () => {
+  await createOwner();
+  await signInAs("owner@test.local", "owner-password-1");
+
+  await updateShowcaseSettings({ error: null }, form({
+    collectionName: "Our Indonesian Antiques",
+    tagline: "Pieces that tell a story.",
+    taglineAlt: "Karya yang bercerita.",
+  }));
+
+  const settings = await getShowcaseSettings();
+  expect(settings.tagline).toBe("Pieces that tell a story.");
+  expect(taglineFor("en", settings)).toBe("Pieces that tell a story.");
+  expect(taglineFor("id", settings)).toBe("Karya yang bercerita.");
+});
+
+test("an Indonesian-only tagline shows to ID visitors and nothing to EN visitors", async () => {
+  await createOwner();
+  await signInAs("owner@test.local", "owner-password-1");
+
+  await updateShowcaseSettings({ error: null }, form({
+    collectionName: "Our Indonesian Antiques",
+    taglineAlt: "Karya yang bercerita.",
+  }));
+
+  const settings = await getShowcaseSettings();
+  expect(settings.tagline).toBeNull();
+  expect(taglineFor("en", settings)).toBeNull();
+  expect(taglineFor("id", settings)).toBe("Karya yang bercerita.");
 });
 
 test("the Owner updates both languages of the name and tagline", async () => {

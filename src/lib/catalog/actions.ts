@@ -417,6 +417,55 @@ export async function updateItem(
   redirect(`/family/items/${id}`);
 }
 
+// Owner-only hard delete (Owner decision, 2026-11-05): DRAFTS ONLY. The
+// Catalog is the family's archive and long-term price database
+// (GLOSSARY.md: "Sold Items stay in the Catalog forever"), so the action
+// refuses every state past Draft — wrong sale data on sold pieces is mended
+// through the archive-mending sale form, not deletion. The typed name is
+// verified here on the server too, so the form's disabled button is not the
+// only gate. Satellites (photos, listings, sale, comparables, valuations,
+// social posts, lifecycle events) cascade per the schema; the Cloudinary
+// originals are destroyed best effort AFTER the row is gone, exactly like
+// removePhoto — a failed destroy never blocks the deletion.
+export async function deleteItem(
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireOwner();
+
+  const itemId = String(formData.get("itemId") ?? "");
+  const confirmName = String(formData.get("confirmName") ?? "");
+
+  const item = await prisma.item.findUnique({
+    where: { id: itemId },
+    include: { photos: { select: { publicId: true } } },
+  });
+  if (!item) {
+    return { error: "Item not found." };
+  }
+
+  if (item.state !== "DRAFT") {
+    return {
+      error: `Only a Draft can be deleted — this piece is ${item.state.toLowerCase()}. Cataloged pieces and beyond are the family's archive and stay in the Catalog forever.`,
+    };
+  }
+
+  if (confirmName !== item.name) {
+    return { error: "Type the piece's name exactly to confirm the deletion." };
+  }
+
+  await prisma.item.delete({ where: { id: itemId } });
+  for (const photo of item.photos) {
+    await destroyItemPhoto(photo.publicId);
+  }
+  if (item.skbcbScanPublicId) {
+    await destroyItemPhoto(item.skbcbScanPublicId);
+  }
+
+  revalidateItemPages(itemId);
+  redirect("/family");
+}
+
 export async function getItem(id: string): Promise<ItemDetail | null> {
   await requireUser();
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   addPhotos,
   catalogItem,
+  deleteItem,
   removePhoto,
   setCostBasis,
   type ActionState,
@@ -109,6 +110,43 @@ export function CatalogButton({ itemId }: { itemId: string }) {
       <Button type="submit" disabled={pending}>
         {pending ? "Checking…" : "Mark as Cataloged"}
       </Button>
+      <Error state={state} />
+    </form>
+  );
+}
+
+// The typed-name gate (Owner decision, 2026-11-05): the button stays
+// disabled until the piece's name is typed exactly — and the action checks
+// the typed name on the server too, so this is not the only gate. Only
+// Drafts can be deleted; Cataloged and beyond never see this form.
+export function DeleteItemForm({ itemId, name }: { itemId: string; name: string }) {
+  const [state, formAction, pending] = useActionState(deleteItem, initial);
+  const [typed, setTyped] = useState("");
+
+  return (
+    <form action={formAction} className="flex flex-col gap-2">
+      <input type="hidden" name="itemId" value={itemId} />
+      <Label htmlFor="delete-confirm">
+        Type &ldquo;{name}&rdquo; to unlock the delete button
+      </Label>
+      <Input
+        id="delete-confirm"
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        autoComplete="off"
+      />
+      <Button
+        type="submit"
+        variant="destructive"
+        disabled={pending || typed !== name}
+      >
+        {pending ? "Deleting…" : "Delete this draft"}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        This removes the record for good — the photos, the history, and the
+        stored originals. A recent backup is the safety net; nothing else
+        brings a deleted record back.
+      </p>
       <Error state={state} />
     </form>
   );
