@@ -24,7 +24,7 @@ const EN_STRINGS = {
   sidebarCtaBody: "Hello, I'm interested in your antique collection.",
   photos: "Photos",
   topPicks: "Top picks",
-  ledgerHeading: "The ledger",
+  ledgerHeading: "Collection",
 };
 
 export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
@@ -45,7 +45,7 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     sidebarCtaBody: "Halo, saya tertarik dengan koleksi antik Anda.",
     photos: "Foto",
     topPicks: "Pilihan utama",
-    ledgerHeading: "Katalog",
+    ledgerHeading: "Koleksi",
   },
 };
 

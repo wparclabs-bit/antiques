@@ -13,6 +13,7 @@ import { sectionMeta } from "./category-meta";
 import { WhatsAppButton } from "./whatsapp-button";
 import SideRays from "@/components/SideRays";
 import { TopPicksAccordion } from "./top-picks-accordion";
+import Masonry from "@/components/Masonry";
 
 // The public Showcase landing (ticket 04, redesigned 2026-11-01): a
 // full-screen hero — the family photo with Side Rays shimmering over it —
@@ -134,38 +135,29 @@ export default async function ShowcaseLanding() {
         >
           {t.ledgerHeading}
         </h2>
-        <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-7">
-          {sections.map(({ category, items }, index) => {
-            const { slug } = sectionMeta(category);
-            const lead = items[0];
-            const tint = ["#efe6d6", "#f3e7d0", "#f1eadb", "#e5dac5"][index % 4];
-            return (
-              <Link key={category} href={`/category/${slug}`} className="group block">
-                <div className="relative aspect-[4/5] overflow-hidden bg-[#f1eadb]">
-                  {lead ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary serves f_auto/q_auto variants already
-                    <img
-                      src={lead.photos[0]?.small}
-                      alt={nameFor(lang, lead)}
-                      loading="lazy"
-                      className="h-full w-full object-cover grayscale contrast-[1.1] transition-transform duration-500 group-hover:scale-[1.04]"
-                    />
-                  ) : null}
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 opacity-80"
-                    style={{ background: tint, mixBlendMode: "multiply" }}
-                  />
-                </div>
-                <div className="mt-3 [font-family:var(--font-cormorant)] text-xl font-semibold text-[#2b2419]">
-                  {CATEGORY_LABELS[lang][category]}
-                </div>
-                <div className="mt-0.5 [font-family:var(--font-crimson)] text-sm text-[#6b5d49]">
-                  {piecesCount(lang, items.length)}
-                </div>
-              </Link>
-            );
-          })}
+        <div className="[&_img]:grayscale [&_img]:contrast-[1.1]">
+          <Masonry
+            items={sections.map(({ category, items: categoryItems }) => {
+              const { slug } = sectionMeta(category);
+              const lead = categoryItems[0];
+              return {
+                id: slug,
+                img: lead?.photos[0]?.small ?? '',
+                title: CATEGORY_LABELS[lang][category],
+                description: piecesCount(lang, categoryItems.length),
+                url: `/category/${slug}`,
+              };
+            })}
+            columns="auto"
+            columnWidth={280}
+            gap={8}
+            animateFrom="bottom"
+            blurToFocus
+            revealOnScroll
+            hoverEffect="zoom"
+            captions="always"
+            lightbox={false}
+          />
         </div>
       </section>
       </div>

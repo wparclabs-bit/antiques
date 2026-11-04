@@ -23,7 +23,7 @@ const eslintConfig = defineConfig([
     // predates the strict react-hooks/refs rule; used as shipped, lint
     // rules that assume hand-written app code stay off for exactly these
     // two files (repo convention: vendored components are lint-exempt).
-    files: ["src/components/AccordionGallery.tsx", "src/components/SideRays.tsx"],
+    files: ["src/components/AccordionGallery.tsx", "src/components/SideRays.tsx", "src/components/Masonry.tsx", "src/components/ScrollStack.tsx"],
     rules: {
       "react-hooks/refs": "off",
       "@next/next/no-img-element": "off",

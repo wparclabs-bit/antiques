@@ -12,6 +12,7 @@ import {
 } from "@/lib/showcase/public-items";
 import { CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
 import { categoryBySlug } from "../../category-meta";
+import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 
 // The category page (Owner, 2026-11-05): every piece as a numbered editorial
 // row — number, material pill, the piece's name, its story teaser, attribute
@@ -72,10 +73,24 @@ export default async function CategoryPage({
         </p>
       </div>
 
-      <div className="mx-auto mt-10 flex w-full max-w-[1100px] flex-col gap-10 px-6">
-        {inCategory.map((item, index) => (
-          <CategoryRow key={item.id} item={item} index={index} lang={lang} viewPiece={t.viewPiece} />
-        ))}
+      <div className="mx-auto mt-10 w-full max-w-[1100px] px-6">
+        <ScrollStack
+          useWindowScroll
+          itemDistance={48}
+          itemStackDistance={36}
+          itemScale={0.05}
+          dimAmount={0.15}
+        >
+          {inCategory.map((item, index) => (
+            <ScrollStackItem
+              key={item.id}
+              itemClassName="!h-auto min-h-[440px]"
+              style={{ height: "auto", background: "#fffdf8" }}
+            >
+              <CategoryRow item={item} index={index} lang={lang} viewPiece={t.viewPiece} />
+            </ScrollStackItem>
+          ))}
+        </ScrollStack>
       </div>
     </div>
   );
@@ -114,10 +129,10 @@ function CategoryRow({
   const photo = item.photos[0];
 
   return (
-    <article className="rounded-3xl bg-[#fffdf8] p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)] md:p-10">
+    <div className="h-full">
       <Link
         href={`/piece/${item.slug ?? item.id}`}
-        className="group grid items-center gap-8 md:grid-cols-2"
+        className="group grid h-full items-center gap-8 md:grid-cols-2"
       >
         <div className="order-2 md:order-1">
           <div className="flex items-center gap-4">
@@ -172,6 +187,6 @@ function CategoryRow({
           )}
         </div>
       </Link>
-    </article>
+    </div>
   );
 }
