@@ -98,6 +98,10 @@ export default async function ShowcaseLanding() {
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white transition-transform hover:scale-105"
               />
             </div>
+            <p className="mt-4 flex items-center gap-2 text-sm text-white/85">
+              <span aria-hidden className="size-2 rounded-full bg-[#25D366]" />
+              {t.forSaleBadge}
+            </p>
           </div>
         </div>
       </section>
@@ -135,6 +139,9 @@ export default async function ShowcaseLanding() {
         >
           {t.ledgerHeading}
         </h2>
+        <p className="mt-2 [font-family:var(--font-crimson)] text-lg text-[#6b5d49]">
+          {t.forSaleNote}
+        </p>
         <div className="[&_img]:grayscale [&_img]:contrast-[1.1]">
           <LedgerMasonry
             items={sections.map(({ category, items: categoryItems }) => ({

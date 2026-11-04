@@ -25,6 +25,8 @@ const EN_STRINGS = {
   photos: "Photos",
   topPicks: "Top picks",
   ledgerHeading: "Collection",
+  forSaleBadge: "Pieces available for sale",
+  forSaleNote: "Every piece is for sale — ask us about any of them.",
 };
 
 export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
@@ -46,8 +48,21 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     photos: "Foto",
     topPicks: "Pilihan utama",
     ledgerHeading: "Koleksi",
+  forSaleBadge: "Pieces tersedia untuk dijual",
+  forSaleNote: "Semua barang dijual — tanyakan kepada kami.",
   },
 };
+
+/** The honest availability label for a piece's showcase state. */
+export function availabilityLabel(
+  lang: Lang,
+  state: "CATALOGED" | "LISTED" | "RESERVED"
+): string {
+  if (lang === "id") {
+    return state === "CATALOGED" ? "Tersedia" : state === "LISTED" ? "Dipajang" : "Dipesan";
+  }
+  return state === "CATALOGED" ? "Available" : state === "LISTED" ? "Listed" : "Reserved";
+}
 
 /** "7 pieces" / "7 barang" — the ledger card and category page count line. */
 export function piecesCount(lang: Lang, n: number): string {

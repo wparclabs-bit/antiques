@@ -10,7 +10,7 @@ import {
   storyTeaser,
   type ShowcaseItem,
 } from "@/lib/showcase/public-items";
-import { CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
+import { availabilityLabel, CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
 import { categoryBySlug } from "../../category-meta";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 
