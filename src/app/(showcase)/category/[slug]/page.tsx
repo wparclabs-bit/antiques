@@ -147,6 +147,21 @@ function CategoryRow({
                 {String(material)}
               </span>
             ) : null}
+            <span className="flex items-center gap-1.5 rounded-full bg-[var(--muted)] px-3 py-1 text-sm text-[var(--secondary-foreground)]">
+              <span
+                aria-hidden
+                className="size-2 rounded-full"
+                style={{
+                  background:
+                    item.state === "CATALOGED"
+                      ? "#059669"
+                      : item.state === "LISTED"
+                        ? "#b45309"
+                        : "#d97706",
+                }}
+              />
+              {availabilityLabel(lang, item.state as "CATALOGED" | "LISTED" | "RESERVED")}
+            </span>
           </div>
           <h2 className="mt-4 [font-family:var(--font-cormorant)] text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">
             {displayName}
