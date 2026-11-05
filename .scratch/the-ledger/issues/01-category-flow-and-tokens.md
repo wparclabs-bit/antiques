@@ -74,3 +74,5 @@ bar was slimmed (py-1.5). Commit c5f22a4.
 **2026-11-05 (Owner follow-up 2):** "the bottom bar still takes more height" — the earlier slimming had hit the COCKPIT's bar in app-nav.tsx by mistake; the public bar (showcase layout) was untouched. Fixed properly: the public bar is now genuinely thin (py-1, 16px icons); the cockpit bar reverted to its own look. Commit `2217f00`. Owner accepted the mobile description fix ("Done, its okay").
 
 **2026-11-05 (Owner follow-up 3):** "still the same" — the REAL space-eater was `pb-[env(safe-area-inset-bottom)]` on the public bar: ~24px reserved for the phone's gesture bar (bigger than the icons+padding themselves). Removed — the strip now hugs the icons (~24px total). Trade-off told to the Owner: on gesture-nav phones the icons sit near the system hint; say the word to re-add a small reserve. Commit `64cb02f`.
+
+**2026-11-05 (Owner follow-up 4):** "too small, maybe 36px and bigger icon, pack it beautifully" — the bar is now 22px icons on 7px padding ≈ 36px total, centered per column. Commit `d93afa6`.
