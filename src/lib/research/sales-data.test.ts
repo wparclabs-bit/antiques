@@ -111,8 +111,8 @@ test("market watch is dated and every signal says what it means for the sale", (
 });
 
 test("the deep-dive venue map grew and keeps the caution flags", () => {
-  // 22 Bandung venues from the census + the 3 Jakarta auction houses
-  expect(VENUE_CENSUS.length).toBe(25);
+  // 22 central-Bandung venues + 3 Jakarta auctions + 2026-11-06 outer ring (2 receivers + 1 FB buyer pool)
+  expect(VENUE_CENSUS.length).toBe(28);
   const kinds = new Set(VENUE_CENSUS.map((v) => v.kind));
   expect([...kinds].sort()).toEqual(["Auction", "Event", "Market", "Online", "Shop"].sort());
   expect(VENUE_CENSUS.filter((v) => v.kind === "Auction")).toHaveLength(3);
@@ -132,6 +132,21 @@ test("the deep-dive venue map grew and keeps the caution flags", () => {
   for (const seed of ["Warjo Antik", "372kayu", "Garasi Opa", "Antique Asep", "Baraya Bandung"]) {
     expect(blob, seed).toMatch(new RegExp(seed, "i"));
   }
+});
+
+test("the 2026-11-06 outer ring adds only VERIFIED furniture receivers", () => {
+  // Owner filter: stores that receive antique furniture only — Cimahi/KBB/Jatinangor
+  // found NONE (honest negative), so the outer-ring rows are Antapani + Margaasih + FB.
+  const outer = VENUE_CENSUS.filter((v) => /Antapani Tengah|Margaasih|jasa bongkar/.test(`${v.area} ${v.name}`));
+  expect(outer.length).toBeGreaterThanOrEqual(3);
+  for (const venue of outer) {
+    expect(`${venue.deal} ${venue.specialty}`, venue.name).toMatch(/terima|JUAL BELI|jual beli/i);
+    expect(venue.evidence, venue.name).toMatch(/2026-11-06/);
+  }
+  const blob = VENUE_CENSUS.map((v) => `${v.name} ${v.area} ${v.specialty}`).join(" ");
+  expect(blob).toMatch(/Parakan Saat/); // the strongest outer-ring receiver
+  expect(blob).toMatch(/Taman Kopo Indah/); // Kab. Bandung south receiver
+  expect(blob).toMatch(/kayu bekas jati/i); // the FB buyer pool
 });
 
 test("price evidence carries dated Bandung/ID asks incl. borongan floors", () => {
