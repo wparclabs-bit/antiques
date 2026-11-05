@@ -57,3 +57,21 @@ next-env.d.ts
 .scratch/research/.~lock.*
 # Local agent tooling (scrubbed from history 2026-11-05)
 /.claude/
+
+# Local audit/scratch artifacts (run-1 security audit): the documented deploy
+# (npx vercel --prod --yes) uploads the working tree, so these must never ride
+# along — verified credential-free when added, keep it that way.
+/.obsidian/
+/CLEAN_CODE_REPORT.md
+/SECURITY_AUDIT_REPORT.md
+/codebase-context.md
+/scripts-dump-photos.ts
+/semgrep-results.json
+/semgrep-results-deep.json
+/vibecop-results.json
+/vibecop-results-after.json
+/vibecop-scan-stderr.log
+
+# Private key material (defence in depth; only *.pem was listed before)
+*.key
+*.p12

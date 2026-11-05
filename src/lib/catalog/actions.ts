@@ -6,7 +6,12 @@ import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { validateItemForm, missingForCataloged } from "./validation";
 import { slugifyName } from "./slug";
-import { canTransition, INVENTORY_EXCLUDED_STATES } from "@/lib/lifecycle/lifecycle";
+import {
+  canTransition,
+  exportGateBlocks,
+  INVENTORY_EXCLUDED_STATES,
+  SKBCB_BLOCKED_MESSAGE,
+} from "@/lib/lifecycle/lifecycle";
 import {
   destroyItemPhoto,
   isPhotoStorageConfigured,
@@ -390,6 +395,34 @@ export async function updateItem(
   const existing = await prisma.item.findUnique({ where: { id } });
   if (!existing) {
     return { error: "Item not found.", fieldErrors: {} };
+  }
+
+  // The export gate's third seam (run-1 security audit): the 50+ flag is
+  // request-writable, so the two activation-time checks alone can be
+  // defeated by activating an international offer while the piece was
+  // believed younger than 50 and flipping the flag afterwards. Any edit
+  // that ends with the flag on must re-prove the gate while a live
+  // international offer exists — the certificate, not the edit form,
+  // decides whether the offer may stand.
+  if (validated.values.fiftyYearsOld) {
+    const liveInternational = await prisma.listing.findFirst({
+      where: {
+        itemId: id,
+        status: "ACTIVE",
+        marketplace: { region: "INTERNATIONAL" },
+      },
+      select: { id: true },
+    });
+    if (
+      liveInternational &&
+      exportGateBlocks({
+        fiftyYearsOld: true,
+        skbcbCertificateNumber: existing.skbcbCertificateNumber,
+        skbcbScanPublicId: existing.skbcbScanPublicId,
+      })
+    ) {
+      return { error: SKBCB_BLOCKED_MESSAGE, fieldErrors: {} };
+    }
   }
 
   // Attributes are replaced wholesale: they follow the (possibly changed)

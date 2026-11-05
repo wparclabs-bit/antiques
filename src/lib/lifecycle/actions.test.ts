@@ -289,10 +289,38 @@ test("invalid transitions are rejected and the state never changes", async () =>
 
 test("an active international listing blocks a 50+ item from being Listed until the SKBCB is recorded", async () => {
   await signInAsOwner();
-  // The listing went live while the piece was believed younger than 50;
-  // editing the record flips the flag on afterwards.
+  // The listing went live while the piece was believed younger than 50.
+  // Flagging the record afterwards is exactly how a live international
+  // offer would end up on an item the export gate exists to hold back, so
+  // the edit that turns the flag on must be refused while the offer is
+  // live and uncertified (run-1 security audit: the gate's third seam).
   const id = await catalogedItem({ ...CABINET_FORM, fiftyYearsOld: "off" });
   await activateListingOn(id, "eBay");
+  const flip = await updateItem(
+    initialFormState,
+    form({
+      id,
+      name: "Jati Teak Cabinet",
+      category: "FURNITURE",
+      "attr.material": "Teak",
+      "attr.heightCm": "180",
+      "attr.widthCm": "90",
+      "attr.depthCm": "45",
+      provenance: "From grandmother's house in Bandung.",
+    })
+  );
+  expect(flip.error).toContain("SKBCB");
+  expect((await getItem(id))?.fiftyYearsOld).toBe(false);
+
+  // Recording the certificate opens the gate: the same edit now commits,
+  // and the item can follow its live offer to Listed.
+  configurePhotoStorage();
+  stubCloudinaryApi();
+  const recorded = await recordSkbcb(
+    { error: null },
+    formWithFile({ itemId: id, certificateNumber: "SKBCB/2026/DKI/0417" }, imageFile())
+  );
+  expect(recorded.error).toBeNull();
   await expect(
     updateItem(
       initialFormState,
@@ -310,13 +338,9 @@ test("an active international listing blocks a 50+ item from being Listed until 
   ).rejects.toThrow(/NEXT_REDIRECT/);
   expect((await getItem(id))?.fiftyYearsOld).toBe(true);
 
-  const blocked = await transitionItem(
-    { error: null },
-    form({ itemId: id, to: "LISTED" })
-  );
-
-  expect(blocked.error).toContain("SKBCB");
-  expect((await getItem(id))?.state).toBe("CATALOGED");
+  const listed = await transitionItem({ error: null }, form({ itemId: id, to: "LISTED" }));
+  expect(listed.error).toBeNull();
+  expect((await getItem(id))?.state).toBe("LISTED");
 });
 
 // ---------------------------------------------------------------------------

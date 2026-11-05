@@ -11,6 +11,18 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-06 — Security-audit fixes (run-1)
+
+- **Export gate hardened**: a live international offer can no longer end up
+  on an uncertified 50+ item by activating first and flipping the age flag
+  afterwards — the item edit now re-checks the certificate gate while any
+  international offer is live (the audit's "third seam").
+- **Local tooling**: the auto-run scan hook in the local agent config was
+  removed (it fetched an unpinned package from the internet on every edit);
+  local-only, never shipped.
+- **Hygiene**: scratch/audit artifacts and key material are now git-ignored
+  so they can never ride along on a deploy.
+
 ---
 
 ## 2026-11-05 — Mobile reading fixes
