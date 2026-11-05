@@ -22,6 +22,10 @@ export const SHOWCASE_STATES = [
   "RESERVED",
 ] as const satisfies readonly ItemState[];
 
+/** The states a public page can legally receive — one name for the union
+    that the wall's where-clause and every consumer type against. */
+export type ShowcaseState = (typeof SHOWCASE_STATES)[number];
+
 // `url` is the large view (piece page main photo, Open Graph); `small`
 // serves the cards, the top strip, and thumbnails — a 600px variant that
 // keeps the landing light on a phone.

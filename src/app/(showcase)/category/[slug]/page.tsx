@@ -10,7 +10,7 @@ import {
   storyTeaser,
   type ShowcaseItem,
 } from "@/lib/showcase/public-items";
-import { availabilityLabel, CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
+import { AVAILABILITY, CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
 import { categoryBySlug } from "../../category-meta";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 
@@ -88,7 +88,7 @@ export default async function CategoryPage({
             <ScrollStackItem
               key={item.id}
               itemClassName="!h-auto min-h-[440px]"
-              style={{ height: "auto", background: "#fffdf8" }}
+              style={{ height: "auto" }}
             >
               <CategoryRow item={item} index={index} lang={lang} viewPiece={t.viewPiece} />
             </ScrollStackItem>
@@ -166,14 +166,14 @@ function CategoryRow({
                 className="size-2 rounded-full"
                 style={{
                   background:
-                    item.state === "CATALOGED"
-                      ? "#059669"
-                      : item.state === "LISTED"
-                        ? "#b45309"
-                        : "#d97706",
+                    item.state === "LISTED"
+                      ? "var(--brass)"
+                      : item.state === "RESERVED"
+                        ? "#d97706"
+                        : "#059669",
                 }}
               />
-              {availabilityLabel(lang, item.state as "CATALOGED" | "LISTED" | "RESERVED")}
+              {AVAILABILITY[item.state as keyof typeof AVAILABILITY][lang]}
             </span>
           </div>
           <h2 className="mt-4 [font-family:var(--font-cormorant)] text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">

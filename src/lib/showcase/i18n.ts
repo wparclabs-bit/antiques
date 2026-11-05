@@ -48,21 +48,21 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     photos: "Foto",
     topPicks: "Pilihan utama",
     ledgerHeading: "Koleksi",
-  forSaleBadge: "Pieces tersedia untuk dijual",
-  forSaleNote: "Semua barang dijual — tanyakan kepada kami.",
+    forSaleBadge: "Barang tersedia untuk dijual",
+    forSaleNote: "Semua barang dijual — tanyakan kepada kami.",
   },
 };
 
-/** The honest availability label for a piece's showcase state. */
-export function availabilityLabel(
-  lang: Lang,
-  state: "CATALOGED" | "LISTED" | "RESERVED"
-): string {
-  if (lang === "id") {
-    return state === "CATALOGED" ? "Tersedia" : state === "LISTED" ? "Dipajang" : "Dipesan";
-  }
-  return state === "CATALOGED" ? "Available" : state === "LISTED" ? "Listed" : "Reserved";
-}
+/** The honest availability label per showcase state, in the visitor's
+    language — keyed off the wall's own states (public-items.ts). */
+export const AVAILABILITY: Record<
+  "CATALOGED" | "LISTED" | "RESERVED",
+  Record<Lang, string>
+> = {
+  CATALOGED: { en: "Available", id: "Tersedia" },
+  LISTED: { en: "Listed", id: "Dipajang" },
+  RESERVED: { en: "Reserved", id: "Dipesan" },
+};
 
 /** "7 pieces" / "7 barang" — the ledger card and category page count line. */
 export function piecesCount(lang: Lang, n: number): string {
