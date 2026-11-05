@@ -70,3 +70,5 @@ note, state chips) all verified on Vercel.
 phones render as a plain full-height stack (the ScrollStack clipped
 descriptions there; the stack stays desktop-only), and the phone bottom
 bar was slimmed (py-1.5). Commit c5f22a4.
+
+**2026-11-05 (Owner follow-up 2):** "the bottom bar still takes more height" — the earlier slimming had hit the COCKPIT's bar in app-nav.tsx by mistake; the public bar (showcase layout) was untouched. Fixed properly: the public bar is now genuinely thin (py-1, 16px icons); the cockpit bar reverted to its own look. Commit `2217f00`. Owner accepted the mobile description fix ("Done, its okay").
