@@ -73,7 +73,10 @@ export default async function CategoryPage({
         </p>
       </div>
 
-      <div className="mx-auto mt-10 w-full max-w-[1100px] px-6">
+      {/* Desktop: the ScrollStack — cards pin and stack over each other.
+          Phones: the same cards as a plain stack, full height so every
+          description is visible (the stack effect clipped content there). */}
+      <div className="mx-auto mt-10 hidden w-full max-w-[1100px] px-6 md:block">
         <ScrollStack
           useWindowScroll
           itemDistance={48}
@@ -91,6 +94,16 @@ export default async function CategoryPage({
             </ScrollStackItem>
           ))}
         </ScrollStack>
+      </div>
+      <div className="mx-auto mt-10 flex w-full max-w-[1100px] flex-col gap-6 px-6 md:hidden">
+        {inCategory.map((item, index) => (
+          <div
+            key={item.id}
+            className="rounded-3xl bg-[var(--card)] p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
+          >
+            <CategoryRow item={item} index={index} lang={lang} viewPiece={t.viewPiece} />
+          </div>
+        ))}
       </div>
     </div>
   );
