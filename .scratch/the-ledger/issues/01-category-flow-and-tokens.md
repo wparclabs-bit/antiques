@@ -69,4 +69,4 @@ note, state chips) all verified on Vercel.
 **2026-11-05 (Owner, follow-up):** two mobile fixes — category cards on
 phones render as a plain full-height stack (the ScrollStack clipped
 descriptions there; the stack stays desktop-only), and the phone bottom
-bar was slimmed (py-1.5). Commit .
+bar was slimmed (py-1.5). Commit c5f22a4.
