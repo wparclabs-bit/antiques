@@ -79,3 +79,5 @@ bar was slimmed (py-1.5). Commit c5f22a4.
 
 **2026-11-05 (Owner, closing):** "Okay close, everything is check" — the
 mobile fixes and the 36px bar verified; the effort closes inside v1.0.0.
+
+**2026-11-05 (review #3 on ed22373...HEAD — 2 axes, Owner: "fix it"):** fixed: ①dark-mode contrast regression (the desktop ScrollStack card carried a hardcoded light background while the text went token-dark-aware — the override removed, the component's own light-dark default applies); ②ShowcaseState type exported beside SHOWCASE_STATES; ③AVAILABILITY Record (bilingual, keyed to the wall's states) replaces the nested ternary; ④the Indonesian badge de-mixed ("Barang tersedia untuk dijual"). Declared leftover polish (not requested): LedgerMasonry hydration flash, dark-variant raw hexes, RowSeed Omit spread. Commit `15af299`. Standards note verified false: ".claude packs committed" — the scrub held (0 commits, 0 indexed, gitignored).
