@@ -13,6 +13,17 @@ ritual, sales research and the ledger category flow, verified by the Owner.
 
 ---
 
+## 2026-11-05 — "We are selling the furniture," said out loud
+
+- **The hero card now declares it**: a green-dot line — "Pieces available
+  for sale" — under the contact row.
+- **The Collection section says it too**: "Every piece is for sale — ask us
+  about any of them." under the heading.
+- **Category rows carry honest availability chips**, driven by the real
+  catalog state: Available (Cataloged) · Listed · Reserved — they update
+  themselves as the family moves pieces through the workflow. Sold pieces
+  never appear at all. All three are bilingual (EN·ID).
+
 ## 2026-11-05 — The ledger: category pages in the archive style
 
 - **The landing's category walls became "The ledger"**: after the Top picks,

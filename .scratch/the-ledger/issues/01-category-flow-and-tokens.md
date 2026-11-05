@@ -61,3 +61,7 @@ empty category 404 (Q2-a).
 `/category/ceramics` renders the 404 UI; landing shows "The ledger".
 Known disclosed artifacts: the fixed navbar/bottom-bar scroll overlap
 (inherent), PPR 200-shell on 404s (established).
+
+**2026-11-05 (Owner):** "Thanks everything check" — the ledger flow, the
+warm tokens, and the for-sale messaging (hero availability line, ledger
+note, state chips) all verified on Vercel.
