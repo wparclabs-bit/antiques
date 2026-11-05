@@ -82,7 +82,7 @@ export default async function ShowcaseLayout({
           per category with pieces. */}
       <nav
         aria-label="Categories"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] bg-[var(--card)]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-white/15 dark:bg-[#131311]/90"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] bg-[var(--card)]/90 backdrop-blur md:hidden dark:border-white/15 dark:bg-[#131311]/90"
       >
         {navCategories.map(({ category, slug }) => {
           const { Icon } = sectionMeta(category);
