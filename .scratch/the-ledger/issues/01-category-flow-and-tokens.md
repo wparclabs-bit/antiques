@@ -65,3 +65,8 @@ Known disclosed artifacts: the fixed navbar/bottom-bar scroll overlap
 **2026-11-05 (Owner):** "Thanks everything check" — the ledger flow, the
 warm tokens, and the for-sale messaging (hero availability line, ledger
 note, state chips) all verified on Vercel.
+
+**2026-11-05 (Owner, follow-up):** two mobile fixes — category cards on
+phones render as a plain full-height stack (the ScrollStack clipped
+descriptions there; the stack stays desktop-only), and the phone bottom
+bar was slimmed (py-1.5). Commit .

@@ -13,6 +13,14 @@ ritual, sales research and the ledger category flow, verified by the Owner.
 
 ---
 
+## 2026-11-05 — Mobile reading fixes
+
+- **Category cards on phones show their full description** — the card-
+  stacking effect is now desktop-only; phones get the same cards as a
+  plain, fully-visible stack (nothing clipped mid-sentence).
+- **The phone bottom bar slimmed down** — less empty space, more room
+  for the page above it.
+
 ## 2026-11-05 — "We are selling the furniture," said out loud
 
 - **The hero card now declares it**: a green-dot line — "Pieces available
