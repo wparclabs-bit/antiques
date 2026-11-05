@@ -52,6 +52,8 @@ next-env.d.ts
 # Family-private research (scrubbed from history 2026-11-05 — never commit)
 /.scratch/research/antiques-sales-strategy-bandung-abroad.md
 /.scratch/research/antiques-sales-strategy-bandung-abroad.xlsx
+/.scratch/research/bandung-antique-stores-deep-dive-2023-2026.md
+/.scratch/research/drafts/
 .scratch/research/.~lock.*
 # Local agent tooling (scrubbed from history 2026-11-05)
 /.claude/

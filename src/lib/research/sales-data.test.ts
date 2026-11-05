@@ -7,10 +7,15 @@ import { expect, test } from "vitest";
 import {
   ADJUSTER,
   BANDUNG_PLACES,
+  DEAL_MECHANICS,
+  DEEP_DIVE_DATE,
   DESTINATIONS,
   ID_CHANNELS,
+  MARKET_WATCH,
   PIECES,
   PIECE_CATEGORIES,
+  RESEARCH_DATE,
+  SELLER_SAFETY,
   SHIP_WORTH_USD_PER_M3,
   TOTALS,
   shipWorthy,
@@ -66,4 +71,54 @@ test("the reference tables are populated", () => {
   expect(ID_CHANNELS).toHaveLength(10);
   expect(DESTINATIONS.length).toBeGreaterThanOrEqual(6);
   expect(ADJUSTER.length).toBeGreaterThanOrEqual(6);
+});
+
+test("the 2026-11-05 deep dive is layered on top of the original research", () => {
+  expect(RESEARCH_DATE).toBe("2026-11-04");
+  expect(DEEP_DIVE_DATE).toBe("2026-11-05");
+});
+
+test("deal mechanics carry the deep-dive findings", () => {
+  // consignment norm, dealer first-offer range, borongan rescue pricing, payment rule
+  expect(DEAL_MECHANICS.length).toBeGreaterThanOrEqual(4);
+  for (const row of DEAL_MECHANICS) {
+    expect(row.label.length).toBeGreaterThan(0);
+    expect(row.value.length).toBeGreaterThan(0);
+  }
+  const blob = DEAL_MECHANICS.map((row) => `${row.label} ${row.value}`).join(" ");
+  expect(blob).toMatch(/10–25%/); // titip-jual norm
+  expect(blob).toMatch(/30–50%/); // dealer first offer vs private ask
+  expect(blob).toMatch(/20–40%/); // borongan rescue pricing
+});
+
+test("seller safety covers the documented scam patterns", () => {
+  // fake transfer proof, DP + fake courier, triangle, pickup-fee collectors, titip scam
+  expect(SELLER_SAFETY.length).toBeGreaterThanOrEqual(5);
+  const blob = SELLER_SAFETY.map((row) => `${row.risk} ${row.rule}`).join(" ");
+  expect(blob).toMatch(/transfer/i);
+  expect(blob).toMatch(/truck|courier/i);
+});
+
+test("market watch is dated and every signal says what it means for the sale", () => {
+  expect(MARKET_WATCH.length).toBeGreaterThanOrEqual(6);
+  for (const row of MARKET_WATCH) {
+    expect(row.date).toMatch(/20(2[3-6])/); // 2023–2026 window only
+    expect(row.signal.length).toBeGreaterThan(0);
+    expect(row.soWhat.length).toBeGreaterThan(0);
+  }
+});
+
+test("the deep-dive venue map grew and keeps the caution flags", () => {
+  // seeds + Pasar Nostalgia, Elyo, The Woodstore, Jam Retro, Astana Anyar, Suryani, Vintage Market
+  expect(BANDUNG_PLACES.length).toBeGreaterThanOrEqual(14);
+  const blob = BANDUNG_PLACES.map((p) => `${p.name} ${p.specialty} ${p.deal}`).join(" ");
+  expect(blob).toMatch(/JUAL BELI/); // Warjo confirmed buying outright
+  expect(blob).toMatch(/vinyl/i); // Garasi Opa repositioned
+  expect(blob).toMatch(/hacked/i); // 372kayu IG caution
+  expect(blob).toMatch(/regulator/i); // clock specialist lead
+});
+
+test("the USA destination reflects the 2025 tariff stack", () => {
+  const usa = DESTINATIONS.find((d) => d.country === "USA");
+  expect(usa?.friction).toMatch(/Section 232/);
 });

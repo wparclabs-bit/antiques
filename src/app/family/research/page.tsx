@@ -11,13 +11,17 @@ import {
 import {
   ADJUSTER,
   BANDUNG_PLACES,
+  DEAL_MECHANICS,
+  DEEP_DIVE_DATE,
   DESTINATIONS,
   FX_RP_PER_USD,
   ID_CHANNELS,
+  MARKET_WATCH,
   PIECES,
   PIECE_CATEGORIES,
   PRICE_LEVERS,
   RESEARCH_DATE,
+  SELLER_SAFETY,
   SHIP_WORTH_USD_PER_M3,
   TOTALS,
   shipWorthy,
@@ -102,8 +106,10 @@ export default async function ResearchPage() {
       <div>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Sales research</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Where and for how much to sell the collection — researched {RESEARCH_DATE}.
-          Login-gated: this is the family&apos;s negotiation playbook, never public.
+          Where and for how much to sell the collection — researched {RESEARCH_DATE},
+          deep-dived {DEEP_DIVE_DATE} (Bandung stores, deal mechanics, market
+          2023–2026). Login-gated: this is the family&apos;s negotiation playbook,
+          never public.
         </p>
       </div>
 
@@ -154,6 +160,50 @@ export default async function ResearchPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle>How dealers deal (deep dive {DEEP_DIVE_DATE})</CardTitle>
+          <CardDescription>
+            The trade prefers outright buy; consignment is bespoke negotiation.
+            Verified with dated sources — full receipts in the deep-dive notes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {DEAL_MECHANICS.map((row) => (
+                <tr key={row.label} className="border-b border-border/50">
+                  <td className="py-2 pr-4 font-medium whitespace-nowrap align-top">{row.label}</td>
+                  <td className="py-2 text-muted-foreground">{row.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Seller safety — the scam patterns</CardTitle>
+          <CardDescription>
+            Every heavy lot: payment confirmed in your banking app → video
+            walk-around with date → photograph the crew and truck plate.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {SELLER_SAFETY.map((row) => (
+                <tr key={row.risk} className="border-b border-border/50">
+                  <td className="py-2 pr-4 font-medium align-top">{row.risk}</td>
+                  <td className="py-2 text-muted-foreground">{row.rule}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>What moves the price</CardTitle>
         </CardHeader>
         <CardContent>
@@ -182,10 +232,45 @@ export default async function ResearchPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Market watch 2023–2026 (deep dive {DEEP_DIVE_DATE})</CardTitle>
+          <CardDescription>
+            Dated signals behind the strategy — demand is real but concentrated
+            in small collectibles; the dealers&apos; resale hub is down 20–30%.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="py-2 pr-3 font-medium">When</th>
+                  <th className="py-2 pr-3 font-medium">Signal</th>
+                  <th className="py-2 font-medium">So what</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MARKET_WATCH.map((row) => (
+                  <tr key={row.date + row.signal.slice(0, 16)} className="border-b border-border/50 align-top">
+                    <td className="py-2 pr-3 whitespace-nowrap tabular-nums text-muted-foreground">{row.date}</td>
+                    <td className="py-2 pr-3">{row.signal}</td>
+                    <td className="py-2 text-muted-foreground">{row.soWhat}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Places in/around Bandung</CardTitle>
           <CardDescription>
-            Consignment ≈20–30% is the norm; no Bandung antiques auction house
-            exists — auctions mean Jakarta. Call before hauling anything.
+            Verified alive 2023–2026 (census of 22; strongest fits below).
+            Consignment ≈10–25% is the generic norm but unpublished in the
+            antiques trade — dealers prefer outright buy. No Bandung antiques
+            auction house exists — auctions mean Jakarta. Call before hauling
+            anything.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -292,10 +377,15 @@ export default async function ResearchPage() {
 
       <p className="text-xs text-muted-foreground">
         Method: five research tracks (Bandung places, ID channels, destination
-        countries, ID prices, abroad prices) — full sources in
-        .scratch/research/antiques-sales-strategy-bandung-abroad.md. Per-piece
-        numbers are estimates built on category comparables sized by each
-        piece&apos;s own record; not a formal appraisal.
+        countries, ID prices, abroad prices), then a three-track deep dive of
+        the Bandung scene across 2023–2026 ({DEEP_DIVE_DATE}: venues, deal
+        mechanics + prices, trends + verification — every claim cross-checked
+        in ≥3 sources where possible). Full sources in
+        .scratch/research/antiques-sales-strategy-bandung-abroad.md and
+        .scratch/research/bandung-antique-stores-deep-dive-2023-2026.md.
+        Per-piece numbers are estimates built on category comparables sized by
+        each piece&apos;s own record; the deep dive confirmed them and left them
+        unchanged. Not a formal appraisal.
       </p>
     </main>
   );

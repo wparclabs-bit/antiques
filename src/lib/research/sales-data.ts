@@ -4,12 +4,21 @@
 // Research date 2026-11-04; full method + sources in
 // .scratch/research/antiques-sales-strategy-bandung-abroad.md.
 //
+// DEEP DIVE (Owner request, 2026-11-05): a three-track re-research of the
+// Bandung antiques scene across 2023–2026 (venues / deal mechanics + prices /
+// trends + verification) — method + sources in
+// .scratch/research/bandung-antique-stores-deep-dive-2023-2026.md. It grew the
+// venue map, added the deal-mechanics / seller-safety / market-watch sections,
+// and updated the tariff row; the per-piece price calibration held and is
+// unchanged.
+//
 // Units: Indonesian prices in Rp JUTA (millions), abroad in USD.
 // Every number is SOURCED (see the md) or an ESTIMATE derived from category
 // comparables sized by the piece's own record — market research, not an
 // appraisal. Dealer ≈ 40–50% of realistic ask (Indonesian antik-trade norm).
 
 export const RESEARCH_DATE = "2026-11-04";
+export const DEEP_DIVE_DATE = "2026-11-05";
 export const FX_RP_PER_USD = 16000;
 export const FREIGHT_USD_PER_M3 = 170; // sea LCL Europe benchmark
 // The research rule of thumb: only freight pieces whose abroad value
@@ -148,26 +157,66 @@ export type BandungPlace = {
   contact: string;
 };
 
+// Deep-dive census 2026-11-05: 22 venues verified alive 2023–2026; the
+// strongest furniture fits below. All six original seeds still check out.
 export const BANDUNG_PLACES: BandungPlace[] = [
-  { name: "Warjo Antik / Shafira Antique Gallery", area: "Jl. Baladewa 1F, Pajajaran", deal: "Buyout (verified)", fee: "Not published — expect ~30–50% below retail", specialty: "Antiques incl. colonial furniture", contact: "IG @warjoantik70 · WA +62 812-2375-838" },
-  { name: "Pasar Barang Antik Cikapundung", area: "Jl. ABC / Braga", deal: "Consignment (titip-jual stalls)", fee: "~20–30% (ESTIMATE, negotiated)", specialty: "Teak furniture, wall clocks, colonial collectibles", contact: "Walk-in" },
-  { name: "Garasi Opa", area: "Jl. Hegarmanah 52, Dago", deal: "Buyout (ESTIMATE)", fee: "Not published", specialty: "High-aesthetic colonial-era vintage", contact: "FB Garasi Opa · WA +62 812-2122-1926" },
-  { name: "372kayu", area: "Jl. Karangsari 21, Pasteur", deal: "Buyout (ESTIMATE)", fee: "Not published", specialty: "Vintage/old-teak, 1950s pieces", contact: "IG @372kayu · WA 0856-2405-0535" },
-  { name: "Antique Asep", area: "Jl. Astana Anyar 342", deal: "Buyout (ESTIMATE)", fee: "Not published", specialty: "Metal antiques, keris, clocks, paintings", contact: "Walk-in" },
-  { name: "FB groups — Jual Beli Barang Antik & Kuno Baraya Bandung", area: "Online (Bandung)", deal: "Direct to collectors/dealers", fee: "None", specialty: "1920s teak + marble sets traded actively", contact: "Facebook groups" },
-  { name: "Sidharta Auctioneer", area: "Jakarta (accepts regional)", deal: "Consignment auction", fee: "~10–25% (ESTIMATE)", specialty: "Javanese antique furniture, 'Tempo Doeloe' sales", contact: "sidharta-auctioneer.com · +62 21 727 883 66" },
-  { name: "Balai Lelang Indonesia (Balindo)", area: "Jakarta", deal: "Consignment auction", fee: "Negotiated", specialty: "Dedicated furniture category", contact: "balindo.com" },
-  { name: "Legoas", area: "Jakarta (online auction)", deal: "Consignment auction", fee: "Negotiated", specialty: "Antiques & furniture lots", contact: "legoas.co.id · WA 0812-8322-8292" },
+  { name: "Warjo Antik / Shafira Antique Gallery", area: "Jl. Baladewa 1F, Pajajaran", deal: "JUAL BELI (own IG bio — the only venue advertising buyout)", fee: "Not published — expect ~30–50% below retail", specialty: "Colonial wardrobes, camphor chests, teak/sonokeling", contact: "IG @warjoantik70 · WA 0812-2375-838" },
+  { name: "372kayu", area: "Jl. Karangsari 21, Pasteur", deal: "Buyout (ESTIMATE — reclaimed-teak model)", fee: "Not published", specialty: "Old teak, 1950s pieces — best bulk fit. CAUTION: IG @372kayu was hacked → use WA", contact: "WA 0856-2405-0535 · IG @372kayu_official" },
+  { name: "Elyo Furniture (ex-Mebel Benyamin, since 1996)", area: "Jl. Dr. Junjunan Dalam 1 No. 17", deal: "UNKNOWN — ask jual-beli vs titip", fee: "Not published", specialty: "Used-teak specialist + repair; free delivery >Rp2 jt", contact: "WA 0822-9562-4332 · elyofurniture.com" },
+  { name: "Bandung Antik 'The Woodstore'", area: "Jl. Surya Sumantri 32 (+ Padalarang workshop)", deal: "UNKNOWN — has a REFINISHING service", fee: "Service quote", specialty: "Restore gilt carving / marble tops before sale", contact: "WA 0812-8000-2800 · bandungantik.id" },
+  { name: "Pasar Barang Antik Cikapundung", area: "Lantai 3, Jl. ABC No. 1, Braga", deal: "Per-kiosk (independent stalls)", fee: "~10–25% norm if titip (ESTIMATE, unpublished)", specialty: "Wall clocks + vintage furniture among ~124 kiosks; open ~12–21, bring cash", contact: "Walk-in" },
+  { name: "Pasar Nostalgia Batununggal", area: "Blok BII/19, Batununggal Indah", deal: "UNKNOWN", fee: "Not published", specialty: "The clean, furniture-friendly market: wooden chairs + dining tables; hosts collector fairs", contact: "IG @pasar_nostalgia" },
+  { name: "Pasar Loak Astana Anyar", area: "Jl. Astana Anyar → Pajagalan", deal: "Jual beli (street vendors)", fee: "None — bargain hard", specialty: "Busiest loak row — meet furniture resellers face to face", contact: "Walk-in" },
+  { name: "Pasar Loak Jalan Suryani", area: "Jl. Suryani 3–13, Babakan Ciparay", deal: "Jual beli (street vendors)", fee: "None", specialty: "Cheapest loak market — furniture + wall clocks; filler pieces only", contact: "Walk-in" },
+  { name: "Garasi Opa", area: "Jl. Hegarmanah 52, Dago (behind Kineruku)", deal: "UNKNOWN", fee: "Not published", specialty: "Now VINYL/collectibles-led (Kontan Jun 2025) — still stocks wall clocks → regulator clock candidate", contact: "IG/FB @garasiopa · WA 0812-2122-1926" },
+  { name: "Antique Asep", area: "Jl. Astana Anyar 342", deal: "UNKNOWN", fee: "Not published", specialty: "Metal antiques, keris, clocks — NO post-2024 evidence, verify on arrival", contact: "Walk-in 08–15 (no public phone)" },
+  { name: "Jam Retro Bandoeng (clock specialist)", area: "Online (Bandung)", deal: "Jual beli second (ESTIMATE)", fee: "N/A", specialty: "Antique/vintage clocks — regulator clock lead", contact: "IG @jam.retro.bandoeng · Tokopedia" },
+  { name: "FB groups — Baraya Bandung antik & kuno (ID 504864486304172)", area: "Online (Bandung)", deal: "Direct to collectors/dealers", fee: "None", specialty: "Colonial teak traded actively mid-2026; post in sibling groups too", contact: "Facebook groups" },
+  { name: "Bandung Vintage Market Vol 5 (event)", area: "Serhaya Hall, Gedung Pos, Jl. Asia Afrika", deal: "Stall rental — sell direct to collectors", fee: "Stall fee (ask via IG)", specialty: "30 May–1 Jun 2026 — hero pieces in front of collectors", contact: "IG @bandung.vintage.market" },
+  { name: "Sidharta Auctioneer", area: "Jakarta (accepts regional)", deal: "Consignment auction", fee: "Seller % negotiated (22% buyer premium published)", specialty: "Javanese antique furniture — 5 sales in 2025, 'Collectibles & Future Vintage' active", contact: "sidharta-auctioneer.com · +62 21 727 883 66" },
+  { name: "Balai Lelang Indonesia (Balindo)", area: "Jakarta", deal: "Consignment auction", fee: "Negotiated", specialty: "Assets/vehicles-led since 2025 — antiques a legacy category", contact: "balindo.com" },
+  { name: "Legoas", area: "Jakarta (online auction)", deal: "Consignment auction", fee: "Negotiated", specialty: "Fine-art/antiques arm exists (ZENONE app) but publicly automotive — verify catalog first", contact: "legoas.co.id" },
+];
+
+// Deep-dive 2026-11-05: how the Bandung antik trade actually transacts.
+export const DEAL_MECHANICS: { label: string; value: string }[] = [
+  { label: "Titip-jual (consignment)", value: "Norm ~10–25% commission (4 sources) but NO Bandung antiques dealer publishes a rate — the trade prefers outright buy; pay arrives 1–2 months after sale; get a written MoU" },
+  { label: "Jual-beli (outright buyout)", value: "Dealer target margin ~30% (documented) → first offers land at 30–50% of private-sale ask. Treat quotes as the FLOOR; three minimum" },
+  { label: "Borongan (house clearance)", value: "RESCUE PRICING: real lots closed at Rp2 jt for a whole teak set — est. 20–40% of the piece-by-piece sum. Never let a dealer price the whole house as one number" },
+  { label: "Payment", value: "Cash on pickup, counted in full BEFORE the truck loads; Shopee COD caps at Rp 5 jt so big pieces go WhatsApp + transfer — verify in YOUR banking app, never a screenshot" },
+  { label: "Their margin, your push-back", value: "Mid-range pieces flip at 2–4× after restore; dealers feed a Jalan Surabaya market down 20–30% (CNBC Jul 2025) — a dealer with a TikTok Live channel moves stock faster and can pay more" },
+];
+
+// Deep-dive 2026-11-05: seller-side scams, all documented with sources in the md.
+export const SELLER_SAFETY: { risk: string; rule: string }[] = [
+  { risk: "Fake transfer proof (Bank Mandiri advisory)", rule: "Confirm in YOUR banking app — never a screenshot or SMS — before goods leave" },
+  { risk: "DP + fake courier / add-on fees", rule: "No truck loads before full payment; ignore 'insurance/shipping' top-ups" },
+  { risk: "Triangle scam ('my friend will pay')", rule: "Deal only with the person in front of you" },
+  { risk: "'Biaya penjemputan' fake collectors", rule: "Never pay anything to sell — admin/pickup fees = scam" },
+  { risk: "Titip/consignment scams (Rp 181 jt case)", rule: "Consign only with a signed MoU: item list, commission %, payout schedule" },
+  { risk: "Platform escape (WA mid-deal forfeits escrow)", rule: "Above Rp 5 jt escrow is impossible anyway — the payment discipline above is your escrow" },
+];
+
+// Deep-dive 2026-11-05: dated 2023–2026 signals (full URLs in the deep-dive md).
+export const MARKET_WATCH: { date: string; signal: string; soWhat: string }[] = [
+  { date: "Mar 2024", signal: "Top IG antik dealers clear Rp 50–150 jt/month (Hypeabis)", soWhat: "Online-first dealers have margin — push them hardest" },
+  { date: "2024", signal: "62% of Gen Z shop via live; Bandung's Pasar Gedebage sellers adopt TikTok Live (Jakpat; 2025 study)", soWhat: "Prefer dealers who sell on IG/TikTok Live" },
+  { date: "Jun–Oct 2025", signal: "Gen Z barang-lawas demand confirmed by 6+ sources (Kontan, RRI, Mojok, DW…)", soWhat: "Demand tailwind — but vinyl/cameras-led, not big furniture" },
+  { date: "Jul 2025", signal: "Jalan Surabaya (the dealers' resale hub) revenue −20–30% (CNBC)", soWhat: "Dealers will lowball — name this number back at them" },
+  { date: "Dec 2025", signal: "Field prices at Jalan Surabaya: wayang ±Rp300k, guci Rp700k–1 jt (Kumparan on-site)", soWhat: "Small decor is near-scrap at markets — don't haul the tail" },
+  { date: "May 2026", signal: "Knight Frank luxury index −0.4% in 2025 (via CNBC)", soWhat: "No 'antique appreciation' windfall — sell on story, not age alone" },
+  { date: "Dec 2025", signal: "Braga–Asia Afrika Christmas footfall +30% yoy; city visits 8.79M/yr, above 2019", soWhat: "Braga-area venues have buyers' attention right now" },
+  { date: "May–Jun 2026", signal: "Bandung Vintage Market Vol 5, Gedung Pos, 30 May–1 Jun 2026", soWhat: "A stall = direct-to-collector weekend for the hero pieces" },
 ];
 
 export type Channel = { rank: number; name: string; type: string; fee: string; bestFor: string };
 
 export const ID_CHANNELS: Channel[] = [
-  { rank: 1, name: "Instagram dealers + WhatsApp status (@klasikantik_galery 51K, @realantik_grandantik 39K, @warjoantik70)", type: "Online", fee: "0% (margin built into buyout)", bestFor: "Gilt cabinets, carved panels, display cabinets — dealers buy LOTS and arrange pickup" },
+  { rank: 1, name: "Instagram dealers + WhatsApp status (@klasikantik_galery 51K, @realantik_grandantik 39K, @warjoantik70)", type: "Online", fee: "0% (margin built into buyout)", bestFor: "Gilt cabinets, carved panels, display cabinets — dealers buy LOTS and arrange pickup; prefer ones selling on TikTok Live (they can pay more)" },
   { rank: 2, name: "Facebook Marketplace + 'barang lawas' groups", type: "Online", fee: "Free", bestFor: "Armchairs, marble tables, divider — Bandung buyers self-collect" },
   { rank: 3, name: "Sidharta Auctioneer (Jakarta)", type: "Offline", fee: "~10–25%", bestFor: "The 5–8 HERO pieces: regulator clock, gilt cabinets, fine lintels" },
   { rank: 4, name: "Tokopedia (+ TikTok Shop)", type: "Online", fee: "Up to 10%", bestFor: "Mirrors, small tables, chairs" },
-  { rank: 5, name: "Dealer walk-ins (Bandung + Jalan Surabaya, Menteng)", type: "Offline", fee: "0 fee, instant cash — but ~40–60% of retail", bestFor: "Everything mid-range; Jalan Surabaya was 'quiet' (2025)" },
+  { rank: 5, name: "Dealer walk-ins (Bandung + Jalan Surabaya, Menteng)", type: "Offline", fee: "0 fee, instant cash — but ~40–60% of retail", bestFor: "Everything mid-range; Jalan Surabaya dealer revenue −20–30% (CNBC Jul 2025) — their weakness, your warning" },
   { rank: 6, name: "Shopee", type: "Online", fee: "4.25–8%", bestFor: "Lighter decor only — heavy furniture logistics eat margins" },
   { rank: 7, name: "Carousell Indonesia", type: "Online", fee: "Free", bestFor: "Collector niche: clock, vitrine" },
   { rank: 8, name: "Larasati auction", type: "Offline", fee: "Consignment + 1% insurance + 5% unsold fee; pays ~35 working days", bestFor: "Art-adjacent pieces; confirm furniture acceptance first" },
@@ -185,7 +234,7 @@ export type Destination = {
 };
 
 export const DESTINATIONS: Destination[] = [
-  { rank: 1, country: "USA", demand: "Large Dutch-Colonial market (1stDibs 337+, Chairish)", priceLevel: "HIGHEST — avg ~$3,868/piece; cabinets $1,800–4,500", friction: "0% base duty BUT ~19% US tariff on Indonesia (2026); 25% upholstered wood (paused)", shipping: "LCL $150–350/m³; all-in often 1.5–2×" },
+  { rank: 1, country: "USA", demand: "Large Dutch-Colonial market (1stDibs 337+, Chairish)", priceLevel: "HIGHEST — avg ~$3,868/piece; cabinets $1,800–4,500", friction: "0% base duty BUT 19% reciprocal tariff (Jul 2025) + Section 232 since 14 Oct 2025: 25% upholstered furniture / 10% timber (step-ups delayed to 2027) — buyer's cost", shipping: "LCL $150–350/m³; all-in often 1.5–2×" },
   { rank: 2, country: "Netherlands", demand: "Deepest affinity — ~1.5M Indo-heritage Dutch; Venduehuis, Catawiki weekly", priceLevel: "Good retail; secondhand oversupplied (Marktplaats ~€337)", friction: "Duty ~0%; 21% import VAT (100-yr cultural rate N/A)", shipping: "Cheapest lane ~$170/m³" },
   { rank: 3, country: "UK", demand: "Strong 'colonial style' trade, generalists", priceLevel: "Good, slightly under US", friction: "~0–5.6% duty; 20% VAT (5% only for 100+ yr)", shipping: "~$170–220/m³" },
   { rank: 4, country: "Australia", demand: "Indo-Dutch diaspora (Melb/Syd); healthy vintage-teak scene", priceLevel: "Mid-to-good", friction: "0% duty under IA-CEPA (+Cert. of Origin); 10% GST; timber biosecurity", shipping: "~$100–200/m³ + treatment" },
@@ -205,11 +254,14 @@ export const ADJUSTER: { finding: string; adjustment: string }[] = [
   { finding: "Age cannot be documented", adjustment: "Price at the NEW-BUILD column — the honest floor" },
 ];
 
-/** What moves the price — the research's five levers, verbatim findings. */
+/** What moves the price — the research's levers, verbatim findings (deep-dive additions marked). */
 export const PRICE_LEVERS: string[] = [
   "The story is worth 3–5× abroad — 'Dutch colonial estate provenance' unlocks dealer-ask prices; undocumented pieces compete with Jepara new-builds.",
   "Genuinely old translucent marble jumps Rp 4 jt → Rp 25 jt in Indonesia; marble adds 30–50% to abroad asks but 40–80 kg per m³ of freight.",
   "Intact gilding + original politur finish can double the price vs stripped/repainted pieces.",
   "Size and carving density scale steeply — crown-top Madura cabinets and gebyok panels price at multiples of plain pieces.",
   "Original parts & matched sets (Indische sets of 6 sell Rp 38–45 jt) beat restored singles.",
+  "DEEP DIVE: dealer first offers land at 30–50% of private-sale ask (their ~30% margin is documented) — collect three buyout quotes before naming any number.",
+  "DEEP DIVE: asks stayed sticky 2023–2026 but dealer buy-side softened ~10–30% (ESTIMATE from −20–30% resale-hub revenue) — patience is worth more in 2026 than in 2023.",
+  "DEEP DIVE: borongan house-clearance = rescue pricing (20–40% of the piece-sum, real lots cited) — star pieces never enter a bundle.",
 ];
