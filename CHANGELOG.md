@@ -18,8 +18,8 @@ ritual, sales research and the ledger category flow, verified by the Owner.
 - **Category cards on phones show their full description** — the card-
   stacking effect is now desktop-only; phones get the same cards as a
   plain, fully-visible stack (nothing clipped mid-sentence).
-- **The phone bottom bar slimmed down** — less empty space, more room
-  for the page above it.
+- **The phone bottom bar rebuilt to a tight 36px strip** — 22px icons,
+  centered, no wasted space.
 
 ## 2026-11-05 — "We are selling the furniture," said out loud
 
