@@ -91,9 +91,9 @@ export default async function ShowcaseLayout({
               key={slug}
               href={`/category/${slug}`}
               aria-label={CATEGORY_LABELS[lang][category]}
-              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-0 py-1 text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white"
+              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-0 py-[7px] text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white"
             >
-              <Icon aria-hidden className="size-4" />
+              <Icon aria-hidden className="size-[22px]" />
             </a>
           );
         })}
