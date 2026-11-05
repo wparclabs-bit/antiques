@@ -10,20 +10,24 @@ import {
 } from "@/components/ui/card";
 import {
   ADJUSTER,
-  BANDUNG_PLACES,
   DEAL_MECHANICS,
   DEEP_DIVE_DATE,
   DESTINATIONS,
   FX_RP_PER_USD,
   ID_CHANNELS,
   MARKET_WATCH,
+  NEGOTIATION_PLAYBOOK,
   PIECES,
   PIECE_CATEGORIES,
+  PRICE_EVIDENCE,
+  PRICE_EVIDENCE_DATE,
   PRICE_LEVERS,
   RESEARCH_DATE,
   SELLER_SAFETY,
   SHIP_WORTH_USD_PER_M3,
   TOTALS,
+  VENUE_CENSUS,
+  VERIFICATION_CHECKLIST,
   shipWorthy,
   type PieceRow,
 } from "@/lib/research/sales-data";
@@ -264,13 +268,79 @@ export default async function ResearchPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Places in/around Bandung</CardTitle>
+          <CardTitle>Negotiation playbook — the 7 steps</CardTitle>
           <CardDescription>
-            Verified alive 2023–2026 (census of 22; strongest fits below).
-            Consignment ≈10–25% is the generic norm but unpublished in the
-            antiques trade — dealers prefer outright buy. No Bandung antiques
-            auction house exists — auctions mean Jakarta. Call before hauling
-            anything.
+            The selling sequence the deep dive supports, in order.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {NEGOTIATION_PLAYBOOK.map((step, index) => (
+            <div key={step.slice(0, 24)} className="flex gap-3 text-sm">
+              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-xs font-semibold text-primary-foreground">
+                {index + 1}
+              </span>
+              <p>{step}</p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Venue census — all {VENUE_CENSUS.length} places (deep dive {DEEP_DIVE_DATE})</CardTitle>
+          <CardDescription>
+            Verified alive 2023–2026; fit = how well the venue suits this
+            collection (●●● strong · ●●○ partial · ●○○ marginal). Consignment
+            ≈10–25% is the generic norm but unpublished in the antiques trade —
+            dealers prefer outright buy. No Bandung antiques auction house
+            exists — auctions mean Jakarta. Call before hauling anything.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="py-2 pr-2 font-medium">Fit</th>
+                  <th className="py-2 pr-3 font-medium">Venue</th>
+                  <th className="py-2 pr-3 font-medium">Deal &amp; specialty</th>
+                  <th className="py-2 font-medium">Contact</th>
+                </tr>
+              </thead>
+              <tbody>
+                {VENUE_CENSUS.map((venue) => (
+                  <tr key={venue.name} className="border-b border-border/50 align-top">
+                    <td className="py-2 pr-2 whitespace-nowrap tabular-nums" title={`Fit: ${venue.fit}`}>
+                      {venue.fit}
+                    </td>
+                    <td className="py-2 pr-3">
+                      <div className="font-medium">{venue.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {venue.kind} · {venue.area}
+                      </div>
+                    </td>
+                    <td className="py-2 pr-3">
+                      <div>{venue.deal}</div>
+                      <div className="text-xs text-muted-foreground">{venue.specialty}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground/70">evidence: {venue.evidence}</div>
+                    </td>
+                    <td className="py-2 text-xs text-muted-foreground">{venue.contact}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Price evidence — real asks (captured {PRICE_EVIDENCE_DATE})</CardTitle>
+          <CardDescription>
+            {PRICE_EVIDENCE.length} of the 74 dated rows in the deep-dive
+            notes — Bandung rows first. Marketplace listing pages hide their
+            original dates, so treat these as a captured snapshot; asks run
+            high, dealers pay 30–50% under them.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -278,21 +348,19 @@ export default async function ResearchPage() {
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Place</th>
-                  <th className="py-2 pr-3 font-medium">Area</th>
-                  <th className="py-2 pr-3 font-medium">Deal</th>
-                  <th className="py-2 pr-3 font-medium">Fee</th>
-                  <th className="py-2 font-medium">Contact</th>
+                  <th className="py-2 pr-3 font-medium">Item</th>
+                  <th className="py-2 pr-3 font-medium">Where</th>
+                  <th className="py-2 pr-3 font-medium">Price</th>
+                  <th className="py-2 font-medium">Note</th>
                 </tr>
               </thead>
               <tbody>
-                {BANDUNG_PLACES.map((place) => (
-                  <tr key={place.name} className="border-b border-border/50 align-top">
-                    <td className="py-2 pr-3 font-medium">{place.name}</td>
-                    <td className="py-2 pr-3 text-muted-foreground">{place.area}</td>
-                    <td className="py-2 pr-3">{place.deal}</td>
-                    <td className="py-2 pr-3 text-muted-foreground">{place.fee}</td>
-                    <td className="py-2 text-xs text-muted-foreground">{place.contact}</td>
+                {PRICE_EVIDENCE.map((row) => (
+                  <tr key={row.item} className="border-b border-border/50 align-top">
+                    <td className="py-2 pr-3 font-medium">{row.item}</td>
+                    <td className="py-2 pr-3 text-muted-foreground">{row.where}</td>
+                    <td className="py-2 pr-3 tabular-nums whitespace-nowrap">{row.price}</td>
+                    <td className="py-2 text-xs text-muted-foreground">{row.note ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -368,6 +436,28 @@ export default async function ResearchPage() {
                 <tr key={row.finding} className="border-b border-border/50">
                   <td className="py-2 pr-4 font-medium">{row.finding}</td>
                   <td className="py-2 text-muted-foreground">{row.adjustment}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Verification checklist — the Nov-4 claims re-checked</CardTitle>
+          <CardDescription>
+            Every material claim from the original research, re-tested against
+            2025–2026 evidence on {DEEP_DIVE_DATE}.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {VERIFICATION_CHECKLIST.map((row) => (
+                <tr key={row.claim} className="border-b border-border/50 align-top">
+                  <td className="py-2 pr-4 font-medium align-top">{row.claim}</td>
+                  <td className="py-2 text-muted-foreground">{row.verdict}</td>
                 </tr>
               ))}
             </tbody>

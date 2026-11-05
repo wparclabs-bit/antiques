@@ -148,34 +148,54 @@ export const TOTALS = {
   pieces: PIECES.length,
 };
 
-export type BandungPlace = {
+export type VenueKind = "Shop" | "Market" | "Online" | "Event" | "Auction";
+
+export type Venue = {
   name: string;
+  kind: VenueKind;
   area: string;
   deal: string;
-  fee: string;
+  /** Fit for this collection's colonial teak/marble furniture: ●●● strong, ●●○ partial, ●○○ marginal. */
+  fit: string;
   specialty: string;
   contact: string;
+  evidence: string;
 };
 
-// Deep-dive census 2026-11-05: 22 venues verified alive 2023–2026; the
-// strongest furniture fits below. All six original seeds still check out.
-export const BANDUNG_PLACES: BandungPlace[] = [
-  { name: "Warjo Antik / Shafira Antique Gallery", area: "Jl. Baladewa 1F, Pajajaran", deal: "JUAL BELI (own IG bio — the only venue advertising buyout)", fee: "Not published — expect ~30–50% below retail", specialty: "Colonial wardrobes, camphor chests, teak/sonokeling", contact: "IG @warjoantik70 · WA 0812-2375-838" },
-  { name: "372kayu", area: "Jl. Karangsari 21, Pasteur", deal: "Buyout (ESTIMATE — reclaimed-teak model)", fee: "Not published", specialty: "Old teak, 1950s pieces — best bulk fit. CAUTION: IG @372kayu was hacked → use WA", contact: "WA 0856-2405-0535 · IG @372kayu_official" },
-  { name: "Elyo Furniture (ex-Mebel Benyamin, since 1996)", area: "Jl. Dr. Junjunan Dalam 1 No. 17", deal: "UNKNOWN — ask jual-beli vs titip", fee: "Not published", specialty: "Used-teak specialist + repair; free delivery >Rp2 jt", contact: "WA 0822-9562-4332 · elyofurniture.com" },
-  { name: "Bandung Antik 'The Woodstore'", area: "Jl. Surya Sumantri 32 (+ Padalarang workshop)", deal: "UNKNOWN — has a REFINISHING service", fee: "Service quote", specialty: "Restore gilt carving / marble tops before sale", contact: "WA 0812-8000-2800 · bandungantik.id" },
-  { name: "Pasar Barang Antik Cikapundung", area: "Lantai 3, Jl. ABC No. 1, Braga", deal: "Per-kiosk (independent stalls)", fee: "~10–25% norm if titip (ESTIMATE, unpublished)", specialty: "Wall clocks + vintage furniture among ~124 kiosks; open ~12–21, bring cash", contact: "Walk-in" },
-  { name: "Pasar Nostalgia Batununggal", area: "Blok BII/19, Batununggal Indah", deal: "UNKNOWN", fee: "Not published", specialty: "The clean, furniture-friendly market: wooden chairs + dining tables; hosts collector fairs", contact: "IG @pasar_nostalgia" },
-  { name: "Pasar Loak Astana Anyar", area: "Jl. Astana Anyar → Pajagalan", deal: "Jual beli (street vendors)", fee: "None — bargain hard", specialty: "Busiest loak row — meet furniture resellers face to face", contact: "Walk-in" },
-  { name: "Pasar Loak Jalan Suryani", area: "Jl. Suryani 3–13, Babakan Ciparay", deal: "Jual beli (street vendors)", fee: "None", specialty: "Cheapest loak market — furniture + wall clocks; filler pieces only", contact: "Walk-in" },
-  { name: "Garasi Opa", area: "Jl. Hegarmanah 52, Dago (behind Kineruku)", deal: "UNKNOWN", fee: "Not published", specialty: "Now VINYL/collectibles-led (Kontan Jun 2025) — still stocks wall clocks → regulator clock candidate", contact: "IG/FB @garasiopa · WA 0812-2122-1926" },
-  { name: "Antique Asep", area: "Jl. Astana Anyar 342", deal: "UNKNOWN", fee: "Not published", specialty: "Metal antiques, keris, clocks — NO post-2024 evidence, verify on arrival", contact: "Walk-in 08–15 (no public phone)" },
-  { name: "Jam Retro Bandoeng (clock specialist)", area: "Online (Bandung)", deal: "Jual beli second (ESTIMATE)", fee: "N/A", specialty: "Antique/vintage clocks — regulator clock lead", contact: "IG @jam.retro.bandoeng · Tokopedia" },
-  { name: "FB groups — Baraya Bandung antik & kuno (ID 504864486304172)", area: "Online (Bandung)", deal: "Direct to collectors/dealers", fee: "None", specialty: "Colonial teak traded actively mid-2026; post in sibling groups too", contact: "Facebook groups" },
-  { name: "Bandung Vintage Market Vol 5 (event)", area: "Serhaya Hall, Gedung Pos, Jl. Asia Afrika", deal: "Stall rental — sell direct to collectors", fee: "Stall fee (ask via IG)", specialty: "30 May–1 Jun 2026 — hero pieces in front of collectors", contact: "IG @bandung.vintage.market" },
-  { name: "Sidharta Auctioneer", area: "Jakarta (accepts regional)", deal: "Consignment auction", fee: "Seller % negotiated (22% buyer premium published)", specialty: "Javanese antique furniture — 5 sales in 2025, 'Collectibles & Future Vintage' active", contact: "sidharta-auctioneer.com · +62 21 727 883 66" },
-  { name: "Balai Lelang Indonesia (Balindo)", area: "Jakarta", deal: "Consignment auction", fee: "Negotiated", specialty: "Assets/vehicles-led since 2025 — antiques a legacy category", contact: "balindo.com" },
-  { name: "Legoas", area: "Jakarta (online auction)", deal: "Consignment auction", fee: "Negotiated", specialty: "Fine-art/antiques arm exists (ZENONE app) but publicly automotive — verify catalog first", contact: "legoas.co.id" },
+// Deep-dive census 2026-11-05: all 22 Bandung-area venues verified alive
+// 2023–2026 (none of the six original seeds died), plus the 3 Jakarta auction
+// houses. Full per-venue notes + source URLs in the deep-dive md §1.
+export const VENUE_CENSUS: Venue[] = [
+  // — Shops & galleries —
+  { name: "Warjo Antik / Shafira Antique Gallery", kind: "Shop", area: "Jl. Baladewa 1F, Pajajaran", deal: "JUAL BELI (own IG bio — the only venue advertising buyout)", fit: "●●●", specialty: "Colonial wardrobes, camphor chests, teak/sonokeling", contact: "IG @warjoantik70 · WA 0812-2375-838", evidence: "IG live 916 posts, 2026-11-05" },
+  { name: "372kayu", kind: "Shop", area: "Jl. Karangsari 21, Pasteur", deal: "Buyout (ESTIMATE — reclaimed-teak model)", fit: "●●●", specialty: "Old teak, 1950s pieces — best bulk fit. CAUTION: IG @372kayu was hacked → use WA", contact: "WA 0856-2405-0535 · IG @372kayu_official", evidence: "IG live (13K), bufet jengki Rp2.9 jt sold out" },
+  { name: "Elyo Furniture (ex-Mebel Benyamin, since 1996)", kind: "Shop", area: "Jl. Dr. Junjunan Dalam 1 No. 17", deal: "UNKNOWN — ask jual-beli vs titip", fit: "●●●", specialty: "Used-teak specialist + repair; free delivery >Rp2 jt", contact: "WA 0822-9562-4332 · elyofurniture.com", evidence: "Own site fetched 2026-11-05" },
+  { name: "Bandung Antik 'The Woodstore'", kind: "Shop", area: "Jl. Surya Sumantri 32 (+ Padalarang workshop)", deal: "UNKNOWN — has a REFINISHING service", fit: "●●○", specialty: "Restore gilt carving / marble tops before sale", contact: "WA 0812-8000-2800 · bandungantik.id", evidence: "Own site fetched 2026-11-05" },
+  { name: "Garasi Opa", kind: "Shop", area: "Jl. Hegarmanah 52, Dago (behind Kineruku)", deal: "UNKNOWN", fit: "●○○", specialty: "Now VINYL/collectibles-led (Kontan Jun 2025) — still stocks wall clocks → regulator clock candidate", contact: "IG/FB @garasiopa · WA 0812-2122-1926", evidence: "Kontan 28 Jun 2025; Tripadvisor 4.5/5" },
+  { name: "Antique Asep", kind: "Shop", area: "Jl. Astana Anyar 342", deal: "UNKNOWN", fit: "●○○", specialty: "Metal antiques, keris, clocks — verify on arrival", contact: "Walk-in 08–15 (no public phone)", evidence: "Last dated coverage 31 Dec 2023 — no post-2024 evidence" },
+  // — Markets —
+  { name: "Pasar Antik Cikapundung", kind: "Market", area: "Lantai 3, Jl. ABC No. 1, Braga", deal: "Per-kiosk (independent stalls)", fit: "●●○", specialty: "Wall clocks + vintage furniture among ~124 kiosks; open ~12–21, bring cash", contact: "Walk-in", evidence: "Kompas TV 27 Aug 2025 · Ayo Bandung 19 Nov 2025" },
+  { name: "Pasar Nostalgia Batununggal", kind: "Market", area: "Blok BII/19, Batununggal Indah", deal: "UNKNOWN", fit: "●●●", specialty: "The clean, furniture-friendly market: wooden chairs + dining tables; hosts collector fairs", contact: "IG @pasar_nostalgia", evidence: "Kumparan Apr 2024 · Antara 14 Jun 2025" },
+  { name: "Pasar Loak Astana Anyar", kind: "Market", area: "Jl. Astana Anyar → Pajagalan", deal: "Jual beli (street vendors)", fit: "●●○", specialty: "Busiest loak row — meet furniture resellers face to face", contact: "Walk-in", evidence: "Antara 14 Jun 2025 · active FB vlogs" },
+  { name: "Pasar Loak Jalan Suryani", kind: "Market", area: "Jl. Suryani 3–13, Babakan Ciparay", deal: "Jual beli (street vendors)", fit: "●●○", specialty: "Cheapest loak market — furniture + wall clocks; filler pieces only", contact: "Walk-in", evidence: "Hops.id · Desk Jabar (Pikiran Rakyat)" },
+  { name: "Pasar Loak Cihapit", kind: "Market", area: "Jl. Cihapit 32 → Jl. Bengawan", deal: "Jual beli (street vendors)", fit: "●○○", specialty: "Oldest loak (since 1945); vehicle/cameras/books-led", contact: "Walk-in", evidence: "cove 19 Dec 2023 · Antara 14 Jun 2025" },
+  { name: "Pasar Lilin Tegalega", kind: "Market", area: "Tegalega (evenings)", deal: "Jual beli (street vendors)", fit: "●○○", specialty: "Night market with 'perabot rumah tangga antik'", contact: "Walk-in", evidence: "Antara 14 Jun 2025" },
+  { name: "Pasar Loak Dewi Sartika", kind: "Market", area: "Jl. R. Dewi Sartika, Regol", deal: "Jual beli (street vendors)", fit: "●○○", specialty: "Books/media-led — completeness only", contact: "Walk-in", evidence: "Antara 14 Jun 2025 · cove" },
+  { name: "Pasar Loak Jatayu", kind: "Market", area: "Jl. Komodor Utara Supadio, Cicendo", deal: "Jual beli (street vendors)", fit: "●○○", specialty: "Automotive-led — completeness only", contact: "Walk-in", evidence: "Antara 14 Jun 2025 · cove" },
+  // — Online —
+  { name: "FB group 'JUAL BELI BARANG ANTIK & KUNO BARAYA BANDUNG'", kind: "Online", area: "Facebook (ID 504864486304172)", deal: "Direct to collectors/dealers (C2C)", fit: "●●●", specialty: "Colonial teak traded actively mid-2026; post in sibling groups too", contact: "Facebook groups", evidence: "Indexed posts ~13–15 wks old, seen 2026-11-05" },
+  { name: "FB group 'Jual beli barang bekas, antik dan jadul Bandung'", kind: "Online", area: "Facebook (Bandung)", deal: "Direct to collectors/dealers (C2C)", fit: "●●○", specialty: "Mixed secondhand + antik, jati furniture posts", contact: "Facebook groups", evidence: "Live group page 2026-11-05" },
+  { name: "Jam Retro Bandoeng (clock specialist, 'Malik')", kind: "Online", area: "Bandung (IG-first)", deal: "Jual beli second (ESTIMATE)", fit: "●●○", specialty: "Antique/vintage clocks — regulator clock lead", contact: "IG @jam.retro.bandoeng · Tokopedia", evidence: "IG 11K + Tokopedia store live 2026-11-05" },
+  { name: "IG @antikbandung ('Bandung Antique Archaeology')", kind: "Online", area: "Bandung (DM sales)", deal: "UNKNOWN (DM)", fit: "●○○", specialty: "Curated antik & vintage objects", contact: "IG DM", evidence: "Single source, live 2026-11-05 — zero cost to try" },
+  { name: "Toko Barandung (Tokopedia)", kind: "Online", area: "Bandung (online)", deal: "Marketplace store", fit: "●○○", specialty: "Small antiques Rp45k–700k — low furniture fit", contact: "tokopedia.com/barandung", evidence: "Store live 2026-11-05" },
+  // — Events —
+  { name: "Bandung Vintage Market Vol 5", kind: "Event", area: "Serhaya Hall, Gedung Pos, Jl. Asia Afrika", deal: "Stall rental — sell direct to collectors", fit: "●●○", specialty: "30 May–1 Jun 2026 — hero pieces in front of collectors", contact: "IG @bandung.vintage.market", evidence: "Pikiran Rakyat/katativi 2026" },
+  { name: "Antik Cantik Market @ Ruang Putih", kind: "Event", area: "Jl. Bungur No. 37", deal: "Stall/curated (monthly)", fit: "●○○", specialty: "Curated antik & retro — vinyl/print-led", contact: "FB Ruang Putih Bandung", evidence: "Vol 3: 20–21 Sep 2025 (official FB)" },
+  { name: "Pasar Barang Jadul @ Hapeworld", kind: "Event", area: "Basement, Jl. A. Yani Km 2", deal: "Pop-up market", fit: "●○○", specialty: "Nostalgia jadul mix — check if the run repeats", contact: "Hapeworld FB", evidence: "Run 24 Oct–28 Nov 2025 (single source)" },
+  // — Auctions (Jakarta — no Bandung antiques auctioneer exists) —
+  { name: "Sidharta Auctioneer", kind: "Auction", area: "Jakarta (accepts regional)", deal: "Consignment auction — seller % negotiated (22% buyer premium published)", fit: "●●○", specialty: "Javanese antique furniture — 5 sales in 2025, 'Collectibles & Future Vintage' active", contact: "sidharta-auctioneer.com · +62 21 727 883 66", evidence: "2025–2026 catalogs" },
+  { name: "Balai Lelang Indonesia (Balindo)", kind: "Auction", area: "Jakarta", deal: "Consignment auction — negotiated", fit: "●○○", specialty: "Assets/vehicles-led since 2025 — antiques a legacy category", contact: "balindo.com", evidence: "App updated 15 Feb 2025" },
+  { name: "Legoas", kind: "Auction", area: "Jakarta (online)", deal: "Consignment auction — negotiated", fit: "●○○", specialty: "Fine-art/antiques arm (ZENONE app) but publicly automotive — verify catalog first", contact: "legoas.co.id", evidence: "DJKN-licensed; Nov 2025 event" },
 ];
 
 // Deep-dive 2026-11-05: how the Bandung antik trade actually transacts.
@@ -207,6 +227,80 @@ export const MARKET_WATCH: { date: string; signal: string; soWhat: string }[] = 
   { date: "May 2026", signal: "Knight Frank luxury index −0.4% in 2025 (via CNBC)", soWhat: "No 'antique appreciation' windfall — sell on story, not age alone" },
   { date: "Dec 2025", signal: "Braga–Asia Afrika Christmas footfall +30% yoy; city visits 8.79M/yr, above 2019", soWhat: "Braga-area venues have buyers' attention right now" },
   { date: "May–Jun 2026", signal: "Bandung Vintage Market Vol 5, Gedung Pos, 30 May–1 Jun 2026", soWhat: "A stall = direct-to-collector weekend for the hero pieces" },
+];
+
+// Deep-dive 2026-11-05: condensed price evidence (31 of the 74 dated rows in
+// the deep-dive md — Bandung rows first). Marketplace pages hide original
+// listing dates, so all asks were captured on PRICE_EVIDENCE_DATE.
+export const PRICE_EVIDENCE_DATE = "2026-11-05";
+
+export const PRICE_EVIDENCE: { item: string; where: string; price: string; note?: string }[] = [
+  // Seating
+  { item: "Kursi jengki klasik antik (per chair)", where: "OLX Bandung Kota", price: "Rp 1.5 jt" },
+  { item: "2 kursi sedanan antik + meja jati", where: "OLX Bandung (Batununggal)", price: "Rp 2.4 jt" },
+  { item: "Set kursi rotan jati 3-1-1-1 + meja", where: "OLX Bandung Kota", price: "Rp 6 jt" },
+  { item: "Kursi tamu jati tua ukir ('nett')", where: "FB Marketplace Kab. Bandung", price: "Rp 7 jt" },
+  { item: "Sofa ukir kolonial jati", where: "Tokopedia", price: "Rp 7.3 jt" },
+  // Tables
+  { item: "Meja makan marmer kaki jati antik", where: "OLX Bekasi (regional ref)", price: "Rp 4 jt" },
+  { item: "Meja marmer jati tua preloved", where: "Tokopedia", price: "Rp 5.1 jt" },
+  { item: "Meja sudut marmer hijau d.50", where: "Tokopedia / OLX Jaksel", price: "Rp 1.65–2.5 jt" },
+  { item: "Meja sudut marmer (collector grade)", where: "Tokopedia", price: "Rp 7.5–12 jt", note: "translucent-marble premium" },
+  // Cabinets
+  { item: "Lemari jati tua marmer dressoir", where: "OLX Kab. Bandung", price: "~Rp 5 jt" },
+  { item: "Lemari antik full jati kuno", where: "OLX Bandung (Lengkong)", price: "Rp 3.45 jt" },
+  { item: "Lemari bufet antik (worn floor)", where: "OLX Kab. Bandung", price: "Rp 350 rb" },
+  { item: "Lemari 'Hara Super Kolektor' (top claim)", where: "OLX Bandung Kota", price: "Rp 30 jt" },
+  { item: "Lemari pajangan full jati (13.85 jt tier)", where: "Tokopedia", price: "Rp 13.85 jt" },
+  { item: "Lemari vintage era kolonial marmer ±180 cm", where: "Carousell", price: "Rp 2.25 jt" },
+  { item: "Lemari jati kuno full ukir Madura 110×54×180", where: "FB Marketplace Bekasi", price: "Rp 2.75 jt" },
+  { item: "Lemari kaca jati kaki lengkung (oval class)", where: "Furnibel (retail)", price: "Rp 6.1 jt" },
+  // Peti / chest
+  { item: "Peti kayu jati antik (small)", where: "Tokopedia", price: "Rp 600 rb" },
+  { item: "Peti jati lawas model antik", where: "Tokopedia", price: "Rp 3.25 jt" },
+  { item: "Peti antik kuno jati tua (collector)", where: "OLX", price: "Rp 16.5 jt" },
+  // Clocks
+  { item: "Jam bandul antik 1920-an", where: "OLX", price: "Rp 1.5 jt" },
+  { item: "Jam lemari Jerman original (regulator class)", where: "FB antik group", price: "Rp 4.99 jt", note: "seller quotes pasaran Rp 7–8 jt — live ask-vs-pasaran spread" },
+  { item: "Jam antik rare collector (Dutch)", where: "OLX Bekasi Barat", price: "Rp 40 jt" },
+  { item: "Jam regulator repro Mirado (the floor)", where: "Tokopedia", price: "~Rp 353 rb", note: "what a NON-antique regulator costs — the honest floor" },
+  // Panels / divider
+  { item: "Gebyok full ukir relief wayang", where: "Tokopedia (Gebyok Ukir Antik)", price: "Rp 4.5–4.8 jt" },
+  { item: "Gebyok relief gunungan 2×2.5 m", where: "Lazada", price: "Rp 6.5 jt" },
+  { item: "Sketsel jati ukir lawas 178×170", where: "Tokopedia (Gudang Vintage)", price: "Rp 1.25–1.45 jt" },
+  { item: "Partisi/sekat jati ukir 3 lembar (lawas)", where: "OLX Bekasi", price: "Rp 3.5–3.75 jt" },
+  // Hall-stand class
+  { item: "Meja rias cermin jati + marmer (hall-stand class)", where: "Tokopedia", price: "Rp 4 jt" },
+  // Borongan floors — why the whole house must never be one number
+  { item: "BORONGAN: whole teak set + lemari + kaca hias", where: "FB group (pindah rumah)", price: "Rp 2 jt ALL-IN", note: "rescue pricing — est. 20–40% of piece-sum" },
+  { item: "BORONGAN: preloved antik lot", where: "FB group (Jatiasih)", price: "Rp 675 rb ALL-IN" },
+];
+
+// Deep-dive 2026-11-05: the seven-step selling sequence (md §9).
+export const NEGOTIATION_PLAYBOOK: string[] = [
+  "SEQUENCE: photos + measurements to 3–5 dealers first (Warjo, Elyo, 372kayu via WA, The Woodstore, Jam Retro for the clock) → collect buyout offers → only then list mid-range pieces at ask on FB/OLX.",
+  "NEVER one number for the house: borongan = 20–40% of the piece-sum (documented lots) — star pieces never enter a borongan.",
+  "ASK every dealer two questions: 'Where do you re-sell — Cikapundung, Jalan Surabaya, IG/TikTok?' and 'What's your commission if I titip instead?' Their answers price THEM.",
+  "ANCHOR with the market: 'Jalan Surabaya omzet −30% (CNBC Jul 2025)' — their upstream is weak, so a lowball offer is their problem, not your price.",
+  "CLOCK PATH: Garasi Opa / Jam Retro Bandoeng / FB 'Antik - Hobi - Koleksi - Lawas' — auctions don't want it (no hammer record exists).",
+  "TIMING: late-month (gajian) and pre-event weeks — before Bandung Vintage Market Vol 5 (30 May–1 Jun 2026) dealers hunt stock.",
+  "EXPORT PIECES: start the BPCB Jabar letter early — single-use per trip, inspected, and enforcement is at an all-time high (Bea Cukai: 115 actions Jun 2025–May 2026).",
+];
+
+// Deep-dive 2026-11-05: Nov-4-era claims re-checked against 2025–2026 evidence.
+export const VERIFICATION_CHECKLIST: { claim: string; verdict: string }[] = [
+  { claim: "Warjo Antik address & contact", verdict: "STILL TRUE — own IG + directory match; no post-2024 media but IG live (916 posts)" },
+  { claim: "Garasi Opa = colonial vintage shop", verdict: "CHANGED → vinyl/collectibles-led (Kontan 28 Jun 2025); clocks/curios remain" },
+  { claim: "372kayu contact", verdict: "STILL TRUE + IG HACKED → @372kayu_official / WA 0856-2405-0535" },
+  { claim: "Antique Asep, Astana Anyar 342", verdict: "no post-2024 evidence — verify by visit (street row IS active)" },
+  { claim: "Pasar Cikapundung operating", verdict: "STILL TRUE — thriving (Kompas TV Aug 2025, Ayo Bandung Nov 2025); no relocation news" },
+  { claim: "Sidharta / Larasati / Balindo / Legoas operating", verdict: "STILL TRUE (2025–2026 schedules); Balindo assets-led, Legoas verify catalog" },
+  { claim: "No Bandung antiques auction house", verdict: "STILL TRUE (absence, medium confidence — JBA/IBID/DJKN sell vehicles/assets)" },
+  { claim: "Consignment ~20% / auction seller 10–25%", verdict: "STILL TRUE as generic norms (10–25%); antiques-specific rates unpublished — ESTIMATE" },
+  { claim: "Gen Z demand rising", verdict: "CONFIRMED & STRENGTHENED (6+ sources) — but vinyl/cameras-led, not big furniture" },
+  { claim: "All five seed venue addresses", verdict: "STILL TRUE — all check out" },
+  { claim: "Dealer pays ~40–50% of ask", verdict: "STILL TRUE, SHARPENED → first offers 30–50% of private ask; ~30% dealer margin documented" },
+  { claim: "US tariff ~19% only", verdict: "CHANGED → + Section 232 (25% upholstered / 10% timber) since 14 Oct 2025" },
 ];
 
 export type Channel = { rank: number; name: string; type: string; fee: string; bestFor: string };

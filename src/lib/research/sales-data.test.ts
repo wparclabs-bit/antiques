@@ -6,18 +6,21 @@ import { expect, test } from "vitest";
 
 import {
   ADJUSTER,
-  BANDUNG_PLACES,
   DEAL_MECHANICS,
   DEEP_DIVE_DATE,
   DESTINATIONS,
   ID_CHANNELS,
   MARKET_WATCH,
+  NEGOTIATION_PLAYBOOK,
   PIECES,
   PIECE_CATEGORIES,
+  PRICE_EVIDENCE,
   RESEARCH_DATE,
   SELLER_SAFETY,
   SHIP_WORTH_USD_PER_M3,
   TOTALS,
+  VENUE_CENSUS,
+  VERIFICATION_CHECKLIST,
   shipWorthy,
 } from "./sales-data";
 
@@ -67,7 +70,6 @@ test("totals equal the sum of the row midpoints", () => {
 });
 
 test("the reference tables are populated", () => {
-  expect(BANDUNG_PLACES.length).toBeGreaterThanOrEqual(6);
   expect(ID_CHANNELS).toHaveLength(10);
   expect(DESTINATIONS.length).toBeGreaterThanOrEqual(6);
   expect(ADJUSTER.length).toBeGreaterThanOrEqual(6);
@@ -109,13 +111,55 @@ test("market watch is dated and every signal says what it means for the sale", (
 });
 
 test("the deep-dive venue map grew and keeps the caution flags", () => {
-  // seeds + Pasar Nostalgia, Elyo, The Woodstore, Jam Retro, Astana Anyar, Suryani, Vintage Market
-  expect(BANDUNG_PLACES.length).toBeGreaterThanOrEqual(14);
-  const blob = BANDUNG_PLACES.map((p) => `${p.name} ${p.specialty} ${p.deal}`).join(" ");
+  // 22 Bandung venues from the census + the 3 Jakarta auction houses
+  expect(VENUE_CENSUS.length).toBe(25);
+  const kinds = new Set(VENUE_CENSUS.map((v) => v.kind));
+  expect([...kinds].sort()).toEqual(["Auction", "Event", "Market", "Online", "Shop"].sort());
+  expect(VENUE_CENSUS.filter((v) => v.kind === "Auction")).toHaveLength(3);
+  for (const venue of VENUE_CENSUS) {
+    expect(venue.fit, venue.name).toMatch(/^[●●○]{3}$/);
+    expect(venue.evidence.length, venue.name).toBeGreaterThan(0);
+    expect(venue.contact.length, venue.name).toBeGreaterThan(0);
+  }
+  const blob = VENUE_CENSUS.map((v) => `${v.name} ${v.specialty} ${v.deal}`).join(" ");
   expect(blob).toMatch(/JUAL BELI/); // Warjo confirmed buying outright
   expect(blob).toMatch(/vinyl/i); // Garasi Opa repositioned
   expect(blob).toMatch(/hacked/i); // 372kayu IG caution
   expect(blob).toMatch(/regulator/i); // clock specialist lead
+  expect(blob).toMatch(/Cikapundung/i); // markets present
+  expect(blob).toMatch(/Sidharta/); // auctions present
+  // every original seed lead survives into the census
+  for (const seed of ["Warjo Antik", "372kayu", "Garasi Opa", "Antique Asep", "Baraya Bandung"]) {
+    expect(blob, seed).toMatch(new RegExp(seed, "i"));
+  }
+});
+
+test("price evidence carries dated Bandung/ID asks incl. borongan floors", () => {
+  expect(PRICE_EVIDENCE.length).toBeGreaterThanOrEqual(28);
+  for (const row of PRICE_EVIDENCE) {
+    expect(row.item.length).toBeGreaterThan(0);
+    expect(row.where.length).toBeGreaterThan(0);
+    expect(row.price.length).toBeGreaterThan(0);
+  }
+  const blob = PRICE_EVIDENCE.map((r) => `${r.item} ${r.where} ${r.price} ${r.note ?? ""}`).join(" ");
+  expect(blob).toMatch(/OLX Bandung/); // local asks
+  expect(blob).toMatch(/borongan/i); // house-clearance floors
+  expect(blob).toMatch(/pasaran/i); // the ask-vs-pasaran spread
+});
+
+test("the negotiation playbook has the seven ordered steps", () => {
+  expect(NEGOTIATION_PLAYBOOK).toHaveLength(7);
+  expect(NEGOTIATION_PLAYBOOK[0]).toMatch(/3–5 dealers/i);
+  expect(NEGOTIATION_PLAYBOOK.join(" ")).toMatch(/never enter a borongan/i);
+  expect(NEGOTIATION_PLAYBOOK.join(" ")).toMatch(/BPCB Jabar/);
+});
+
+test("the verification checklist covers the old claims with dated verdicts", () => {
+  expect(VERIFICATION_CHECKLIST.length).toBeGreaterThanOrEqual(10);
+  for (const row of VERIFICATION_CHECKLIST) {
+    expect(row.claim.length).toBeGreaterThan(0);
+    expect(row.verdict).toMatch(/STILL TRUE|CHANGED|CONFIRMED|WEAK|hacked|no post-2024/i);
+  }
 });
 
 test("the USA destination reflects the 2025 tariff stack", () => {
