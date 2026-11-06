@@ -75,3 +75,7 @@ next-env.d.ts
 # Private key material (defence in depth; only *.pem was listed before)
 *.key
 *.p12
+
+# Local working docs (tutoring pack + hardening plan — keep local, never commit)
+/docs/tutoring/
+/Security-Hardening.md
