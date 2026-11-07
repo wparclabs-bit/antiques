@@ -19,6 +19,8 @@ info:
 
     Phase 3 ships every GET; Phase 4 ships writes (marked here with
     x-phase: 4) once tokens, scopes, idempotency keys and rate limiting land.
+  license:
+    name: Proprietary — private family project
 servers:
   - url: https://antiques-nine.vercel.app/api/v1
     description: Production (Vercel, region sin1)
@@ -878,11 +880,8 @@ components:
   responses:
     Problem:
       description: Error (RFC 9457 problem+json)
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/Problem" }
-    Unauthorized:
-      description: Missing or invalid token
+      headers:
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -910,6 +909,7 @@ components:
       description: Per-token rate limit exceeded
       headers:
         Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
         RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimit" }
         RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemaining" }
         RateLimit-Reset: { $ref: "#/components/headers/RateLimitReset" }
@@ -1180,7 +1180,7 @@ components:
         tagline: { type: [string, "null"], maxLength: 200 }
         collectionNameAlt: { type: [string, "null"], maxLength: 120 }
         taglineAlt: { type: [string, "null"], maxLength: 200 }
-        whatsappNumber: { type: [string, "null"], description: E.164 digits, validated like the action }
+        whatsappNumber: { type: [string, "null"], description: "E.164 digits, validated like the action" }
       required: [collectionName]
     SocialPost:
       type: object
