@@ -46,7 +46,7 @@ jobs:
       - run: npm ci
       - name: Typecheck (next typegen first — route changes break tsc without it)
         run: npx next typegen && npx tsc --noEmit
-      - name: Lint (baseline: 1 pre-existing warning, the unused Link in (showcase)/page.tsx — tighten to 0 when cleaned up)
+      - name: "Lint (baseline: 1 pre-existing warning — the unused Link in (showcase)/page.tsx; tighten to 0 when cleaned up)"
         run: npx eslint . --max-warnings 1
       - name: Tests (vitest — real test DB; global setup applies the committed migrations)
         run: npx vitest run
