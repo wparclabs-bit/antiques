@@ -126,9 +126,9 @@ function stubPhotoDownloads() {
     vi.fn(async (url: string | URL | Request) => {
       const match = /antiques\/items\/f-(\d+)\.jpg$/.exec(String(url));
       if (match) {
-        return { ok: true, arrayBuffer: async () => photoBytes(Number(match[1])) };
+        return { ok: true, headers: { get: () => null }, arrayBuffer: async () => photoBytes(Number(match[1])) };
       }
-      return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+      return { ok: false, headers: { get: () => null }, arrayBuffer: async () => new ArrayBuffer(0) };
     })
   );
 }
@@ -191,13 +191,13 @@ test("a single kit is honest about unavailable photos instead of failing", async
     "fetch",
     vi.fn(async (url: string | URL | Request) => {
       if (String(url).includes("f-2.jpg")) {
-        return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+        return { ok: false, headers: { get: () => null }, arrayBuffer: async () => new ArrayBuffer(0) };
       }
       const match = /antiques\/items\/f-(\d+)\.jpg$/.exec(String(url));
       if (match) {
-        return { ok: true, arrayBuffer: async () => photoBytes(Number(match[1])) };
+        return { ok: true, headers: { get: () => null }, arrayBuffer: async () => photoBytes(Number(match[1])) };
       }
-      return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+      return { ok: false, headers: { get: () => null }, arrayBuffer: async () => new ArrayBuffer(0) };
     })
   );
 
@@ -351,4 +351,55 @@ test("an outage that stops every photo download yields no zip at all", async () 
   );
   const itemId = await catalogedCabinetId();
   expect(await buildItemPhotosZip(itemId)).toBeNull();
+});
+
+// ---------------------------------------------------------------------------
+// Batch E (docs/architecture/14_PHASE1_EXECUTION_PLAN.md PR 4): a category
+// over EXPORT_MAX_ITEMS refuses to build a kit — typed error from the
+// builder, 400 with the exact message from the route.
+// ---------------------------------------------------------------------------
+
+import { KitTooLargeError } from "@/lib/export/kit";
+import { GET as exportDownload } from "@/app/family/export/download/route";
+
+async function bulkCategory(count: number) {
+  const marketplace = await prisma.marketplace.create({
+    data: { name: `BulkMart-${count}`, region: "INTERNATIONAL", feePercent: 10 },
+  });
+  await prisma.item.createMany({
+    data: Array.from({ length: count }, (_, i) => ({
+      name: `Bulk Piece ${String(i).padStart(3, "0")}`,
+      category: "OTHER",
+      attributes: {},
+    })),
+  });
+  return marketplace.id;
+}
+
+test("buildCategoryKit refuses a category over 100 items with the typed error", async () => {
+  await signInAsOwner();
+  const marketplaceId = await bulkCategory(101);
+
+  await expect(buildCategoryKit("OTHER", marketplaceId)).rejects.toThrow(
+    KitTooLargeError
+  );
+  await expect(buildCategoryKit("OTHER", marketplaceId)).rejects.toThrow(
+    "This category has too many items to export in one file (max 100)."
+  );
+});
+
+test("the export route answers 400 with the exact message over the cap", async () => {
+  await signInAsOwner();
+  const marketplaceId = await bulkCategory(101);
+
+  const response = await exportDownload(
+    new Request(
+      `http://localhost/family/export/download?category=OTHER&marketplaceId=${marketplaceId}`
+    )
+  );
+
+  expect(response.status).toBe(400);
+  expect(await response.text()).toBe(
+    "This category has too many items to export in one file (max 100)."
+  );
 });

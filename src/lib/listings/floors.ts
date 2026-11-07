@@ -101,6 +101,8 @@ function bestForwarderFloor(args: {
       feePercent: args.feePercent,
       fxIdrPerUnit: args.fxIdrPerUnit,
     });
+    // Batch E: a non-finite floor is not a candidate.
+    if (!f) continue;
     const candidate = {
       forwarder: rate.forwarder,
       floor: {
@@ -139,7 +141,7 @@ export function listingFloor(input: {
 
   const notes: string[] = [];
 
-  const floorWithoutShipping = (): ListingFloor => {
+  const floorWithoutShipping = (): ListingFloor | null => {
     const f = computePriceFloor({
       costBasisIdr: input.costBasisIdr!,
       shippingIdr: 0,
@@ -148,6 +150,7 @@ export function listingFloor(input: {
       feePercent: input.marketplaceFeePercent,
       fxIdrPerUnit: input.fxIdrPerUnit,
     });
+    if (!f) return null;
     return {
       floorPrice: f.floorPrice,
       floorIdr: f.floorIdr,
@@ -156,7 +159,7 @@ export function listingFloor(input: {
     };
   };
 
-  let floor: ListingFloor;
+  let floor: ListingFloor | null;
   if (input.rates.length > 0) {
     const declaredIdr = declaredValueIdr(input);
     if (declaredIdr === null) {
@@ -190,6 +193,15 @@ export function listingFloor(input: {
     );
   }
 
+  if (floor === null) {
+    // Batch E: the fee/FX math went non-finite — the UI renders "—".
+    return {
+      floor: null,
+      note: "The price floor is not finite with the current fee or FX settings.",
+      priceBelowFloorBy: null,
+    };
+  }
+
   // An old listing can outlive a changed FX setting; when its currency no
   // longer matches, the IDR figure is the only honest comparison.
   if (input.currency !== input.fxCurrency && input.currency !== "IDR") {
@@ -200,15 +212,15 @@ export function listingFloor(input: {
 
   let priceBelowFloorBy: { amount: number; currency: string } | null = null;
   if (input.currency === input.fxCurrency && input.price < floor.floorPrice) {
-    priceBelowFloorBy = {
-      amount: Math.round((floor.floorPrice - input.price) * 100) / 100,
-      currency: input.fxCurrency,
-    };
+    const amount = Math.round((floor.floorPrice - input.price) * 100) / 100;
+    priceBelowFloorBy = Number.isFinite(amount)
+      ? { amount, currency: input.fxCurrency }
+      : null;
   } else if (input.currency === "IDR" && input.price < floor.floorIdr) {
-    priceBelowFloorBy = {
-      amount: Math.ceil(floor.floorIdr - input.price),
-      currency: "IDR",
-    };
+    const amount = Math.ceil(floor.floorIdr - input.price);
+    priceBelowFloorBy = Number.isFinite(amount)
+      ? { amount, currency: "IDR" }
+      : null;
   }
 
   return {

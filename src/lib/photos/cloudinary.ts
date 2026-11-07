@@ -184,6 +184,10 @@ export async function fetchPhotoBytes(url: string): Promise<Buffer | null> {
   try {
     const response = await fetch(url);
     if (!response.ok) return null;
+    // Batch E: an absurd content-length means a broken or enormous asset —
+    // skip it (callers note the missing photo) rather than buffer it whole.
+    const length = Number(response.headers.get("content-length") ?? 0);
+    if (length > MAX_PHOTO_BYTES) return null;
     return Buffer.from(await response.arrayBuffer());
   } catch {
     return null;

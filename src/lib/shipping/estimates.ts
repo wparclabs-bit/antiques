@@ -217,12 +217,18 @@ export type PriceFloor = {
   floorPrice: number;
 };
 
-export function computePriceFloor(input: PriceFloorInput): PriceFloor {
+export function computePriceFloor(input: PriceFloorInput): PriceFloor | null {
   const costsIdr =
     input.costBasisIdr + input.shippingIdr + input.insuranceIdr;
   const marginIdr = Math.round((costsIdr * input.marginPercent) / 100);
   const subtotalIdr = costsIdr + marginIdr;
   const floorIdr = Math.round(subtotalIdr / (1 - input.feePercent / 100));
+  const floorPrice = Math.round((floorIdr / input.fxIdrPerUnit) * 100) / 100;
+  // Batch E belt-and-braces: a 100% fee or a zero FX rate turns the floor
+  // into Infinity — the callers render "—" instead of shipping madness.
+  if (!Number.isFinite(floorIdr) || !Number.isFinite(floorPrice)) {
+    return null;
+  }
   return {
     costsIdr,
     marginIdr,
@@ -230,6 +236,6 @@ export function computePriceFloor(input: PriceFloorInput): PriceFloor {
     feePercent: input.feePercent,
     feeIdr: floorIdr - subtotalIdr,
     floorIdr,
-    floorPrice: Math.round((floorIdr / input.fxIdrPerUnit) * 100) / 100,
+    floorPrice,
   };
 }

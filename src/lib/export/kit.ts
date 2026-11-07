@@ -4,6 +4,17 @@ import { prisma } from "@/lib/db";
 import { fetchPhotoBytes, originalUrl } from "@/lib/photos/cloudinary";
 import { pieceBase, slugItem } from "@/lib/export/slug";
 import { getListings, type ListingView } from "@/lib/listings/actions";
+
+// Batch E: a category kit is built item-by-item; past this size the sync zip
+// fights the serverless clock — split the export instead.
+export const EXPORT_MAX_ITEMS = 100;
+
+export class KitTooLargeError extends Error {
+  constructor() {
+    super("This category has too many items to export in one file (max 100).");
+    this.name = "KitTooLargeError";
+  }
+}
 import type { ItemCategory } from "@/generated/prisma/enums";
 
 // Listing kits (ticket 06's noted v1 limitation, now built at the Owner's
@@ -102,6 +113,11 @@ export async function buildCategoryKit(
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
+  // Batch E: the kit is built item-by-item; past this size the sync zip
+  // fights the serverless clock — split the export instead.
+  if (items.length > EXPORT_MAX_ITEMS) {
+    throw new KitTooLargeError();
+  }
 
   const zip = new JSZip();
   const included: string[] = [];

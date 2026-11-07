@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
+import { PhotoCapError, CatalogStateError } from "@/lib/catalog/errors";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { validateItemForm, missingForCataloged } from "./validation";
 import { slugifyName } from "./slug";
@@ -215,17 +216,46 @@ export async function catalogItem(
     };
   }
 
-  // The state and its history row commit together, so the two cannot drift
-  // apart (ticket 07).
-  await prisma.$transaction([
-    prisma.item.update({
-      where: { id: itemId },
-      data: { state: "CATALOGED" },
-    }),
-    prisma.lifecycleEvent.create({
-      data: { itemId, state: "CATALOGED" },
-    }),
-  ]);
+  // Batch E: the completeness decision moves INSIDE the transaction — the
+  // checks above are the friendly fast path, but a concurrent photo removal
+  // or edit between them and the commit could strand an incomplete Cataloged
+  // item. The transaction re-reads and refuses; state + history still commit
+  // together or not at all (ticket 07).
+  try {
+    await prisma.$transaction(async (tx) => {
+      const fresh = await tx.item.findUnique({
+        where: { id: itemId },
+        include: { _count: { select: { photos: true } } },
+      });
+      if (!fresh || !canTransition(fresh.state, "CATALOGED")) {
+        throw new CatalogStateError(
+          "Only a Draft can be marked Cataloged — this one changed meanwhile."
+        );
+      }
+      const missing = missingForCataloged({
+        category: fresh.category,
+        attributes: itemAttributes(fresh),
+        photoCount: fresh._count.photos,
+      });
+      if (missing.length > 0) {
+        throw new CatalogStateError(
+          `Still needed before this can be Cataloged: ${missing.join(", ")}.`
+        );
+      }
+      await tx.item.update({
+        where: { id: itemId },
+        data: { state: "CATALOGED" },
+      });
+      await tx.lifecycleEvent.create({
+        data: { itemId, state: "CATALOGED" },
+      });
+    });
+  } catch (error) {
+    if (error instanceof CatalogStateError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
   revalidateItemPages(itemId);
   return { error: null };
 }
@@ -343,17 +373,46 @@ export async function addPhotos(
     return { error: problem };
   }
 
-  const firstPosition = item._count.photos + 1;
-  await prisma.photo.createMany({
-    data: stored.map((photo, index) => ({
-      itemId,
-      publicId: photo.publicId,
-      format: photo.format,
-      width: photo.width,
-      height: photo.height,
-      position: firstPosition + index,
-    })),
-  });
+  // Batch E: the count check and the insert happen inside one transaction —
+  // the pre-check above is only the cheap fast path; two simultaneous
+  // uploads could both pass it. The network work (Cloudinary) already
+  // happened BEFORE this transaction: network I/O never holds a DB slot.
+  try {
+    await prisma.$transaction(async (tx) => {
+      const count = await tx.photo.count({ where: { itemId } });
+      if (count + stored.length > MAX_PHOTOS_PER_ITEM) {
+        throw new PhotoCapError();
+      }
+      await tx.photo.createMany({
+        data: stored.map((photo, index) => ({
+          itemId,
+          publicId: photo.publicId,
+          format: photo.format,
+          width: photo.width,
+          height: photo.height,
+          position: count + 1 + index,
+        })),
+      });
+    });
+  } catch (error) {
+    if (error instanceof PhotoCapError) {
+      // Best-effort cleanup of ONLY the photos uploaded in this call —
+      // pre-existing rows are nobody's orphans. Reconciliation reports any
+      // stray the cleanup misses; this loop never throws.
+      for (const photo of stored) {
+        try {
+          await destroyItemPhoto(photo.publicId);
+        } catch {
+          // best-effort by design
+        }
+      }
+      return {
+        error:
+          "An item can have up to 10 photos — the space filled while you were uploading; remove one and try again.",
+      };
+    }
+    throw error;
+  }
 
   revalidateItemPages(itemId);
   return { error: null };

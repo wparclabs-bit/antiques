@@ -1,5 +1,5 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { buildCategoryKit } from "@/lib/export/kit";
+import { buildCategoryKit, KitTooLargeError, type ZipDownload } from "@/lib/export/kit";
 import { isKnownCategory } from "@/lib/catalog/display";
 
 // The category × marketplace bundle download behind the Export page.
@@ -16,7 +16,15 @@ export async function GET(request: Request) {
     return new Response("Pick a category and a marketplace.", { status: 400 });
   }
 
-  const kit = await buildCategoryKit(category, marketplaceId);
+  let kit: ZipDownload | null;
+  try {
+    kit = await buildCategoryKit(category, marketplaceId);
+  } catch (error) {
+    if (error instanceof KitTooLargeError) {
+      return new Response(error.message, { status: 400 });
+    }
+    throw error;
+  }
   if (!kit) {
     return new Response("Marketplace not found.", { status: 404 });
   }

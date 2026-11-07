@@ -11,8 +11,9 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
-## 2026-11-07 — Sign-in hardening (batch A) · input caps (batch C) · password management · architecture pack · CI robot
+## 2026-11-07 — Sign-in hardening (batch A) · input caps (batch C) · photo/export resilience (batch E) · password management · architecture pack · CI robot
 
+- **Safer photos, exports and price math (batch E)**: the 10-photos limit is now race-proof (two fast uploads can no longer sneak in an eleventh, and a lost race cleans up its own upload); cataloging re-checks completeness atomically so a live item can never strand incomplete; huge category exports (100+ pieces) are refused with a clear message instead of timing out; and a 100% fee or a zero exchange rate shows a dash instead of an infinite price.
 - **Tidier data at the door (batch C)**: story/condition/name fields cap at
   500 characters; absurd attribute numbers (the kind that turn price math
   into Infinity) are refused; SVG files are rejected before upload even

@@ -1128,3 +1128,137 @@ test("deleting an unknown item is a clear error", async () => {
 
   expect(result.error).toMatch(/Item not found/);
 });
+
+// ---------------------------------------------------------------------------
+// Batch E (docs/architecture/14_PHASE1_EXECUTION_PLAN.md PR 4): the photo
+// cap becomes a transaction-guarded invariant, and cataloging re-checks
+// completeness inside its transaction. The race is simulated by slipping a
+// concurrent photo insert between the action's pre-check and the
+// transaction (the transaction-interleaving test).
+// ---------------------------------------------------------------------------
+
+
+async function insertPhotos(itemId: string, count: number) {
+  await prisma.photo.createMany({
+    data: Array.from({ length: count }, (_, i) => ({
+      itemId,
+      publicId: `antiques/items/pre-${i + 1}`,
+      format: "jpg",
+      width: 100,
+      height: 100,
+      position: i + 1,
+    })),
+  });
+}
+
+test("addPhotos at the cap is refused cheaply — nothing reaches Cloudinary", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  const calls = stubCloudinaryApi();
+  const id = await createSampleItem(CABINET_FORM);
+  await insertPhotos(id, 10);
+
+  const result = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [imageFile("late.jpg")])
+  );
+
+  expect(result.error).toContain("10 photos");
+  // The pre-check refuses BEFORE any network I/O: no uploads, no destroys.
+  expect(calls).toHaveLength(0);
+  expect((await getItem(id))?.photos).toHaveLength(10);
+});
+
+test("addPhotos loses the race for the last slot: cap refused, uploaded orphan destroyed", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  const calls = stubCloudinaryApi();
+  const id = await createSampleItem(CABINET_FORM);
+  await insertPhotos(id, 9); // pre-check sees 9, one slot left
+
+  // Interleave: a concurrent upload wins the tenth slot between the
+  // pre-check and the transaction.
+  const originalTransaction = prisma.$transaction.bind(prisma);
+  const txSpy = vi
+    .spyOn(prisma, "$transaction")
+    .mockImplementationOnce(async (fn: unknown) => {
+      await prisma.photo.create({
+        data: {
+          itemId: id,
+          publicId: "antiques/items/race-winner.jpg",
+          format: "jpg",
+          width: 10,
+          height: 10,
+          position: 10,
+        },
+      });
+      return originalTransaction(fn as never);
+    });
+
+  const result = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [imageFile("orphan.jpg")])
+  );
+
+  txSpy.mockRestore();
+
+  expect(result.error).toContain("10 photos");
+  // Exactly one destroy — the just-uploaded orphan — never a pre-existing row.
+  const destroys = calls.filter((call) => call.url.endsWith("/image/destroy"));
+  expect(destroys).toHaveLength(1);
+  expect(destroys[0].body.get("public_id")).toBe("antiques/items/uploaded-1");
+  // The item still holds its ten photos: nine pre-existing + the race winner.
+  expect((await getItem(id))?.photos).toHaveLength(10);
+});
+
+test("addPhotos under the cap inserts with continuing position order", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  stubCloudinaryApi();
+  const id = await createSampleItem(CABINET_FORM);
+  await insertPhotos(id, 8); // positions 1..8
+
+  const result = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [
+      imageFile("ninth.jpg"),
+      imageFile("tenth.jpg"),
+    ])
+  );
+
+  expect(result.error).toBeNull();
+  const photos = (await getItem(id))?.photos ?? [];
+  expect(photos).toHaveLength(10);
+  expect(photos.map((photo) => photo.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
+
+test("catalogItem commits through an interactive transaction", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  stubCloudinaryApi();
+  const id = await createSampleItem(CABINET_FORM);
+  // Give the draft everything Cataloged requires: a photo.
+  const added = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [imageFile("cover.jpg")])
+  );
+  expect(added.error).toBeNull();
+
+  const originalTransaction = prisma.$transaction.bind(prisma);
+  let interactive = false;
+  const txSpy = vi
+    .spyOn(prisma, "$transaction")
+    .mockImplementationOnce(async (fn: unknown) => {
+      interactive = typeof fn === "function";
+      return originalTransaction(fn as never);
+    });
+
+  const result = await catalogItem({ error: null }, form({ itemId: id }));
+
+  txSpy.mockRestore();
+
+  expect(result.error).toBeNull();
+  expect(interactive).toBe(true);
+  // State and history row: unchanged behavior for valid inputs.
+  expect((await getItem(id))?.state).toBe("CATALOGED");
+});
