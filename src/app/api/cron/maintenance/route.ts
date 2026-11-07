@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { bindLogger } from "@/lib/logger";
 import { getRequestId } from "@/lib/request-id";
 import { buildOrphanReport, listStoredPublicIds } from "@/lib/photos/cloudinary";
-import { readLastBackupAt } from "@/lib/health/service";
+import { latestBackupFinishedAt } from "@/lib/health/service";
 
 // The daily maintenance cron (file 07 §5). Vercel Cron sends
 // Authorization: Bearer <CRON_SECRET>; manual calls may use the same
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   // 2. Backup staleness. Manifests live on the family PC — on the hosting
   // platform lastBackupAt is null and staleness is unknown (not a false
   // alarm). The PC-side backup command carries the local check.
-  const lastBackupAt = readLastBackupAt();
+  const lastBackupAt = await latestBackupFinishedAt();
   const backupStale =
     lastBackupAt === null
       ? null

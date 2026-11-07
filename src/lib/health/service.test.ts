@@ -1,49 +1,59 @@
-import { expect, test, vi, afterEach } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { readLastBackupAt, getHealth } from "./service";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { getHealth, latestBackupFinishedAt } from "./service";
+import { prisma } from "@/lib/db";
+
+// Platform-side truth (Phase 2 PR 13): lastBackupAt comes from the newest
+// BackupReport row — the manifest the backup POSTed home — not from the
+// local filesystem, which the hosting platform never sees.
+
+beforeEach(async () => {
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE "BackupReport", "Item" CASCADE`);
+});
 
 afterEach(() => vi.restoreAllMocks());
 
-test("readLastBackupAt finds the newest manifest's finishedAt", () => {
-  const base = mkdtempSync(path.join(tmpdir(), "health-"));
-  try {
-    mkdirSync(path.join(base, "2026-11-06-02"));
-    writeFileSync(
-      path.join(base, "2026-11-06-02", "manifest.json"),
-      JSON.stringify({ finishedAt: "2026-11-06T18:00:00.000Z" })
-    );
-    mkdirSync(path.join(base, "2026-11-07-01"));
-    writeFileSync(
-      path.join(base, "2026-11-07-01", "manifest.json"),
-      JSON.stringify({ finishedAt: "2026-11-07T09:30:00.000Z" })
-    );
-    expect(readLastBackupAt(base)).toBe("2026-11-07T09:30:00.000Z");
-  } finally {
-    rmSync(base, { recursive: true, force: true });
-  }
+test("latestBackupFinishedAt reads the newest report's finishedAt", async () => {
+  await prisma.backupReport.create({
+    data: {
+      manifest: { finishedAt: "2026-11-06T18:00:00.000Z" },
+      sha256: "older",
+    },
+  });
+  await prisma.backupReport.create({
+    data: {
+      manifest: { finishedAt: "2026-11-07T09:30:00.000Z" },
+      sha256: "newer",
+    },
+  });
+  expect(await latestBackupFinishedAt()).toBe("2026-11-07T09:30:00.000Z");
 });
 
-test("readLastBackupAt: no backups folder, or a folder without a manifest, is null", () => {
-  expect(readLastBackupAt(path.join(tmpdir(), "health-nothing-here"))).toBeNull();
-  const base = mkdtempSync(path.join(tmpdir(), "health-"));
-  try {
-    mkdirSync(path.join(base, "2026-11-07-01"));
-    expect(readLastBackupAt(base)).toBeNull();
-  } finally {
-    rmSync(base, { recursive: true, force: true });
-  }
+test("latestBackupFinishedAt is null when no backup has reported", async () => {
+  expect(await latestBackupFinishedAt()).toBeNull();
 });
 
-test("getHealth reports the live test database and item counts by state", async () => {
+test("getHealth reports the live test database and reflects the reported backup", async () => {
+  await prisma.backupReport.create({
+    data: {
+      manifest: { finishedAt: "2026-11-07T09:30:00.000Z" },
+      sha256: "reported",
+    },
+  });
   const report = await getHealth();
   expect(report.db).toBe("up");
   expect(report.status).toBe("ok");
   expect(typeof report.items).toBe("object");
-  // The project backups/ folder may hold real smoke-run manifests — any
-  // value present must parse as a date; null is equally fine.
-  expect(
-    report.lastBackupAt === null || !Number.isNaN(Date.parse(report.lastBackupAt))
-  ).toBe(true);
+  expect(report.lastBackupAt).toBe("2026-11-07T09:30:00.000Z");
+});
+
+test("getHealth degrades to db:down when the database is unreachable", async () => {
+  vi.spyOn(
+    await import("@/lib/db").then((m) => m.prisma),
+    "$queryRaw"
+  ).mockImplementation(() => {
+    throw new Error("connection refused");
+  });
+  const report = await getHealth();
+  expect(report.db).toBe("down");
+  expect(report.status).toBe("degraded");
 });

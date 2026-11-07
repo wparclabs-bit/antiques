@@ -1,13 +1,11 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import path from "node:path";
 import { prisma } from "@/lib/db";
 import { isPhotoStorageConfigured } from "@/lib/photos/cloudinary";
 
 // The public health report (file 06 §11): liveness facts only — no user
-// data, no finance data. lastBackupAt reads the newest manifest from the
-// local backups/ folder: manifests live where backups live (the family
-// PC), so on the hosting platform this is null by design until a backup
-// state row exists (noted deviation, Phase 2 PR 7).
+// data, no finance data. lastBackupAt comes from the newest BackupReport
+// row: each backup run POSTs its manifest home (PR 13), so the platform
+// reads platform-side truth. The PC's backups/ folder remains the PC-side
+// truth and is never read here.
 export type HealthReport = {
   status: "ok" | "degraded";
   db: "up" | "down";
@@ -16,27 +14,14 @@ export type HealthReport = {
   items: Record<string, number>;
 };
 
-export function readLastBackupAt(
-  base = path.join(process.cwd(), "backups")
-): string | null {
-  try {
-    const folders = readdirSync(base)
-      .filter((name) => /^\d{4}-\d{2}-\d{2}-\d{2}$/.test(name))
-      .sort()
-      .reverse();
-    for (const folder of folders) {
-      const manifestPath = path.join(base, folder, "manifest.json");
-      if (existsSync(manifestPath)) {
-        const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-          finishedAt?: string;
-        };
-        return manifest.finishedAt ?? null;
-      }
-    }
-    return null;
-  } catch {
-    return null;
-  }
+// The finishedAt of the most recently REPORTED backup — null when no
+// backup has reported yet.
+export async function latestBackupFinishedAt(): Promise<string | null> {
+  const latest = await prisma.backupReport.findFirst({
+    orderBy: { receivedAt: "desc" },
+  });
+  const manifest = latest?.manifest as { finishedAt?: string } | undefined;
+  return manifest?.finishedAt ?? null;
 }
 
 export async function getHealth(): Promise<HealthReport> {
@@ -59,7 +44,7 @@ export async function getHealth(): Promise<HealthReport> {
     status: db === "up" ? "ok" : "degraded",
     db,
     cloudinary: isPhotoStorageConfigured() ? "configured" : "unset",
-    lastBackupAt: readLastBackupAt(),
+    lastBackupAt: await latestBackupFinishedAt(),
     items,
   };
 }

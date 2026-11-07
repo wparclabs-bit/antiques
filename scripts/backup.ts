@@ -15,6 +15,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { prisma } from "../src/lib/db";
+import { bindLogger } from "../src/lib/logger";
 import {
   backupBaseFolder,
   buildBackupPlan,
@@ -336,6 +337,39 @@ async function main() {
   } else {
     process.stdout.write(
       "Offsite copy skipped — set OFFSITE_REMOTE and AGE_RECIPIENT to enable (RUNBOOK §4).\n"
+    );
+  }
+
+  // Phase 2 PR 13: the report channel — the platform's health endpoint and
+  // staleness watch read the newest BackupReport row, so the backup reports
+  // itself home. A failed POST is a logged warning, NEVER a failed backup.
+  const reportUrl =
+    process.env.BACKUP_REPORT_URL ??
+    "https://antiques-nine.vercel.app/api/cron/backup-report";
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret) {
+    try {
+      const response = await fetch(reportUrl, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${cronSecret}`,
+        },
+        body: JSON.stringify(manifest),
+      });
+      if (!response.ok) {
+        throw new Error(`status ${response.status}`);
+      }
+      process.stdout.write("Backup report delivered to the platform.\n");
+    } catch (error) {
+      bindLogger("backup", null).warn("backup.reportFailed", {
+        reportUrl,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+  } else {
+    process.stdout.write(
+      "Backup report skipped — set CRON_SECRET to enable (the same secret the cron uses).\n"
     );
   }
 

@@ -127,6 +127,14 @@ correlation id attached. No performance tracing, no session replay.
 5-minute interval, monitor = `https://antiques-nine.vercel.app/api/health`
 (HTTP). Alerts land in your inbox when the pulse stops.
 
+**Report channel (PR 13)**: every backup run also POSTs its manifest to
+`/api/cron/backup-report` — the secret is `CRON_SECRET`, the same
+generated secret the cron uses (copy it from %TEMP%\cron-secret.txt into
+`.env`). That is how **/api/health**'s backup timestamp becomes platform
+truth: the health endpoint reads the newest reported manifest, not the
+PC's files. A failed report is a logged warning and never fails the
+backup. The platform keeps the last 14 reports.
+
 **Maintenance cron**: a daily Vercel cron (`/api/cron/maintenance`,
 03:00 UTC, secret-gated by `CRON_SECRET`) purges expired sessions, checks
 backup staleness, and runs a read-only Cloudinary orphan report — it never

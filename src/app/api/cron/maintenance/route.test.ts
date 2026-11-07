@@ -6,10 +6,9 @@ vi.mock("next/server", async () => (await import("@/test/browser-transport")).ne
 import { GET } from "./route";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
-import * as healthService from "@/lib/health/service";
 
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE "User", "Session" CASCADE`);
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE "User", "Session", "BackupReport" CASCADE`);
   vi.stubEnv("CRON_SECRET", "test-cron-secret");
 });
 
@@ -72,23 +71,28 @@ test("the orphan report is read-only and says unknown (null) when storage is unr
   expect(body.orphans).toBeNull();
 });
 
-test("backup staleness: unknown manifest → null, old manifest → stale", async () => {
-  // Unknown (like the hosting platform, where manifests do not exist).
-  vi.spyOn(healthService, "readLastBackupAt").mockReturnValueOnce(null);
+test("backup staleness: no report -> null, old report -> stale, fresh -> not", async () => {
+  // Unknown (no report has ever landed — like before the first backup).
   const unknown = await call("test-cron-secret");
   expect(((await unknown.json()) as { backup: { stale: boolean | null } }).backup.stale).toBeNull();
 
-  // A 40-hour-old backup crosses the 36-hour line.
-  vi.spyOn(healthService, "readLastBackupAt").mockReturnValueOnce(
-    new Date(Date.now() - 40 * 60 * 60 * 1000).toISOString()
-  );
+  // A report whose backup finished 40 hours ago crosses the 36-hour line.
+  await prisma.backupReport.create({
+    data: {
+      manifest: { finishedAt: new Date(Date.now() - 40 * 60 * 60 * 1000).toISOString() },
+      sha256: "old",
+    },
+  });
   const stale = await call("test-cron-secret");
   expect(((await stale.json()) as { backup: { stale: boolean | null } }).backup.stale).toBe(true);
 
   // A 2-hour-old backup does not.
-  vi.spyOn(healthService, "readLastBackupAt").mockReturnValueOnce(
-    new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-  );
+  await prisma.backupReport.create({
+    data: {
+      manifest: { finishedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
+      sha256: "fresh",
+    },
+  });
   const fresh = await call("test-cron-secret");
   expect(((await fresh.json()) as { backup: { stale: boolean | null } }).backup.stale).toBe(false);
 });

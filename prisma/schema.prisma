@@ -343,6 +343,17 @@ model AuditEvent {
   @@index([createdAt])
 }
 
+// The backup's self-report (Phase 2 PR 13): each backup run POSTs its
+// manifest home, so the platform-side health endpoint and the staleness
+// watch read platform-side truth instead of guessing. The PC's local
+// backups/ folder remains the PC-side truth. Purge keeps the last 14.
+model BackupReport {
+  id         String   @id @default(cuid())
+  receivedAt DateTime @default(now())
+  manifest   Json
+  sha256     String
+}
+
 // Singleton row (id "main") holding the Owner's pricing settings: the margin
 // applied on top of costs, and the one editable FX rate (spec story 32) that
 // converts between IDR costs and marketplace-currency prices. No live
