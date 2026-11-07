@@ -5,6 +5,10 @@ import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { revalidateItemPages } from "@/lib/revalidate";
 
+// The family records from Indonesia (UTC+7) — see the sales module's note:
+// a post date may sit up to 14 hours in the future without being a typo.
+const FUTURE_DATE_SLACK_MS = 14 * 60 * 60 * 1000;
+
 // The Posting Log (ticket 08, spec story 34) — where and when each Item
 // was posted, so marketing effort is visible and never repeated by
 // accident. The family records together (ADR-0003, one role): writes and
@@ -67,7 +71,7 @@ export async function recordSocialPost(
   if (!postedOn) {
     return { error: "Enter the date this was posted." };
   }
-  if (postedOn.getTime() > Date.now() + 14 * 60 * 60 * 1000) {
+  if (postedOn.getTime() > Date.now() + FUTURE_DATE_SLACK_MS) {
     return { error: "The posting date cannot be in the future." };
   }
 

@@ -55,6 +55,18 @@ export const CURRENCIES = ["USD", "EUR", "GBP", "IDR", "SGD", "JPY"] as const;
 // reads a currency validates against this.
 export const CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
 
+// The one currency rule every money-reading action shares: exactly three
+// ASCII letters, folded to uppercase by hand. Callers trim; this owns the
+// rest. The raw-value check comes FIRST because a locale-aware
+// toUpperCase() folds "ı" (U+0131) into ASCII "I" — "ısd" became "USD" —
+// and a Kelvin sign survives uppercasing intact.
+export function parseCurrencyCode(raw: string): string | null {
+  if (!/^[A-Za-z]{3}$/.test(raw)) return null;
+  return raw.replace(/[a-z]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 32)
+  );
+}
+
 // What "a price" means, spelled once — every form action that reads one
 // validates against this: digits with up to two decimals, as marketplaces
 // pay. (Actions reject 0 where a price must be positive; this fixes the

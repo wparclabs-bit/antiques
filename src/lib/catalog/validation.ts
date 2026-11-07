@@ -31,6 +31,11 @@ function parseAttribute(
 ): { value: string | number } | { error: string } {
   if (field.type === "number") {
     const value = Number(raw);
+    // Batch C: the bound is checked first, so Infinity takes the
+    // realistic-number message too — 1e400 used to reach the floor math.
+    if (value > 1_000_000) {
+      return { error: `Enter a smaller, realistic number.` };
+    }
     if (!Number.isFinite(value) || value <= 0) {
       return { error: `Enter a number greater than zero.` };
     }
@@ -57,6 +62,11 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
   else if (name.length > MAX_TEXT_LENGTH)
     fieldErrors.name = "Keep the name under 500 characters.";
 
+  // Batch C: the long optional fields get the same 500-character cap as
+  // the name — they used to be stored trimmed but uncapped.
+  if (nameAlt.length > MAX_TEXT_LENGTH)
+    fieldErrors.nameAlt = "Keep the English name under 500 characters.";
+
   const category = String(formData.get("category") ?? "");
   if (!CATEGORY_TEMPLATES.some((t) => t.id === category)) {
     fieldErrors.category = "Choose a category.";
@@ -81,6 +91,16 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
     }
   }
 
+  const conditionNotes = String(formData.get("conditionNotes") ?? "").trim();
+  const provenance = String(formData.get("provenance") ?? "").trim();
+  const provenanceAlt = String(formData.get("provenanceAlt") ?? "").trim();
+  if (conditionNotes.length > MAX_TEXT_LENGTH)
+    fieldErrors.conditionNotes = "Keep the condition notes under 500 characters.";
+  if (provenance.length > MAX_TEXT_LENGTH)
+    fieldErrors.provenance = "Keep the story under 500 characters.";
+  if (provenanceAlt.length > MAX_TEXT_LENGTH)
+    fieldErrors.provenanceAlt = "Keep the English story under 500 characters.";
+
   if (Object.keys(fieldErrors).length > 0) {
     return { ok: false, fieldErrors };
   }
@@ -91,10 +111,6 @@ export function validateItemForm(formData: FormData): ValidatedItemForm {
   const flagValues = formData.getAll("fiftyYearsOld");
   const fiftyYearsOld =
     flagValues.length === 0 ? true : flagValues.includes("on");
-
-  const conditionNotes = String(formData.get("conditionNotes") ?? "").trim();
-  const provenance = String(formData.get("provenance") ?? "").trim();
-  const provenanceAlt = String(formData.get("provenanceAlt") ?? "").trim();
 
   return {
     ok: true,

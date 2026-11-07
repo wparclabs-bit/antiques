@@ -3,7 +3,7 @@
 import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { CURRENCY_CODE_PATTERN, MONEY_PATTERN } from "@/lib/catalog/display";
+import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { ensureShippingSeed, readPricingDefaults } from "@/lib/shipping/seed";
 import { shippingMeasurements } from "@/lib/shipping/estimates";
 import { exportGateBlocks, SKBCB_BLOCKED_MESSAGE } from "@/lib/lifecycle/lifecycle";
@@ -45,7 +45,7 @@ export async function recordListing(
   const itemId = String(formData.get("itemId") ?? "");
   const marketplaceId = String(formData.get("marketplaceId") ?? "");
   const priceRaw = String(formData.get("price") ?? "").trim();
-  const currency = String(formData.get("currency") ?? "").trim().toUpperCase();
+  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
 
   const item = await prisma.item.findUnique({ where: { id: itemId } });
   if (!item) {
@@ -63,7 +63,7 @@ export async function recordListing(
   if (!MONEY_PATTERN.test(priceRaw) || Number(priceRaw) === 0) {
     return { error: "Enter the price as a positive number with up to 2 decimals." };
   }
-  if (!CURRENCY_CODE_PATTERN.test(currency)) {
+  if (!currency) {
     return { error: "Enter the 3-letter currency code the marketplace pays in." };
   }
 

@@ -324,3 +324,98 @@ test("sold-search links for a watch include brand and model", async () => {
     "https://www.ebay.com/sch/i.html?_nkw=Diver%20200m%20Seiko%20SKX007&LH_Sold=1&LH_Complete=1"
   );
 });
+
+// ---------------------------------------------------------------------------
+// Batch C (docs/architecture/14_PHASE1_EXECUTION_PLAN.md PR 3): the
+// comparable's 14-hour date slack (the sales/social rule, aligned),
+// whitespace-rejecting URLs, the notes cap, and ASCII currency folding.
+// The boundary tests run against a fake clock — a date-only input makes the
+// real-time-of-day boundary flaky, and flaky is worse than absent.
+// ---------------------------------------------------------------------------
+
+import { addComparable as addComparableAction } from "@/lib/valuation/actions";
+
+function datePlusHours(hours: number): string {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+test("a comparable sold today (UTC) is accepted", async () => {
+  await signInAsOwner();
+  const itemId = await createCabinet();
+  const result = await addComparableAction(
+    initial,
+    form({ ...GOOD_COMP, itemId, soldOn: datePlusHours(0) })
+  );
+  expect(result.error).toBeNull();
+});
+
+test("the 14-hour slack boundary: +12h passes, +36h fails (fake clock)", async () => {
+  // Fake now = 2026-11-07T12:00Z. soldOn 2026-11-08 puts the sale midnight
+  // 12h ahead (inside the slack — and REJECTED by the old zero-slack code,
+  // which is the WIB-morning bug); 2026-11-09 puts it 36h ahead (a typo).
+  vi.useFakeTimers({ now: new Date("2026-11-07T12:00:00Z"), toFake: ["Date"] });
+  try {
+    await signInAsOwner();
+    const itemId = await createCabinet();
+
+    const inside = await addComparableAction(
+      initial,
+      form({ ...GOOD_COMP, itemId, soldOn: "2026-11-08" })
+    );
+    expect(inside.error).toBeNull();
+
+    const outside = await addComparableAction(
+      initial,
+      form({ ...GOOD_COMP, itemId, soldOn: "2026-11-09" })
+    );
+    expect(outside.error).toBe("The sold date cannot be in the future.");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a URL with interior whitespace is refused", async () => {
+  await signInAsOwner();
+  const itemId = await createCabinet();
+  const result = await addComparableAction(
+    initial,
+    form({ ...GOOD_COMP, itemId, url: "https://example com/itm/1" })
+  );
+  expect(result.error).toBe("The link must start with http:// or https://.");
+});
+
+test("notes over 500 characters are refused; 500 is fine", async () => {
+  await signInAsOwner();
+  const itemId = await createCabinet();
+
+  const atLimit = await addComparableAction(
+    initial,
+    form({ ...GOOD_COMP, itemId, notes: "a".repeat(500) })
+  );
+  expect(atLimit.error).toBeNull();
+
+  const tooLong = await addComparableAction(
+    initial,
+    form({ ...GOOD_COMP, itemId, notes: "a".repeat(501) })
+  );
+  expect(tooLong.error).toBe("Keep notes under 500 characters.");
+});
+
+test("currency folds ASCII-only: 'ısd' refused, 'usd' stored as USD", async () => {
+  await signInAsOwner();
+  const itemId = await createCabinet();
+
+  const lookalike = await addComparableAction(
+    initial,
+    form({ ...GOOD_COMP, itemId, currency: "ısd" })
+  );
+  expect(lookalike.error).toBe("Enter the 3-letter currency code, e.g. USD or EUR.");
+
+  const lowercase = await addComparableAction(
+    initial,
+    form({ ...GOOD_COMP, itemId, currency: "usd" })
+  );
+  expect(lowercase.error).toBeNull();
+  const rows = await getComparables(itemId);
+  expect(rows[0]?.currency).toBe("USD");
+});

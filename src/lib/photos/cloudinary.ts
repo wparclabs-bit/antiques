@@ -197,6 +197,11 @@ export function photoUploadProblem(files: File[]): string | null {
     return `Upload up to ${MAX_PHOTOS_PER_UPLOAD} photos at a time.`;
   }
   for (const file of files) {
+    // Batch C: SVGs pass the image/ prefix check but can carry scripts —
+    // refuse them explicitly before the prefix rule.
+    if (file.type === "image/svg+xml") {
+      return `"${file.name}" is not a supported image format.`;
+    }
     if (!file.type.startsWith("image/")) {
       return `"${file.name}" is not an image.`;
     }

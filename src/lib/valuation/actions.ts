@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { CURRENCY_CODE_PATTERN, MONEY_PATTERN } from "@/lib/catalog/display";
+import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { buildSoldSearchLinks } from "./search-links";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -42,6 +42,11 @@ export type ValuationView = {
 
 const MAX_TEXT_LENGTH = 200;
 const MAX_URL_LENGTH = 500;
+// The family records from Indonesia (UTC+7): a "today" sale posted before
+// 07:00 WIB is still yesterday in UTC, so a sold date may sit up to 14 hours
+// in the future without being a typo. Same rule as the sales/social modules.
+const FUTURE_DATE_SLACK_MS = 14 * 60 * 60 * 1000;
+const MAX_NOTES_LENGTH = 500;
 
 function itemAttributes(item: { attributes: Prisma.JsonValue }) {
   return (item.attributes ?? {}) as Record<string, string | number>;
@@ -67,15 +72,16 @@ export async function addComparable(
   const url = String(formData.get("url") ?? "").trim();
   const soldOn = String(formData.get("soldOn") ?? "").trim();
   const price = String(formData.get("price") ?? "").trim();
-  const currency = String(formData.get("currency") ?? "")
-    .trim()
-    .toUpperCase();
+  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
   const notes = String(formData.get("notes") ?? "").trim();
 
   if (!source || source.length > MAX_TEXT_LENGTH) {
     return { error: "Enter where the sale happened (e.g. eBay)." };
   }
-  if (url && (!/^https?:\/\//.test(url) || url.length > MAX_URL_LENGTH)) {
+  if (notes.length > MAX_NOTES_LENGTH) {
+    return { error: "Keep notes under 500 characters." };
+  }
+  if (url && (!/^https?:\/\/\S+$/.test(url) || url.length > MAX_URL_LENGTH)) {
     return { error: "The link must start with http:// or https://." };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(soldOn)) {
@@ -85,13 +91,13 @@ export async function addComparable(
   if (Number.isNaN(soldAt.getTime())) {
     return { error: "Enter the date the item sold." };
   }
-  if (soldAt.getTime() > Date.now()) {
+  if (soldAt.getTime() > Date.now() + FUTURE_DATE_SLACK_MS) {
     return { error: "The sold date cannot be in the future." };
   }
   if (!MONEY_PATTERN.test(price)) {
     return { error: "Enter the sold price as a number, up to 2 decimals." };
   }
-  if (!CURRENCY_CODE_PATTERN.test(currency)) {
+  if (!currency) {
     return { error: "Enter the 3-letter currency code, e.g. USD or EUR." };
   }
 
@@ -142,9 +148,7 @@ export async function setValuation(
 
   const minPrice = String(formData.get("minPrice") ?? "").trim();
   const maxPrice = String(formData.get("maxPrice") ?? "").trim();
-  const currency = String(formData.get("currency") ?? "")
-    .trim()
-    .toUpperCase();
+  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
 
   if (!MONEY_PATTERN.test(minPrice) || !MONEY_PATTERN.test(maxPrice)) {
     return { error: "Enter both prices as numbers, up to 2 decimals." };
@@ -152,7 +156,7 @@ export async function setValuation(
   if (Number(maxPrice) < Number(minPrice)) {
     return { error: "The maximum must be at least the minimum." };
   }
-  if (!CURRENCY_CODE_PATTERN.test(currency)) {
+  if (!currency) {
     return { error: "Enter the 3-letter currency code, e.g. USD or EUR." };
   }
 

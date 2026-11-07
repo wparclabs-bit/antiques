@@ -2,9 +2,14 @@
 
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { CURRENCY_CODE_PATTERN, MONEY_PATTERN } from "@/lib/catalog/display";
+import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { revalidateItemPages } from "@/lib/revalidate";
 import { photoVariantUrl } from "@/lib/photos/cloudinary";
+
+// The family records from Indonesia (UTC+7): a "today" sale posted before
+// 07:00 WIB is still yesterday in UTC, so a sale date may sit up to 14 hours
+// in the future without being a typo.
+const FUTURE_DATE_SLACK_MS = 14 * 60 * 60 * 1000;
 import type { MarketplaceRegion } from "@/generated/prisma/enums";
 
 // The Sale (ticket 07) is the recorded outcome of selling: the actual price
@@ -52,14 +57,14 @@ export async function recordSale(
   }
 
   const priceRaw = String(formData.get("price") ?? "").trim();
-  const currency = String(formData.get("currency") ?? "").trim().toUpperCase();
+  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
   const marketplaceId = String(formData.get("marketplaceId") ?? "");
   const soldOnRaw = String(formData.get("soldOn") ?? "").trim();
 
   if (!MONEY_PATTERN.test(priceRaw) || Number(priceRaw) === 0) {
     return { error: "Enter the sale price as a positive number, up to 2 decimals." };
   }
-  if (!CURRENCY_CODE_PATTERN.test(currency)) {
+  if (!currency) {
     return { error: "Enter the 3-letter currency code the buyer paid in." };
   }
 
@@ -76,8 +81,8 @@ export async function recordSale(
   }
   // The family records sales from Indonesia (UTC+7): early on their morning,
   // today's date at UTC midnight is still ahead of the server clock. The
-  // slack lets every timezone record today; a typo'd future date is caught.
-  if (soldOn.getTime() > Date.now() + 14 * 60 * 60 * 1000) {
+  // The slack lets every timezone record today; a typo'd future date is caught.
+  if (soldOn.getTime() > Date.now() + FUTURE_DATE_SLACK_MS) {
     return { error: "The sale date cannot be in the future." };
   }
 
