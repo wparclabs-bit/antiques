@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { buildSoldSearchLinks } from "./search-links";
+import { listComparables as serviceListComparables } from "@/lib/valuation/service";
 import type { Prisma } from "@/generated/prisma/client";
 
 // Pricing evidence and pricing judgment are family business (spec stories
@@ -178,21 +179,12 @@ export async function setValuation(
 export async function getComparables(
   itemId: string
 ): Promise<ComparableView[]> {
-  await requireUser();
+  const user = await requireUser();
 
-  const rows = await prisma.comparable.findMany({
-    where: { itemId },
-    orderBy: { soldOn: "desc" },
-  });
-  return rows.map((row) => ({
-    id: row.id,
-    source: row.source,
-    url: row.url,
-    soldOn: row.soldOn,
-    price: Number(row.price),
-    currency: row.currency,
-    notes: row.notes,
-  }));
+  // Phase 3 PR 3.4: delegates to the service (finance:read enforced for
+  // token principals there; the cockpit keeps its requireUser gate).
+  const rows = await serviceListComparables({ kind: "user", user }, itemId);
+  return rows ?? [];
 }
 
 export async function getValuation(itemId: string): Promise<ValuationView> {

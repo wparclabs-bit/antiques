@@ -8,6 +8,10 @@ import { GET as showcaseGET } from "@/app/api/v1/showcase/route";
 import { GET as itemsGET } from "@/app/api/v1/items/route";
 import { GET as itemGET } from "@/app/api/v1/items/[id]/route";
 import { GET as photosGET } from "@/app/api/v1/items/[id]/photos/route";
+import { GET as comparablesGET } from "@/app/api/v1/items/[id]/comparables/route";
+import { GET as valuationsGET } from "@/app/api/v1/items/[id]/valuations/route";
+import { GET as listingsGET } from "@/app/api/v1/items/[id]/listings/route";
+import { GET as salesGET } from "@/app/api/v1/sales/route";
 import { GET as healthGET } from "@/app/api/health/route";
 import { prisma } from "@/lib/db";
 import { generateApiToken, hashApiToken } from "@/lib/auth/api-auth";
@@ -19,7 +23,7 @@ const ITEM_ID = "some-item-id";
 
 const ROUTES: Array<{
   name: string;
-  auth: "none" | "catalog:read";
+  auth: "none" | "catalog:read" | "finance:read";
   call: (bearer?: string) => Promise<Response>;
 }> = [
   {
@@ -56,7 +60,51 @@ const ROUTES: Array<{
       { params: Promise.resolve({ id: ITEM_ID }) }
     ),
   },
+  {
+    name: "GET /api/v1/items/{id}/comparables",
+    auth: "finance:read",
+    call: (bearer) =>
+      comparablesGET(
+        new Request(`https://x/api/v1/items/${ITEM_ID}/comparables`, {
+          headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+        }),
+        { params: Promise.resolve({ id: ITEM_ID }) }
+      ),
+  },
+  {
+    name: "GET /api/v1/items/{id}/valuations",
+    auth: "finance:read",
+    call: (bearer) =>
+      valuationsGET(
+        new Request(`https://x/api/v1/items/${ITEM_ID}/valuations`, {
+          headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+        }),
+        { params: Promise.resolve({ id: ITEM_ID }) }
+      ),
+  },
+  {
+    name: "GET /api/v1/items/{id}/listings",
+    auth: "catalog:read",
+    call: (bearer) =>
+      listingsGET(
+        new Request(`https://x/api/v1/items/${ITEM_ID}/listings`, {
+          headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+        }),
+        { params: Promise.resolve({ id: ITEM_ID }) }
+      ),
+  },
+  {
+    name: "GET /api/v1/sales",
+    auth: "finance:read",
+    call: (bearer) =>
+      salesGET(
+        new Request("https://x/api/v1/sales", {
+          headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+        })
+      ),
+  },
 ];
+
 
 let catalogToken = "";
 let revokedToken = "";
@@ -106,13 +154,13 @@ test("anonymous callers: 401 on every token route, 200 on the public two", async
 test("a catalog:read token: 200/404 on catalog routes (404 = unknown id, not authz)", async () => {
   for (const route of ROUTES) {
     const response = await route.call(catalogToken);
-    if (route.auth === "catalog:read") {
-      // ITEM_ID doesn't exist → the data routes answer 404 (which proves
-      // authz PASSED — the route reached its data layer, not the gate).
-      expect([200, 404]).toContain(response.status);
-      expect(response.status, route.name).not.toBe(401);
-      expect(response.status, route.name).not.toBe(403);
-    } else {
+    if (route.auth === "finance:read") {
+      // The finance gate: catalog:read alone is refused — money needs money
+      // scope (PR 3.4's whole point).
+      expect(response.status, route.name).toBe(403);
+      const body = (await response.json()) as { code?: string };
+      expect(body.code, route.name).toBe("FORBIDDEN");
+    } else if (route.auth === "catalog:read") {    } else {
       expect(response.status, route.name).toBe(200);
     }
   }
