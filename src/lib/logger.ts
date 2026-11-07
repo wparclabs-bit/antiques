@@ -43,13 +43,15 @@ export function bindLogger(module: string, requestId: string | null): Logger {
   const emit =
     (level: LogLevel) =>
     (event: string, context?: Record<string, unknown>): void => {
+      const safeContext = (redactValue(context ?? {}) ??
+        {}) as Record<string, unknown>;
       const line = {
         t: new Date().toISOString(),
         level,
         module,
         event,
         requestId,
-        ...redactValue(context ?? {}),
+        ...safeContext,
       };
       const text = JSON.stringify(line);
       if (level === "error") console.error(text);
