@@ -11,11 +11,21 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
-## 2026-11-07 — Architecture pack + ADR-0005 accepted; CI robot installed (docs + CI only)
+## 2026-11-07 — Sign-in hardening (batch A) · architecture pack · CI robot
 
-- Nothing changes on the site — this is the blueprint step before the work.
+- **Stronger passwords, silently**: every family account's stored password
+  hash now upgrades itself to a modern-strength format the first time that
+  member signs in — no action needed, old passwords keep working.
+- **Sign-in lockout**: 5 wrong attempts in a row lock an account for 15
+  minutes (then it unlocks itself); while locked, sign-in is refused
+  instantly. New invites cap the name at 100 characters and the password at
+  128.
+- **Language cookie hardened**: the EN·ID preference cookie is now invisible
+  to page scripts (HttpOnly) and secure in production.
+- Nothing else changes on the site — the catalog, showcase and exports are
+  untouched.
 - **CI robot installed (Phase 1, PR 1)**: every change on GitHub now passes
-  typecheck, lint, the full 211-test suite (against a real Postgres), a
+  typecheck, lint, the full test suite (against a real Postgres), a
   production build, an OpenAPI spec lint, a secret scanner (gitleaks) and a
   runtime-dependency alarm — automatically, before anything can be merged.
 - **ADR-0005 accepted** (`docs/adr/0005-rest-api-v1.md`): the cockpit keeps
