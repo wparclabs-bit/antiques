@@ -13,6 +13,7 @@ ritual, sales research and the ledger category flow, verified by the Owner.
 
 ## 2026-11-07 — Sign-in hardening (batch A) · input caps (batch C) · photo/export resilience (batch E) · password management · architecture pack · CI robot
 
+- **Fix (second incident, same hour)**: the deployment bundle was silently including local-only folders (the backup archives among them). Deployments now carry an explicit exclusion list; the health endpoint correctly reports no backup timestamp on the platform — backups live on the family PC and the encrypted offsite copy, by design.
 - **Fix (incident, 2026-11-07)**: a Phase 2 change briefly redirected anonymous visitors — including the public Showcase and the health endpoint — to the login page. Caught by the deploy smoke within minutes; the gate is now pathname-scoped and pinned by regression tests. Any visitor who saw a login page on the Showcase address: it is fixed.
 - **The family archive keeps a tamper-evident diary (Phase 2 continues)**: cataloging, lifecycle steps and recorded sales now write an append-only audit entry in the very same transaction — who did what, before and after, tied to the same correlation id the logs use. A failed action writes nothing.
 - **Backups now verify themselves, and the app has a pulse**: every backup writes a manifest — when it ran, row counts per table, photo success/failure, and the checksum of the database dump. A public health endpoint (/api/health) reports the live status without exposing any private data.

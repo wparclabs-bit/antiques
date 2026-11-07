@@ -1,0 +1,25 @@
+# Local artifacts that must NEVER ride a deployment (data classification,
+# docs/architecture/08 §3): the backup archives are the CONFIDENTIAL class
+# wholesale, and the rest are local-only working files. Deployed code comes
+# from git; these live on the family PC only.
+backups
+.env
+.env.local
+.env*.local
+.scratch
+.claude
+.obsidian
+.zcode
+docs/tutoring
+Security-Hardening.md
+codebase-context.md
+CLEAN_CODE_REPORT.md
+SECURITY_AUDIT_REPORT.md
+semgrep-results*.json
+vibecop-*.json
+vibecop-scan-stderr.log
+scripts-dump-photos.ts
+reset-pw.local.mts
+*.key
+*.p12
+tsconfig.tsbuildinfo
