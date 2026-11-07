@@ -43,7 +43,7 @@ jobs:
       # already safe, this makes the guarantee explicit per plan file 10 §2).
       - name: Force LF on checkout (core.autocrlf false)
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -72,6 +72,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint the API v1 spec (0 errors required; warnings are improvement hints)
         run: npx --yes @redocly/cli@latest lint docs/architecture/04_OPENAPI.yaml
