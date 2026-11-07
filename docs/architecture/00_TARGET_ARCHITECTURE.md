@@ -182,8 +182,11 @@ Status recorded 2026-11-07 (Step-3 entry criterion ⑤, file `13` §3): each ope
 
 | Mark | Item | Status |
 | --- | --- | --- |
-| ASSUMPTION | Vercel Hobby allows 1–2 cron jobs (daily granularity); fallback = GitHub Actions scheduled workflow calling `/api/cron/*` with a secret. | **Open — Owner to verify** in the Vercel dashboard (project → CronJobs); due before the Phase 2 cron task ships. Fallback is fully specified, so Phase 2 cannot be blocked. |
-| ASSUMPTION | Neon free-plan point-in-time restore retention is ~1 day (file `07` §10 sets RPO from it). | **Open — Owner to verify** in the Neon console (history/restore settings); due before Phase 2 declares RPO. Either answer is workable: accept 24 h RPO or buy history retention. |
-| ASSUMPTION | All Cloudinary originals (incl. `antiques/certificates` SKBCB scans) are reachable via unsigned CDN URLs — audit lead ③. | **Open — Owner to verify** in the Cloudinary console; due before Phase 2 closes (ideally sooner). If already restricted, the Phase 5 signed-delivery task shrinks to verification. |
+| ASSUMPTION | Vercel Hobby allows 1–2 cron jobs (daily granularity); fallback = GitHub Actions scheduled workflow calling `/api/cron/*` with a secret. | **CLI-verified 2026-11-07** — `vercel cron ls` works on this project (feature accessible, 0 slots used); final empirical proof lands when PR 9's vercel.json cron config deploys. Fallback (GH Actions) stands. |
+| ASSUMPTION | Neon free-plan point-in-time restore retention is ~1 day (file `07` §10 sets RPO from it). | **Open — Owner to verify** in the Neon console; gates the PR 11 RPO declaration. Either answer is workable: accept 24 h RPO or buy history retention. |
+| ASSUMPTION | All Cloudinary originals (incl. `antiques/certificates` SKBCB scans) are reachable via unsigned CDN URLs — audit lead ③. | **Open — Owner to verify** in the Cloudinary console; gates Phase 5 scope only (not Phase 2 code). If already restricted, the signed-delivery task shrinks to verification. |
+| DECISION | Offsite drive for the encrypted backup copy (file `08` §6). | **Open — Owner choice; gates PR 9's offsite step** (cron + purges + orphan report ship regardless). |
+| DECISION | Sentry errors-only vs documented skip (file `06` §5). | **Open — Owner choice; gates PR 10**. |
+| DECISION | Uptime pinger (free tier) vs documented skip (file `06` §11). | **Open — Owner choice; stretch, may be skipped without loss.** |
 | UNKNOWN | Whether the family wants email at all (password reset today = seed/reset via PC + DB, documented in RUNBOOK). Blocks nothing; Phase 6 only. | Parked — no due date; revisit on demand. |
 | UNKNOWN | Marketplace auto-publishing appetite (ADR-0001 conversation). Shapes nothing in Phases 0–5. | Parked — no due date; revisit on demand. |

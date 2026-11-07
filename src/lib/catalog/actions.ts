@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidateItemPages } from "@/lib/revalidate";
+import { bindLogger } from "@/lib/logger";
+import { getRequestId } from "@/lib/request-id";
 import { prisma } from "@/lib/db";
 import { PhotoCapError, CatalogStateError } from "@/lib/catalog/errors";
 import { requireOwner, requireUser } from "@/lib/auth/session";
@@ -188,9 +190,10 @@ export async function catalogItem(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireUser();
+  const user = await requireUser();
 
   const itemId = String(formData.get("itemId") ?? "");
+  const log = bindLogger("catalog", await getRequestId());
   const item = await prisma.item.findUnique({
     where: { id: itemId },
     include: { _count: { select: { photos: true } } },
@@ -211,6 +214,7 @@ export async function catalogItem(
     photoCount: item._count.photos,
   });
   if (missing.length > 0) {
+    log.warn("item.catalog.refused", { itemId, missing });
     return {
       error: `Still needed before this can be Cataloged: ${missing.join(", ")}.`,
     };
@@ -252,10 +256,12 @@ export async function catalogItem(
     });
   } catch (error) {
     if (error instanceof CatalogStateError) {
+      log.warn("item.catalog.refused", { itemId, reason: error.message });
       return { error: error.message };
     }
     throw error;
   }
+  log.info("item.cataloged", { itemId, actorId: user.id });
   revalidateItemPages(itemId);
   return { error: null };
 }

@@ -17,7 +17,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { signIn, inviteFamilyMember, signOut } from "@/lib/auth/actions";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { getSessionUser } from "@/lib/auth/session";
-import { cookieStore } from "@/test/browser-transport";
+import { cookieStore, headerStore } from "@/test/browser-transport";
 
 function form(fields: Record<string, string>) {
   const fd = new FormData();
@@ -450,4 +450,24 @@ test("resetFamilyMemberPassword without a session is rejected", async () => {
   await expect(
     resetFamilyMemberPassword({ error: null, message: null }, pwForm({ userId: "any", next: "new-password-99", confirm: "new-password-99" }))
   ).rejects.toThrow(ForbiddenError);
+});
+
+test('phase 2: the request header requestId rides the sign-in log lines', async () => {
+  headerStore.set('x-request-id', 'req_test_log');
+  const lines: string[] = [];
+  const logSpy = vi.spyOn(console, 'log').mockImplementation((m) => lines.push(String(m)));
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation((m) => lines.push(String(m)));
+
+  const owner = await createUser({ email: 'loggy@test.local', password: 'owner-password-1' });
+  const result = await signIn({ error: null }, form({ email: owner.email, password: 'wrong' }));
+  expect(result.error).toBeTruthy();
+
+  logSpy.mockRestore();
+  warnSpy.mockRestore();
+  headerStore.clear();
+
+  const parsed = lines.filter((l) => l.includes('signIn.')).map((l) => JSON.parse(l));
+  expect(parsed.length).toBeGreaterThan(0);
+  expect(parsed.every((p) => p.requestId === 'req_test_log')).toBe(true);
+  expect(parsed.some((p) => p.event === 'signIn.badPassword')).toBe(true);
 });

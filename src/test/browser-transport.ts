@@ -10,6 +10,10 @@
 // The "browser": session cookie -> session token value.
 export const cookieStore = new Map<string, string>();
 
+// The request header bag (phase 2): request IDs. Keys are stored and read
+// lower-case, like real Headers.
+export const headerStore = new Map<string, string>();
+
 export const nextHeaders = {
   cookies: async () => ({
     get: (name: string) =>
@@ -19,6 +23,9 @@ export const nextHeaders = {
       else cookieStore.set(arg.name, arg.value);
     },
     delete: (name: string) => cookieStore.delete(name),
+  }),
+  headers: async () => ({
+    get: (name: string) => headerStore.get(name.toLowerCase()) ?? null,
   }),
 };
 

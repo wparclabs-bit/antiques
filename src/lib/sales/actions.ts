@@ -5,6 +5,8 @@ import { requireOwner, requireUser } from "@/lib/auth/session";
 import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { revalidateItemPages } from "@/lib/revalidate";
 import { photoVariantUrl } from "@/lib/photos/cloudinary";
+import { bindLogger } from "@/lib/logger";
+import { getRequestId } from "@/lib/request-id";
 
 // The family records from Indonesia (UTC+7): a "today" sale posted before
 // 07:00 WIB is still yesterday in UTC, so a sale date may sit up to 14 hours
@@ -33,9 +35,10 @@ export async function recordSale(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireOwner();
+  const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
+  const log = bindLogger("sales", await getRequestId());
   const item = await prisma.item.findUnique({ where: { id: itemId } });
   if (!item) {
     return { error: "Item not found." };
@@ -114,6 +117,7 @@ export async function recordSale(
       : []),
   ]);
 
+  log.info("sale.recorded", { itemId, actorId: user.id, amount: priceRaw, currency });
   revalidateItemPages(itemId);
   return { error: null };
 }

@@ -18,6 +18,8 @@ import {
   requireOwner,
   setSessionCookie,
 } from "@/lib/auth/session";
+import { bindLogger } from "@/lib/logger";
+import { getRequestId } from "@/lib/request-id";
 
 // Form actions return this so the page can show what went wrong.
 export type AuthFormState = { error: string | null };
@@ -46,6 +48,11 @@ export async function signIn(
     .toLowerCase();
   const password = String(formData.get("password") ?? "");
 
+  // Phase 2: every sign-in attempt is logged with the request's correlation
+  // id — lockouts and failures become greppable, successes attributable.
+  const requestId = await getRequestId();
+  const log = bindLogger("auth", requestId);
+
   const user = email
     ? await prisma.user.findUnique({ where: { email } })
     : null;
@@ -54,17 +61,20 @@ export async function signIn(
   // path costs nothing and leaks nothing new (the caller already knew the
   // email). Timing no longer needs protecting on this path.
   if (user?.lockedUntil && user.lockedUntil > new Date()) {
+    log.warn("signIn.locked", { email });
     return { error: SIGN_IN_LOCKOUT_MESSAGE };
   }
 
   if (!user) {
     // Unknown email: burn one scrypt verify so the response time matches a
     // real attempt, then fail with the deliberately vague message.
+    log.warn("signIn.unknownEmail", { email });
     await verifyPassword(password, DUMMY_PASSWORD_HASH);
     return { error: "Invalid email or password." };
   }
 
   if (!(await verifyPassword(password, user.passwordHash))) {
+    log.warn("signIn.badPassword", { email });
     await registerFailedSignIn(user);
     return { error: "Invalid email or password." };
   }
@@ -84,11 +94,13 @@ export async function signIn(
         where: { id: user.id },
         data: { passwordHash: upgraded },
       });
+      log.info("signIn.hashUpgraded", { email });
     } catch {
       // Deliberately swallowed — see the comment above.
     }
   }
 
+  log.info("signIn.success", { email });
   setSessionCookie(await createSession(user.id));
   redirect("/family");
 }
