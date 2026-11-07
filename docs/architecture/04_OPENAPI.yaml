@@ -989,7 +989,20 @@ components:
             cleared: { type: boolean }
             certificateNumber: { type: [string, "null"] }
             hasScan: { type: boolean }
+            scanUrl:
+              type: [string, "null"]
+              description: Display-variant URL of the stored certificate scan
           required: [cleared, hasScan]
+        photos:
+          type: array
+          description: Stored photos in position order, display-variant URLs
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              url: { type: [string, "null"] }
+              position: { type: integer }
+            required: [id, position]
         photoCount: { type: integer }
         topRank: { type: [integer, "null"] }
         _omitted:
@@ -1208,12 +1221,39 @@ components:
         name: { type: string }
         createdAt: { type: string, format: date-time }
       required: [id, name]
+    ItemSummary:
+      type: object
+      description: The catalog-list row (Phase 3 slice) — the full Item DTO arrives with the write endpoints' richer views
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { $ref: "#/components/schemas/ItemCategory" }
+        state: { $ref: "#/components/schemas/ItemState" }
+        fiftyYearsOld: { type: boolean }
+        photoCount: { type: integer }
+        thumbnailUrl: { type: [string, "null"] }
+        costBasisIdr:
+          type: [integer, "null"]
+          description: Omitted unless the token holds finance:read
+        slug: { type: [string, "null"] }
+        provenance: { type: [string, "null"] }
+        sale:
+          type: [object, "null"]
+          description: Omitted unless the token holds finance:read
+          properties:
+            price: { type: number }
+            currency: { type: string }
+            marketplaceName: { type: string }
+        _omitted:
+          type: array
+          description: Field groups removed because the token lacks their scope
+          items: { type: string, enum: [finance] }
     ItemPage:
       type: object
       properties:
         data:
           type: array
-          items: { $ref: "#/components/schemas/Item" }
+          items: { $ref: "#/components/schemas/ItemSummary" }
         meta: { $ref: "#/components/schemas/CursorMeta" }
       required: [data, meta]
     SalePage:
