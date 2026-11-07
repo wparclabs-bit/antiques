@@ -178,10 +178,12 @@ Every Phase-6 item in file `11` sits on the right-hand column; nothing there is 
 
 ## 12. UNKNOWN / ASSUMPTION register
 
-| Mark | Item |
-| --- | --- |
-| ASSUMPTION | Vercel Hobby allows 1–2 cron jobs (daily granularity). Verify before Phase 2; fallback = GitHub Actions scheduled workflow calling `/api/cron/*` with a secret. |
-| ASSUMPTION | Neon free-plan point-in-time restore retention is ~1 day. Verify before setting RPO (file `07` §10); paid plan or accept 24 h RPO. |
-| ASSUMPTION | All Cloudinary originals (including `antiques/certificates` SKBCB scans) are reachable via unsigned CDN URLs. Verify in the Cloudinary console — this is audit lead ③, still open. |
-| UNKNOWN | Whether the family wants email at all (password reset today = seed/reset via PC + DB, documented in RUNBOOK). Blocks nothing; Phase 6 only. |
-| UNKNOWN | Marketplace auto-publishing appetite (ADR-0001 conversation, parked). Shapes nothing in Phases 0–5. |
+Status recorded 2026-11-07 (Step-3 entry criterion ⑤, file `13` §3): each open ASSUMPTION names its owner and due point. Nothing rides silently on an unverified assumption.
+
+| Mark | Item | Status |
+| --- | --- | --- |
+| ASSUMPTION | Vercel Hobby allows 1–2 cron jobs (daily granularity); fallback = GitHub Actions scheduled workflow calling `/api/cron/*` with a secret. | **Open — Owner to verify** in the Vercel dashboard (project → CronJobs); due before the Phase 2 cron task ships. Fallback is fully specified, so Phase 2 cannot be blocked. |
+| ASSUMPTION | Neon free-plan point-in-time restore retention is ~1 day (file `07` §10 sets RPO from it). | **Open — Owner to verify** in the Neon console (history/restore settings); due before Phase 2 declares RPO. Either answer is workable: accept 24 h RPO or buy history retention. |
+| ASSUMPTION | All Cloudinary originals (incl. `antiques/certificates` SKBCB scans) are reachable via unsigned CDN URLs — audit lead ③. | **Open — Owner to verify** in the Cloudinary console; due before Phase 2 closes (ideally sooner). If already restricted, the Phase 5 signed-delivery task shrinks to verification. |
+| UNKNOWN | Whether the family wants email at all (password reset today = seed/reset via PC + DB, documented in RUNBOOK). Blocks nothing; Phase 6 only. | Parked — no due date; revisit on demand. |
+| UNKNOWN | Marketplace auto-publishing appetite (ADR-0001 conversation). Shapes nothing in Phases 0–5. | Parked — no due date; revisit on demand. |
