@@ -27,6 +27,13 @@ const eslintConfig = defineConfig([
     rules: {
       "react-hooks/refs": "off",
       "@next/next/no-img-element": "off",
+      // react-bits ships render-path measurement/effect patterns (GSAP
+      // reads, ref-driven state) that the React-Compiler-era hooks rules
+      // reject; vendored = used as shipped, so these stay off for exactly
+      // the vendored files (same exemption, newer rules — 2026-11-07).
+      "react-hooks/purity": "off",
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/preserve-manual-memoization": "off",
     },
   },
 ]);
