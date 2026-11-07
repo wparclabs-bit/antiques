@@ -11,9 +11,13 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
-## 2026-11-07 — Architecture pack + ADR-0005 accepted (documentation only)
+## 2026-11-07 — Architecture pack + ADR-0005 accepted; CI robot installed (docs + CI only)
 
 - Nothing changes on the site — this is the blueprint step before the work.
+- **CI robot installed (Phase 1, PR 1)**: every change on GitHub now passes
+  typecheck, lint, the full 211-test suite (against a real Postgres), a
+  production build, an OpenAPI spec lint, a secret scanner (gitleaks) and a
+  runtime-dependency alarm — automatically, before anything can be merged.
 - **ADR-0005 accepted** (`docs/adr/0005-rest-api-v1.md`): the cockpit keeps
   its fast form flow (Server Actions), and a versioned read-first REST API
   (`/api/v1`) will be added later for scripts and tools — write access only

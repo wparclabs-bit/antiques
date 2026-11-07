@@ -1,0 +1,63 @@
+# The robot gatekeeper (Phase 1 PR 1 — docs/architecture/14_PHASE1_EXECUTION_PLAN.md).
+# Every push/PR must pass: typecheck (typegen FIRST — the route-change gotcha),
+# lint, the full vitest suite against a real Postgres, and a production build.
+# Mirrors the Owner's local gate exactly: Node 24, test DB antiques_test,
+# migrations applied by vitest's global setup (`prisma migrate deploy`).
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: typecheck · lint · test · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine # ≥ server version — same rule as the backup's pg_dump
+        env:
+          POSTGRES_USER: antiques
+          POSTGRES_PASSWORD: antiques
+          POSTGRES_DB: antiques_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U antiques -d antiques_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Same URL shape as vitest.shared.ts's local default.
+      DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_test
+      TEST_DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (next typegen first — route changes break tsc without it)
+        run: npx next typegen && npx tsc --noEmit
+      - name: Lint (baseline: 1 pre-existing warning, the unused Link in (showcase)/page.tsx — tighten to 0 when cleaned up)
+        run: npx eslint . --max-warnings 1
+      - name: Tests (vitest — real test DB; global setup applies the committed migrations)
+        run: npx vitest run
+      - name: Build
+        run: npm run build
+
+  api-spec:
+    name: OpenAPI lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the API v1 spec (0 errors required; warnings are improvement hints)
+        run: npx --yes @redocly/cli@latest lint docs/architecture/04_OPENAPI.yaml

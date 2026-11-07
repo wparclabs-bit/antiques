@@ -1,0 +1,43 @@
+# Security scans (Phase 1 PR 1 — docs/architecture/05_SECURITY_HARDENING_PLAN.md §13).
+# gitleaks: full-history secret scan (runs on every push/PR + weekly).
+# npm audit: runtime dependencies only; fails on high/critical (clean baseline
+# verified 2026-11-07: 0 vulnerabilities).
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1" # weekly, Monday 03:17 UTC
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: gitleaks (secret scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history — secrets hide in old commits
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencies:
+    name: npm audit (runtime deps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Fail on high/critical runtime vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
