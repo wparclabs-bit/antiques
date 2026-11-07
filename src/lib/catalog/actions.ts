@@ -425,9 +425,27 @@ export async function removePhoto(
   await requireUser();
 
   const photoId = String(formData.get("photoId") ?? "");
-  const photo = await prisma.photo.findUnique({ where: { id: photoId } });
+  const photo = await prisma.photo.findUnique({
+    where: { id: photoId },
+    include: { item: { include: { _count: { select: { photos: true } } } } },
+  });
   if (!photo) {
     return { error: "Photo not found." };
+  }
+
+  // Batch D: a live (non-DRAFT) piece keeps at least one photo — add the
+  // replacement, then remove this one. SOLD pieces are the deliberate
+  // exception: cleanup there is a same-principal archive choice, and
+  // completeness guards nothing once the piece is sold.
+  if (
+    photo.item.state !== "DRAFT" &&
+    photo.item.state !== "SOLD" &&
+    photo.item._count.photos <= 1
+  ) {
+    return {
+      error:
+        "A live catalog item keeps at least one photo — add the replacement before removing this one.",
+    };
   }
 
   await prisma.photo.delete({ where: { id: photoId } });
@@ -451,7 +469,10 @@ export async function updateItem(
     return { error: "Some fields need attention.", fieldErrors: validated.fieldErrors };
   }
 
-  const existing = await prisma.item.findUnique({ where: { id } });
+  const existing = await prisma.item.findUnique({
+    where: { id },
+    include: { _count: { select: { photos: true } } },
+  });
   if (!existing) {
     return { error: "Item not found.", fieldErrors: {} };
   }
@@ -481,6 +502,25 @@ export async function updateItem(
       })
     ) {
       return { error: SKBCB_BLOCKED_MESSAGE, fieldErrors: {} };
+    }
+  }
+
+  // Batch D (the flagged behavior change): a piece past Draft is live data.
+  // An edit that would leave it incomplete is refused, and an
+  // already-incomplete piece refuses every edit until the gaps fill — the
+  // export gate's third-seam pattern, applied to completeness.
+  // missingForCataloged is reused; no new rule, one more seam.
+  if (existing.state !== "DRAFT") {
+    const missing = missingForCataloged({
+      category: validated.values.category,
+      attributes: validated.values.attributes,
+      photoCount: existing._count.photos,
+    });
+    if (missing.length > 0) {
+      return {
+        error: `Cataloged items must stay complete — missing: ${missing.join(", ")}. Fill the gaps or record the missing photo first.`,
+        fieldErrors: {},
+      };
     }
   }
 

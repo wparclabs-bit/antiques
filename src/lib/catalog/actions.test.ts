@@ -1262,3 +1262,128 @@ test("catalogItem commits through an interactive transaction", async () => {
   // State and history row: unchanged behavior for valid inputs.
   expect((await getItem(id))?.state).toBe("CATALOGED");
 });
+
+// ---------------------------------------------------------------------------
+// Batch D (docs/architecture/14_PHASE1_EXECUTION_PLAN.md PR 5, commit 2 —
+// THE flagged behavior change): a piece past Draft is completeness-locked.
+// An edit that would leave it missing required fields or photos is refused,
+// and an already-incomplete piece refuses every edit until the gaps fill.
+// Drafts stay fully editable; SOLD cleanup stays allowed on purpose.
+// ---------------------------------------------------------------------------
+
+async function catalogedCabinetWithPhoto() {
+  await signInAsOwner();
+  configurePhotoStorage();
+  stubCloudinaryApi();
+  const id = await createSampleItem(CABINET_FORM);
+  const added = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [imageFile("cover.jpg")])
+  );
+  expect(added.error).toBeNull();
+  const cataloged = await catalogItem({ error: null }, form({ itemId: id }));
+  expect(cataloged.error).toBeNull();
+  return id;
+}
+
+test("batch D: an edit that would strip a required attribute from a Cataloged piece is refused, naming the field", async () => {
+  const id = await catalogedCabinetWithPhoto();
+
+  // attr.material is required for FURNITURE; the edit replaces attributes
+  // wholesale, so dropping it leaves the piece incomplete.
+  const result = await updateItem(
+    { error: null, fieldErrors: {} },
+    form({
+      id,
+      name: "Jati Teak Cabinet",
+      category: "FURNITURE",
+      "attr.heightCm": "180",
+      "attr.widthCm": "90",
+      "attr.depthCm": "45",
+    })
+  );
+
+  expect(result.error).toContain("must stay complete");
+  expect(result.error).toContain("material");
+  // Nothing was changed.
+  const detail = await getItem(id);
+  expect(detail?.attributes).toMatchObject({ material: "Teak" });
+});
+
+test("batch D: a keep-complete edit on a Cataloged piece still succeeds", async () => {
+  const id = await catalogedCabinetWithPhoto();
+
+  await expect(
+    updateItem(
+      { error: null, fieldErrors: {} },
+      form({ ...CABINET_FORM, id, provenance: "Updated story." })
+    )
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  expect((await getItem(id))?.provenance).toBe("Updated story.");
+});
+
+test("batch D: an already-incomplete live piece refuses edits until the gaps fill", async () => {
+  const id = await catalogedCabinetWithPhoto();
+  // Simulate legacy drift: the piece is Cataloged but its attributes were
+  // emptied outside the current rules (pre-guard data).
+  await prisma.item.update({ where: { id }, data: { attributes: {} } });
+
+  // Even a harmless provenance edit refuses — the gaps come first.
+  const result = await updateItem(
+    { error: null, fieldErrors: {} },
+    form({ ...CABINET_FORM, id, "attr.material": "", "attr.heightCm": "", "attr.widthCm": "", "attr.depthCm": "" })
+  );
+  expect(result.error).toContain("must stay complete");
+
+  // Filling the gaps unlocks editing again.
+  await expect(
+    updateItem(
+      { error: null, fieldErrors: {} },
+      form({ ...CABINET_FORM, id })
+    )
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+});
+
+test("batch D: removePhoto cannot take a Cataloged piece below one photo", async () => {
+  const id = await catalogedCabinetWithPhoto();
+  const photoId = (await getItem(id))?.photos[0]?.id;
+  if (!photoId) throw new Error("setup: the piece has no photo");
+
+  const result = await removePhoto({ error: null }, form({ photoId }));
+
+  expect(result.error).toContain("keeps at least one photo");
+  expect((await getItem(id))?.photos).toHaveLength(1);
+});
+
+test("batch D: removePhoto on a Draft still works freely", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  stubCloudinaryApi();
+  const id = await createSampleItem(CABINET_FORM);
+  const added = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [imageFile("cover.jpg")])
+  );
+  expect(added.error).toBeNull();
+  const photoId = (await getItem(id))?.photos[0]?.id;
+  if (!photoId) throw new Error("setup: the piece has no photo");
+
+  const result = await removePhoto({ error: null }, form({ photoId }));
+
+  expect(result.error).toBeNull();
+  expect((await getItem(id))?.photos).toHaveLength(0);
+});
+
+test("batch D: SOLD pieces keep their photo-cleanup allowance on purpose", async () => {
+  const id = await catalogedCabinetWithPhoto();
+  // Sold outside the lifecycle actions: the archive-mending path.
+  await prisma.item.update({ where: { id }, data: { state: "SOLD" } });
+  const photoId = (await getItem(id))?.photos[0]?.id;
+  if (!photoId) throw new Error("setup: the piece has no photo");
+
+  const result = await removePhoto({ error: null }, form({ photoId }));
+
+  expect(result.error).toBeNull();
+  expect((await getItem(id))?.photos).toHaveLength(0);
+});
