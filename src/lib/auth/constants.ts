@@ -9,3 +9,8 @@ export const SIGN_IN_LOCKOUT_MESSAGE =
   'Too many sign-in attempts. Try again in a few minutes.';
 export const MAX_FAILED_SIGN_INS = 5;
 export const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+
+// Account-field caps shared by the invite form and the password forms.
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_NAME_LENGTH = 100;

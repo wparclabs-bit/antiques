@@ -11,8 +11,12 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
-## 2026-11-07 — Sign-in hardening (batch A) · architecture pack · CI robot
+## 2026-11-07 — Sign-in hardening (batch A) · password management · architecture pack · CI robot
 
+- **Forgot a password? No problem**: Settings → Family now has **Change my
+  password** (needs your current one) and **Reset a member's password**
+  (hands them a fresh one and signs their other browsers out). The emergency
+  database recipe is written down in RUNBOOK.
 - **Stronger passwords, silently**: every family account's stored password
   hash now upgrades itself to a modern-strength format the first time that
   member signs in — no action needed, old passwords keep working.

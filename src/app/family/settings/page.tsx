@@ -6,6 +6,7 @@ import { getSocialPlatforms } from "@/lib/social/actions";
 import { getShowcaseSettings } from "@/lib/showcase/settings";
 import { listShowcaseItems, listTopShowcaseItems } from "@/lib/showcase/public-items";
 import { formatIdr } from "@/lib/catalog/display";
+import { listFamilyMembers } from "@/lib/auth/actions";
 import {
   Card,
   CardContent,
@@ -28,6 +29,8 @@ import {
 } from "./settings-forms";
 import { ShowcaseHeroForm, ShowcaseIdentityForm, ShowcaseTopItemsForm } from "./showcase-forms";
 import { InviteForm } from "../invite-form";
+import { ChangePasswordForm } from "../password-form";
+import { ResetMemberForm } from "../reset-member-form";
 
 // The page reads the session cookie, so it must render per request.
 export const instant = false;
@@ -52,6 +55,10 @@ export default async function SettingsPage() {
   if (!settings) {
     redirect("/family/login");
   }
+
+  // The Family card: password forms + invites. Members other than the
+  // current user feed the reset picker.
+  const members = await listFamilyMembers();
 
   const byForwarder = new Map<string, typeof settings.rates>();
   for (const rate of settings.rates) {
@@ -245,7 +252,13 @@ export default async function SettingsPage() {
             no email.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-6">
+          <ChangePasswordForm />
+          {members.filter((member) => member.id !== user.id).length > 0 ? (
+            <ResetMemberForm
+              members={members.filter((member) => member.id !== user.id)}
+            />
+          ) : null}
           <InviteForm />
         </CardContent>
       </Card>

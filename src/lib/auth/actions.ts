@@ -7,6 +7,9 @@ import { hashPassword, isLegacyHash, verifyPassword } from "@/lib/auth/password"
 import {
   LOCKOUT_DURATION_MS,
   MAX_FAILED_SIGN_INS,
+  MAX_NAME_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   SIGN_IN_LOCKOUT_MESSAGE,
 } from "@/lib/auth/constants";
 import {
@@ -142,10 +145,10 @@ export async function inviteFamilyMember(
   // Upper caps (batch A3): a name beyond 100 characters or a password beyond
   // 128 has no business in a family account, and an unbounded password let a
   // signed-in member hand the scrypt hasher an arbitrarily long input.
-  if (name.length > 100) {
+  if (name.length > MAX_NAME_LENGTH) {
     return { error: "Keep the name under 100 characters.", invitedEmail: null };
   }
-  if (password.length > 128) {
+  if (password.length > MAX_PASSWORD_LENGTH) {
     return {
       error: "Keep the password under 128 characters.",
       invitedEmail: null,
@@ -170,4 +173,98 @@ export async function inviteFamilyMember(
 
   revalidatePath("/family");
   return { error: null, invitedEmail: email };
+}
+
+// ---------------------------------------------------------------------------
+// Password management: two in-app paths that keep the emergency DB recipe
+// (RUNBOOK) rare. Change your own needs the current password; resetting
+// another member's signs their sessions out — which is the point of a reset.
+// ---------------------------------------------------------------------------
+
+export type PasswordFormState = { error: string | null; message: string | null };
+
+export async function changePassword(
+  _prevState: PasswordFormState,
+  formData: FormData
+): Promise<PasswordFormState> {
+  const sessionUser = await requireOwner();
+  const current = String(formData.get("current") ?? "");
+  const next = String(formData.get("next") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (next.length < MIN_PASSWORD_LENGTH) {
+    return { error: "Choose a password of at least 8 characters.", message: null };
+  }
+  if (next.length > MAX_PASSWORD_LENGTH) {
+    return { error: "Keep the password under 128 characters.", message: null };
+  }
+  if (next !== confirm) {
+    return { error: "The two new passwords do not match.", message: null };
+  }
+
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: sessionUser.id },
+  });
+  if (!(await verifyPassword(current, user.passwordHash))) {
+    return { error: "Your current password is not right.", message: null };
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hashPassword(next) },
+  });
+  return { error: null, message: "Password changed." };
+}
+
+export async function resetFamilyMemberPassword(
+  _prevState: PasswordFormState,
+  formData: FormData
+): Promise<PasswordFormState> {
+  const actor = await requireOwner();
+  const userId = String(formData.get("userId") ?? "");
+  const next = String(formData.get("next") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (next.length < MIN_PASSWORD_LENGTH) {
+    return { error: "Choose a password of at least 8 characters.", message: null };
+  }
+  if (next.length > MAX_PASSWORD_LENGTH) {
+    return { error: "Keep the password under 128 characters.", message: null };
+  }
+  if (next !== confirm) {
+    return { error: "The two new passwords do not match.", message: null };
+  }
+  if (userId === actor.id) {
+    return {
+      error: "That is your own account — use Change my password instead.",
+      message: null,
+    };
+  }
+  const target = await prisma.user.findUnique({ where: { id: userId } });
+  if (!target) {
+    return { error: "That family member no longer exists.", message: null };
+  }
+
+  const passwordHash = await hashPassword(next);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: target.id }, data: { passwordHash } });
+    // A reset that leaves the member signed in everywhere protects nobody —
+    // the point is to strand the old password's sessions.
+    await tx.session.deleteMany({ where: { userId: target.id } });
+  });
+  return {
+    error: null,
+    message: `Password reset for ${target.name} — hand it over in person. Their other sessions are signed out.`,
+  };
+}
+
+// The member picker for the reset form (the caller filters out themselves).
+export async function listFamilyMembers(): Promise<
+  { id: string; name: string; email: string }[]
+> {
+  await requireOwner();
+  return prisma.user.findMany({
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
 }

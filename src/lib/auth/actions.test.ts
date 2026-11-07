@@ -319,3 +319,135 @@ test("invite refuses an oversized password", async () => {
   expect(result.error).toBeTruthy();
   expect(await prisma.user.findUnique({ where: { email: "longpw@test.local" } })).toBeNull();
 });
+
+// ---------------------------------------------------------------------------
+// Password management: change your own (needs the current password) and an
+// Owner resetting another member's password (signs the member's sessions out).
+// ---------------------------------------------------------------------------
+
+import { changePassword, resetFamilyMemberPassword } from "@/lib/auth/actions";
+import { verifyPassword } from "@/lib/auth/password";
+import { createSession } from "@/lib/auth/session";
+
+function pwForm(fields: Record<string, string>) {
+  return form({ current: "", next: "", confirm: "", userId: "", ...fields });
+}
+
+test("changePassword: the right current password sets the new one", async () => {
+  await createUser({ email: "changer@test.local", password: "old-password-1" });
+  await signInAs("changer@test.local", "old-password-1");
+
+  const result = await changePassword(
+    { error: null, message: null },
+    pwForm({ current: "old-password-1", next: "new-password-99", confirm: "new-password-99" })
+  );
+
+  expect(result.error).toBeNull();
+  expect(result.message).toBeTruthy();
+
+  const stored = (await userByEmail("changer@test.local")).passwordHash;
+  expect(await verifyPassword("old-password-1", stored)).toBe(false);
+  expect(await verifyPassword("new-password-99", stored)).toBe(true);
+
+  // The session survives a self-change.
+  expect((await getSessionUser())?.email).toBe("changer@test.local");
+});
+
+test("changePassword: the wrong current password is refused", async () => {
+  await createUser({ email: "wrongcur@test.local", password: "old-password-1" });
+  await signInAs("wrongcur@test.local", "old-password-1");
+
+  const result = await changePassword(
+    { error: null, message: null },
+    pwForm({ current: "not-my-password", next: "new-password-99", confirm: "new-password-99" })
+  );
+
+  expect(result.error).toBeTruthy();
+  expect(result.message).toBeNull();
+  const stored = (await userByEmail("wrongcur@test.local")).passwordHash;
+  expect(await verifyPassword("old-password-1", stored)).toBe(true);
+});
+
+test("changePassword: caps and confirmation mismatch are refused", async () => {
+  await createUser({ email: "caps@test.local", password: "old-password-1" });
+  await signInAs("caps@test.local", "old-password-1");
+
+  const short = await changePassword({ error: null, message: null }, pwForm({ current: "old-password-1", next: "short1A", confirm: "short1A" }));
+  expect(short.error).toBeTruthy();
+  const long = await changePassword({ error: null, message: null }, pwForm({ current: "old-password-1", next: "a".repeat(129), confirm: "a".repeat(129) }));
+  expect(long.error).toBeTruthy();
+  const mismatch = await changePassword({ error: null, message: null }, pwForm({ current: "old-password-1", next: "new-password-99", confirm: "different-99" }));
+  expect(mismatch.error).toBeTruthy();
+
+  const stored = (await userByEmail("caps@test.local")).passwordHash;
+  expect(await verifyPassword("old-password-1", stored)).toBe(true);
+});
+
+test("changePassword without a session is rejected", async () => {
+  await expect(
+    changePassword({ error: null, message: null }, pwForm({ current: "x", next: "new-password-99", confirm: "new-password-99" }))
+  ).rejects.toThrow(ForbiddenError);
+});
+
+test("resetFamilyMemberPassword: the member's password changes and their sessions die", async () => {
+  await createUser({ email: "actor@test.local", password: "actor-password-1" });
+  await signInAs("actor@test.local", "actor-password-1");
+
+  const target = await createUser({ email: "target@test.local", password: "target-password-1" });
+  const targetToken = await createSession(target.id); // a live session on their device
+
+  const result = await resetFamilyMemberPassword(
+    { error: null, message: null },
+    pwForm({ userId: target.id, next: "handed-in-person-1", confirm: "handed-in-person-1" })
+  );
+
+  expect(result.error).toBeNull();
+  expect(result.message).toBeTruthy();
+
+  const stored = (await userByEmail("target@test.local")).passwordHash;
+  expect(await verifyPassword("target-password-1", stored)).toBe(false);
+  expect(await verifyPassword("handed-in-person-1", stored)).toBe(true);
+
+  // The reset signs the member out everywhere (that is its point).
+  expect(await prisma.session.findMany({ where: { userId: target.id } })).toHaveLength(0);
+  // The actor's own session is untouched.
+  expect((await getSessionUser())?.email).toBe("actor@test.local");
+});
+
+test("resetFamilyMemberPassword refuses to reset your own account", async () => {
+  await createUser({ email: "myself@test.local", password: "actor-password-1" });
+  await signInAs("myself@test.local", "actor-password-1");
+  const me = await userByEmail("myself@test.local");
+
+  const result = await resetFamilyMemberPassword(
+    { error: null, message: null },
+    pwForm({ userId: me.id, next: "new-password-99", confirm: "new-password-99" })
+  );
+
+  expect(result.error).toBeTruthy();
+  expect(await verifyPassword("actor-password-1", me.passwordHash)).toBe(true);
+});
+
+test("resetFamilyMemberPassword refuses an unknown member and bad passwords", async () => {
+  await createUser({ email: "admin@test.local", password: "actor-password-1" });
+  await signInAs("admin@test.local", "actor-password-1");
+
+  const unknown = await resetFamilyMemberPassword({ error: null, message: null }, pwForm({ userId: "no-such-id", next: "new-password-99", confirm: "new-password-99" }));
+  expect(unknown.error).toBeTruthy();
+
+  const target = await createUser({ email: "member@test.local", password: "target-password-1" });
+  const short = await resetFamilyMemberPassword({ error: null, message: null }, pwForm({ userId: target.id, next: "short1A", confirm: "short1A" }));
+  expect(short.error).toBeTruthy();
+  const mismatch = await resetFamilyMemberPassword({ error: null, message: null }, pwForm({ userId: target.id, next: "new-password-99", confirm: "different-99" }));
+  expect(mismatch.error).toBeTruthy();
+
+  // None of the failures changed anything.
+  const stored = (await userByEmail("member@test.local")).passwordHash;
+  expect(await verifyPassword("target-password-1", stored)).toBe(true);
+});
+
+test("resetFamilyMemberPassword without a session is rejected", async () => {
+  await expect(
+    resetFamilyMemberPassword({ error: null, message: null }, pwForm({ userId: "any", next: "new-password-99", confirm: "new-password-99" }))
+  ).rejects.toThrow(ForbiddenError);
+});
