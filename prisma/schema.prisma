@@ -354,6 +354,22 @@ model BackupReport {
   sha256     String
 }
 
+// An API token (Phase 3, PR 3.1 — file 15 §2.3): minted once through the
+// Settings UI, shown in plaintext exactly once, stored as a SHA-256 hash
+// with a display prefix. Scopes (not roles — ADR-0003) decide what the
+// token may do; revocation is immediate; lastUsedAt surfaces dead tokens.
+model ApiToken {
+  id         String    @id @default(cuid())
+  name       String
+  prefix     String
+  tokenHash  String    @unique
+  scopes     String[]
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+}
+
 // Singleton row (id "main") holding the Owner's pricing settings: the margin
 // applied on top of costs, and the one editable FX rate (spec story 32) that
 // converts between IDR costs and marketplace-currency prices. No live

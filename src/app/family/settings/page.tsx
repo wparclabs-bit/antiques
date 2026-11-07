@@ -7,6 +7,7 @@ import { getShowcaseSettings } from "@/lib/showcase/settings";
 import { listShowcaseItems, listTopShowcaseItems } from "@/lib/showcase/public-items";
 import { formatIdr } from "@/lib/catalog/display";
 import { listFamilyMembers } from "@/lib/auth/actions";
+import { listApiTokens } from "@/lib/auth/api-tokens";
 import {
   Card,
   CardContent,
@@ -30,6 +31,7 @@ import {
 import { ShowcaseHeroForm, ShowcaseIdentityForm, ShowcaseTopItemsForm } from "./showcase-forms";
 import { InviteForm } from "../invite-form";
 import { ChangePasswordForm } from "../password-form";
+import { ApiTokenList, MintApiTokenForm } from "../api-token-forms";
 import { ResetMemberForm } from "../reset-member-form";
 
 // The page reads the session cookie, so it must render per request.
@@ -57,8 +59,11 @@ export default async function SettingsPage() {
   }
 
   // The Family card: password forms + invites. Members other than the
-  // current user feed the reset picker.
-  const members = await listFamilyMembers();
+  // current user feed the reset picker. API tokens feed the access card.
+  const [members, apiTokens] = await Promise.all([
+    listFamilyMembers(),
+    listApiTokens(),
+  ]);
 
   const byForwarder = new Map<string, typeof settings.rates>();
   for (const rate of settings.rates) {
@@ -260,6 +265,21 @@ export default async function SettingsPage() {
             />
           ) : null}
           <InviteForm />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>API access</CardTitle>
+          <CardDescription>
+            Tokens for scripts and tools. A token is shown in full exactly
+            once — only a hash is kept — and revoking it cuts access off
+            immediately.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <ApiTokenList tokens={apiTokens} />
+          <MintApiTokenForm />
         </CardContent>
       </Card>
     </main>
