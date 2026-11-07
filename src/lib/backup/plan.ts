@@ -182,3 +182,42 @@ export function buildDumpDockerArgs(input: {
     pgpassContent: `*:*:*:${user}:${password}\n`,
   };
 }
+
+// Batch (Phase 2 PR 7): the backup verifies itself. Every run writes a
+// manifest next to the archive — when it ran, what it saw, how many rows
+// and photos, and the database dump's sha256 — so a restore drill checks
+// facts instead of hopes, and /api/health can read the newest one.
+export type BackupManifest = {
+  startedAt: string;
+  finishedAt: string;
+  // The database host only — never the user, password, or full URL.
+  dbHost: string;
+  tables: Record<string, number>;
+  rowCount: number;
+  photos: { planned: number; fetched: number; missed: number };
+  databaseSqlSha256: string;
+};
+
+export function buildBackupManifest(input: {
+  startedAt: Date;
+  finishedAt: Date;
+  databaseUrl: string;
+  tableRows: Record<string, number>;
+  photos: { planned: number; fetched: number; missed: number };
+  databaseSqlSha256: string;
+}): BackupManifest {
+  const url = new URL(input.databaseUrl);
+  const rowCount = Object.values(input.tableRows).reduce(
+    (sum, rows) => sum + rows,
+    0
+  );
+  return {
+    startedAt: input.startedAt.toISOString(),
+    finishedAt: input.finishedAt.toISOString(),
+    dbHost: url.host,
+    tables: input.tableRows,
+    rowCount,
+    photos: input.photos,
+    databaseSqlSha256: input.databaseSqlSha256,
+  };
+}

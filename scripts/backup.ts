@@ -1,6 +1,14 @@
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -10,6 +18,7 @@ import {
   backupBaseFolder,
   buildBackupPlan,
   buildDumpDockerArgs,
+  buildBackupManifest,
 } from "../src/lib/backup/plan";
 import {
   fetchPhotoBytes,
@@ -117,7 +126,28 @@ function nextSequenceFor(base: string): number {
   return (used.length > 0 ? Math.max(...used) : 0) + 1;
 }
 
+// The tables a backup counts, in schema order. A new model joins this
+  // list — the manifest's row counts are only as honest as it is.
+const BACKUP_TABLES = [
+  "User",
+  "Session",
+  "Item",
+  "Photo",
+  "Comparable",
+  "Valuation",
+  "ForwarderRate",
+  "Marketplace",
+  "Listing",
+  "Sale",
+  "SocialPost",
+  "LifecycleEvent",
+  "SocialPlatform",
+  "PricingSetting",
+  "ShowcaseSetting",
+] as const;
+
 async function main() {
+  const startedAt = new Date();
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error(
@@ -241,6 +271,34 @@ async function main() {
   await writeFile(path.join(outDir, "index.txt"), indexLines.join("\n"), {
     mode: 0o600,
   });
+
+  // Phase 2 (PR 7): the manifest — the backup verifies itself. The sha256
+  // pins the dump's exact bytes; row counts make a restore drill check
+  // facts instead of hopes.
+  const tableRows: Record<string, number> = {};
+  for (const table of BACKUP_TABLES) {
+    const rows = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
+      `SELECT COUNT(*)::bigint AS count FROM "${table}"`
+    );
+    tableRows[table] = Number(rows[0]?.count ?? 0);
+  }
+  const dumpPath = path.join(outDir, "database.sql");
+  const databaseSqlSha256 = createHash("sha256")
+    .update(readFileSync(dumpPath))
+    .digest("hex");
+  const manifest = buildBackupManifest({
+    startedAt,
+    finishedAt: new Date(),
+    databaseUrl,
+    tableRows,
+    photos: { planned: plan.entries.length, fetched: downloaded, missed: failed },
+    databaseSqlSha256,
+  });
+  await writeFile(
+    path.join(outDir, "manifest.json"),
+    JSON.stringify(manifest, null, 2),
+    { mode: 0o600 }
+  );
 
   process.stdout.write(
     `Backup written to backups/${plan.dateFolder}\n` +

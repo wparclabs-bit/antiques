@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 // expected values are literals: a fixed date, hand-named folders.
 // ---------------------------------------------------------------------------
 
-import { buildBackupPlan, buildDumpDockerArgs, type BackupItemRow } from "@/lib/backup/plan";
+import { buildBackupPlan, buildBackupManifest, buildDumpDockerArgs, type BackupItemRow } from "@/lib/backup/plan";
 
 const NOV_4_2026 = new Date(2026, 10, 4, 9, 30); // local time, month index 10 = November
 
@@ -190,4 +190,24 @@ test("buildDumpDockerArgs maps a localhost database to host.docker.internal", ()
   expect(argv).toContain("antiques@host.docker.internal:5432/antiques_dev");
   expect(argv).not.toContain("@localhost:5432");
   expect(out.pgpassContent).toBe("*:*:*:antiques:antiques\n");
+});
+
+test("buildBackupManifest keeps credentials out and sums the rows", () => {
+  const manifest = buildBackupManifest({
+    startedAt: new Date("2026-11-07T09:00:00Z"),
+    finishedAt: new Date("2026-11-07T09:01:30Z"),
+    databaseUrl:
+      "postgresql://owner:supersecret@ep-quiet.neon.tech/neondb?sslmode=require",
+    tableRows: { User: 3, Item: 41, Photo: 113 },
+    photos: { planned: 113, fetched: 113, missed: 0 },
+    databaseSqlSha256: "abc123",
+  });
+  const serialized = JSON.stringify(manifest);
+  expect(serialized).not.toContain("supersecret");
+  expect(serialized).not.toContain("owner@");
+  expect(manifest.dbHost).toBe("ep-quiet.neon.tech");
+  expect(manifest.rowCount).toBe(157);
+  expect(manifest.startedAt).toBe("2026-11-07T09:00:00.000Z");
+  expect(manifest.databaseSqlSha256).toBe("abc123");
+  expect(manifest.photos).toEqual({ planned: 113, fetched: 113, missed: 0 });
 });
