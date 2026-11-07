@@ -20,5 +20,5 @@ test("GET /api/health answers the documented shape", async () => {
   expect(body.db).toBe("up");
   expect(["configured", "unset"]).toContain(body.cloudinary);
   expect(body.items).toBeTypeOf("object");
-  expect(body.lastBackupAt).toBeNull();
+  expect(body.lastBackupAt === null || !Number.isNaN(Date.parse(String(body.lastBackupAt)))).toBe(true);
 });

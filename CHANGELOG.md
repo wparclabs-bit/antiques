@@ -13,6 +13,7 @@ ritual, sales research and the ledger category flow, verified by the Owner.
 
 ## 2026-11-07 — Sign-in hardening (batch A) · input caps (batch C) · photo/export resilience (batch E) · password management · architecture pack · CI robot
 
+- **The family archive keeps a tamper-evident diary (Phase 2 continues)**: cataloging, lifecycle steps and recorded sales now write an append-only audit entry in the very same transaction — who did what, before and after, tied to the same correlation id the logs use. A failed action writes nothing.
 - **Backups now verify themselves, and the app has a pulse**: every backup writes a manifest — when it ran, row counts per table, photo success/failure, and the checksum of the database dump. A public health endpoint (/api/health) reports the live status without exposing any private data.
 - **The app can now explain itself (Phase 2 begins)**: every sign-in attempt, catalog action and sale is logged with a correlation id that also rides the response header — a report of "something went wrong" now pins the exact log line. Secrets and database URLs are redacted from logs automatically.
 - **Backups keep their secrets (batch F)**: the database password no longer appears in the backup command's process listing — it rides in a private credential file that exists only for the dump and is deleted after. The local development database now listens on this machine only, and backup files carry locked-down permissions where the platform supports it.

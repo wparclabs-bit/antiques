@@ -4,6 +4,8 @@ import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { canTransition, exportGateBlocks, SKBCB_BLOCKED_MESSAGE } from "./lifecycle";
+import { bindLogger } from "@/lib/logger";
+import { getRequestId } from "@/lib/request-id";
 import {
   destroyItemPhoto,
   isPhotoStorageConfigured,
@@ -38,9 +40,11 @@ export async function transitionItem(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireOwner();
+  const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
+  const requestId = await getRequestId();
+  const log = bindLogger("lifecycle", requestId);
   const to = String(formData.get("to") ?? "");
 
   if (to !== "LISTED" && to !== "RESERVED" && to !== "SHIPPED") {
@@ -77,21 +81,34 @@ export async function transitionItem(
       (listing) => listing.marketplace.region === "INTERNATIONAL"
     );
     if (international && exportGateBlocks(item)) {
+      log.warn("item.transition.refused.gate", { itemId, to });
       return { error: SKBCB_BLOCKED_MESSAGE };
     }
   }
 
-  // The state and its history row commit together, so the two cannot drift
-  // apart (ticket 07).
-  await prisma.$transaction([
-    prisma.item.update({
+  // The state, its history row and the audit row commit together, so none
+  // of the three can drift (ticket 07; PR 8 adds the audit).
+  await prisma.$transaction(async (tx) => {
+    await tx.item.update({
       where: { id: itemId },
       data: { state: to as ItemState },
-    }),
-    prisma.lifecycleEvent.create({
+    });
+    await tx.lifecycleEvent.create({
       data: { itemId, state: to as ItemState },
-    }),
-  ]);
+    });
+    await tx.auditEvent.create({
+      data: {
+        actorType: "USER",
+        actorId: user.id,
+        action: "item.transition",
+        resource: `Item:${itemId}`,
+        before: { state: item.state },
+        after: { state: to },
+        requestId,
+      },
+    });
+  });
+  log.info("item.transitioned", { itemId, from: item.state, to });
   revalidateItemPages(itemId);
   return { error: null };
 }

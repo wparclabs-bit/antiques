@@ -193,7 +193,8 @@ export async function catalogItem(
   const user = await requireUser();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const log = bindLogger("catalog", await getRequestId());
+  const requestId = await getRequestId();
+  const log = bindLogger("catalog", requestId);
   const item = await prisma.item.findUnique({
     where: { id: itemId },
     include: { _count: { select: { photos: true } } },
@@ -252,6 +253,19 @@ export async function catalogItem(
       });
       await tx.lifecycleEvent.create({
         data: { itemId, state: "CATALOGED" },
+      });
+      // Phase 2: the audit row rides the same transaction — a rollback
+      // takes it back, so the trail cannot lie (PR 8).
+      await tx.auditEvent.create({
+        data: {
+          actorType: "USER",
+          actorId: user.id,
+          action: "item.catalog",
+          resource: `Item:${itemId}`,
+          before: { state: fresh.state },
+          after: { state: "CATALOGED" },
+          requestId,
+        },
       });
     });
   } catch (error) {

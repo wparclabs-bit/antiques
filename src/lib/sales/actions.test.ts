@@ -36,6 +36,7 @@ import {
   getListings,
 } from "@/lib/listings/actions";
 import { getSale, getSaleLog, recordSale } from "@/lib/sales/actions";
+import { headerStore } from "@/test/browser-transport";
 
 const initialFormState: ItemFormState = { error: null, fieldErrors: {} };
 
@@ -499,4 +500,80 @@ test("same-day sales read most-recent-recorded first, and a photographed piece s
 
 test("the sale log needs a signed-in family login", async () => {
   await expect(getSaleLog()).rejects.toBeInstanceOf(ForbiddenError);
+});
+
+
+// ---------------------------------------------------------------------------
+// Phase 2 PR 8: the audit trail. A state change writes exactly one
+// AuditEvent in the same transaction — the rollback proof makes the sale
+// insert fail on its unique constraint mid-transaction and asserts the
+// audit row vanished with it.
+// ---------------------------------------------------------------------------
+
+test("phase 2: recording a sale writes exactly one audit event", async () => {
+  await signInAsOwner();
+  headerStore.set("x-request-id", "req_audit_sale");
+  const itemId = await reservedItem();
+  const marketplaces = await getShippingSettings();
+  const marketplaceId = marketplaces.marketplaces[0]?.id;
+  if (!marketplaceId) throw new Error("no seeded marketplace");
+
+  const result = await recordSale(
+    { error: null },
+    form({ itemId, marketplaceId, price: "129.99", currency: "USD", soldOn: "2026-11-07" })
+  );
+  expect(result.error).toBeNull();
+
+  const events = await prisma.auditEvent.findMany({
+    where: { resource: `Item:${itemId}`, action: "sale.record" },
+  });
+  expect(events).toHaveLength(1);
+  expect(events[0].actorType).toBe("USER");
+  expect(events[0].requestId).toBe("req_audit_sale");
+  expect(events[0].after).toMatchObject({ price: "129.99", currency: "USD" });
+  headerStore.clear();
+});
+
+test("phase 2: a failed sale transaction rolls the audit row back with it", async () => {
+  await signInAsOwner();
+  const itemId = await reservedItem();
+  const marketplaces = await getShippingSettings();
+  const marketplaceId = marketplaces.marketplaces[0]?.id;
+  if (!marketplaceId) throw new Error("setup: no seeded marketplace");
+
+  // Interleave: a concurrent sale wins the unique slot between the
+  // pre-check and the transaction.
+  const originalTransaction = prisma.$transaction.bind(prisma);
+  const txSpy = vi
+    .spyOn(prisma, "\$transaction")
+    .mockImplementationOnce(async (fn: unknown) => {
+      await prisma.sale.create({
+        data: {
+          itemId,
+          marketplaceId,
+          price: "1.00",
+          currency: "USD",
+          soldOn: new Date("2026-11-07"),
+        },
+      });
+      return originalTransaction(fn as never);
+    });
+
+  const result = await recordSale(
+    { error: null },
+    form({ itemId, marketplaceId, price: "129.99", currency: "USD", soldOn: "2026-11-07" })
+  );
+
+  txSpy.mockRestore();
+
+  // The action surfaces the failure (unique constraint refused the sale).
+  expect(result.error).toBeTruthy();
+  // Exactly ONE sale exists — the race winner — and NO audit row: the
+  // rollback took the audit with it.
+  expect(await prisma.sale.findMany({ where: { itemId } })).toHaveLength(1);
+  expect(
+    await prisma.auditEvent.findMany({
+      where: { resource: `Item:${itemId}`, action: "sale.record" },
+    })
+  ).toHaveLength(0);
 });

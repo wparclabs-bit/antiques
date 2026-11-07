@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { Prisma } from "@/generated/prisma/client";
 import { requireOwner, requireUser } from "@/lib/auth/session";
 import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { revalidateItemPages } from "@/lib/revalidate";
@@ -38,7 +39,8 @@ export async function recordSale(
   const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const log = bindLogger("sales", await getRequestId());
+  const requestId = await getRequestId();
+  const log = bindLogger("sales", requestId);
   const item = await prisma.item.findUnique({ where: { id: itemId } });
   if (!item) {
     return { error: "Item not found." };
@@ -94,8 +96,9 @@ export async function recordSale(
   // the "already recorded" guard would block every retry. The
   // archive-mending path (item already Sold or Shipped) writes the record
   // alone; the state does not move again.
-  await prisma.$transaction([
-    prisma.sale.create({
+  try {
+  await prisma.$transaction(async (tx) => {
+    await tx.sale.create({
       data: {
         itemId,
         marketplaceId,
@@ -103,19 +106,43 @@ export async function recordSale(
         currency,
         soldOn,
       },
-    }),
-    ...(item.state === "RESERVED"
-      ? [
-          prisma.item.update({
-            where: { id: itemId },
-            data: { state: "SOLD" },
-          }),
-          prisma.lifecycleEvent.create({
-            data: { itemId, state: "SOLD" },
-          }),
-        ]
-      : []),
-  ]);
+    });
+    if (item.state === "RESERVED") {
+      await tx.item.update({
+        where: { id: itemId },
+        data: { state: "SOLD" },
+      });
+      await tx.lifecycleEvent.create({
+        data: { itemId, state: "SOLD" },
+      });
+    }
+    // Phase 2: the audit row rides the same transaction — the rollback
+    // proof in the suite makes the sale fail on its unique constraint and
+    // asserts the audit row vanished with it.
+    await tx.auditEvent.create({
+      data: {
+        actorType: "USER",
+        actorId: user.id,
+        action: "sale.record",
+        resource: `Item:${itemId}`,
+        after: {
+          price: priceRaw,
+          currency,
+          marketplaceId,
+          soldOn: soldOn.toISOString(),
+        },
+        requestId,
+      },
+    });
+  });
+  } catch (error) {
+    // The race loser lands here: the pre-check passed, but the constraint
+    // is the arbiter. Same friendly message as the pre-check.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: "The sale is already recorded on this item." };
+    }
+    throw error;
+  }
 
   log.info("sale.recorded", { itemId, actorId: user.id, amount: priceRaw, currency });
   revalidateItemPages(itemId);

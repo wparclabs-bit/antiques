@@ -16,7 +16,7 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { signIn } from "@/lib/auth/actions";
 import { ForbiddenError } from "@/lib/auth/errors";
-import { cookieStore } from "@/test/browser-transport";
+import { cookieStore, headerStore } from "@/test/browser-transport";
 import {
   addPhotos,
   catalogItem,
@@ -1386,4 +1386,29 @@ test("batch D: SOLD pieces keep their photo-cleanup allowance on purpose", async
 
   expect(result.error).toBeNull();
   expect((await getItem(id))?.photos).toHaveLength(0);
+});
+
+
+test("phase 2: cataloging writes exactly one audit event in the transaction", async () => {
+  await signInAsOwner();
+  configurePhotoStorage();
+  stubCloudinaryApi();
+  headerStore.set("x-request-id", "req_audit_catalog");
+  const id = await createSampleItem(CABINET_FORM);
+  const added = await addPhotos(
+    { error: null },
+    formWithPhotos({ itemId: id }, [imageFile("cover.jpg")])
+  );
+  expect(added.error).toBeNull();
+
+  const result = await catalogItem({ error: null }, form({ itemId: id }));
+  expect(result.error).toBeNull();
+
+  const events = await prisma.auditEvent.findMany({ where: { resource: `Item:${id}` } });
+  expect(events).toHaveLength(1);
+  expect(events[0].action).toBe("item.catalog");
+  expect(events[0].before).toMatchObject({ state: "DRAFT" });
+  expect(events[0].after).toMatchObject({ state: "CATALOGED" });
+  expect(events[0].requestId).toBe("req_audit_catalog");
+  headerStore.clear();
 });

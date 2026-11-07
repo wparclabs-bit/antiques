@@ -315,6 +315,34 @@ model SocialPlatform {
   createdAt DateTime @default(now())
 }
 
+// Who performed an audited action (file 05 §8): UI logins today, API tokens
+// when Phase 4 arrives.
+enum AuditActorType {
+  USER
+  TOKEN
+}
+
+// Append-only audit trail (file 05 §8, 06 §6): one row per state-changing
+// action, written in the SAME transaction as the mutation — a rollback takes
+// the audit row with it, so the trail cannot lie. No code path updates or
+// deletes rows; retention belongs to the maintenance cron alone. Refusals
+// are log lines, not audit rows.
+model AuditEvent {
+  id        String         @id @default(cuid())
+  actorType AuditActorType
+  actorId   String
+  action    String
+  resource  String
+  before    Json?
+  after     Json?
+  requestId String?
+  ip        String?
+  createdAt DateTime       @default(now())
+
+  @@index([resource])
+  @@index([createdAt])
+}
+
 // Singleton row (id "main") holding the Owner's pricing settings: the margin
 // applied on top of costs, and the one editable FX rate (spec story 32) that
 // converts between IDR costs and marketplace-currency prices. No live

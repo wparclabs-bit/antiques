@@ -626,3 +626,23 @@ function formWithFile(fields: Record<string, string>, file: File) {
   fd.set("scan", file);
   return fd;
 }
+
+
+test("phase 2: a lifecycle transition writes exactly one audit event", async () => {
+  await signInAsOwner();
+  const id = await createSampleItem({ name: "Audit Transition Piece", category: "FURNITURE", "attr.material": "Teak" });
+
+  const refused = await transitionItem({ error: null }, form({ itemId: id, to: "LISTED" }));
+  expect(refused.error).toContain("cannot be marked listed");
+  // LISTED requires an active listing — this assertion is about the audit,
+  // so drive a transition that needs no listing instead.
+  await prisma.item.update({ where: { id }, data: { state: "LISTED" } });
+  const ok = await transitionItem({ error: null }, form({ itemId: id, to: "RESERVED" }));
+  expect(ok.error).toBeNull();
+
+  const events = await prisma.auditEvent.findMany({ where: { resource: `Item:${id}` } });
+  expect(events).toHaveLength(1);
+  expect(events[0].action).toBe("item.transition");
+  expect(events[0].before).toMatchObject({ state: "LISTED" });
+  expect(events[0].after).toMatchObject({ state: "RESERVED" });
+});
