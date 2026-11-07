@@ -30,18 +30,19 @@ Family → Change my password** (your own, needs the current one), or
 **Reset a member's password** (picks a member, sets a new one, signs their
 other sessions out). Hand passwords over in person — the app sends no email.
 
-The emergency way (nobody can sign in at all) — a one-off command on this PC
+The emergency way (nobody can sign in at all) — a one-off script on this PC
 with a Neon URL pasted per run, exactly like a backup:
 
-1. Save this as `reset-pw.mts` in your TEMP folder (outside the repo):
+1. Save this as `reset-pw.local.mts` **in the project root** (next to
+   `package.json` — its relative imports resolve like `prisma/seed.ts`):
 
 ```ts
-import { prisma } from "D:/WingAI/Projects/Antiques/src/lib/db";
-import { hashPassword } from "D:/WingAI/Projects/Antiques/src/lib/auth/password";
+import { prisma } from "./src/lib/db";
+import { hashPassword } from "./src/lib/auth/password";
 
 const [, , email, password] = process.argv;
 if (!email || !password || password.length < 8)
-  throw new Error("usage: node --import tsx reset-pw.mts <email> <newPassword 8+ chars>");
+  throw new Error("usage: npx tsx reset-pw.local.mts <email> <newPassword 8+ chars>");
 
 const user = await prisma.user.update({
   where: { email },
@@ -53,11 +54,16 @@ console.log("Password reset for:", user.email);
 2. From the project folder, run:
 
 ```
-DATABASE_URL="postgresql://<pasted-neon-url>" npx tsx "$TEMP/reset-pw.mts" you@example.com "NewPassword123"
+DATABASE_URL="postgresql://<pasted-neon-url>" npx tsx reset-pw.local.mts you@example.com "NewPassword123"
 ```
 
-3. Sign in with the new password. The URL is used for this one command and
-   never stored. The reset also clears any sign-in lockout on the account.
+3. Sign in with the new password, then **delete the script** — never commit
+   it. The URL is used for this one command and never stored. The reset also
+   clears any sign-in lockout on the account.
+
+> Why inside the project: Windows ESM refuses `D:\...` import paths in a
+> script living elsewhere, and `pg` can't resolve `node_modules` from the
+> temp folder. In the project root, imports resolve exactly like the seed.
 
 ## 2. Run the tests
 
