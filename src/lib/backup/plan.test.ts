@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 // expected values are literals: a fixed date, hand-named folders.
 // ---------------------------------------------------------------------------
 
-import { buildBackupPlan, type BackupItemRow } from "@/lib/backup/plan";
+import { buildBackupPlan, buildDumpDockerArgs, type BackupItemRow } from "@/lib/backup/plan";
 
 const NOV_4_2026 = new Date(2026, 10, 4, 9, 30); // local time, month index 10 = November
 
@@ -146,4 +146,48 @@ test("empty sections stay out of the text record", () => {
   expect(content).not.toContain("DETAILS");
   // The main story is still there.
   expect(content).toContain("Dari rumah nenek di Bandung.");
+});
+
+// ---------------------------------------------------------------------------
+// Batch F: the dump's docker argv is planned here, so the secret's absence
+// from it is pinned as a unit fact — no process listing required.
+// ---------------------------------------------------------------------------
+
+test("buildDumpDockerArgs keeps the password out of argv and in the pgpass file", () => {
+  const out = buildDumpDockerArgs({
+    outMount: "/d/WingAI/Projects/Antiques/backups/2026-11-07-01",
+    pgpassMount: "/c/Users/user/AppData/Local/Temp/backup-pgpass-xyz",
+    databaseUrl:
+      "postgresql://owner:secret%40pass@ep-quiet.test.amazonaws.com/neondb?sslmode=require",
+  });
+  const argv = out.args.join(" ");
+  expect(argv).not.toContain("secret%40pass");
+  expect(argv).not.toContain("secret@pass");
+  expect(out.pgpassContent).toBe("*:*:*:owner:secret@pass\n");
+  expect(out.args).toContain("PGPASSFILE=/tmp/.pgpass");
+  expect(argv).toContain("owner@ep-quiet.test.amazonaws.com");
+  expect(argv).toContain("postgres:18-alpine");
+  expect(argv).toContain("/out/database.sql");
+});
+
+test("buildDumpDockerArgs refuses a URL without credentials", () => {
+  expect(() =>
+    buildDumpDockerArgs({
+      outMount: "/out",
+      pgpassMount: "/pgpass",
+      databaseUrl: "postgresql://ep-quiet.test.amazonaws.com/neondb",
+    })
+  ).toThrow(/user and password/);
+});
+
+test("buildDumpDockerArgs maps a localhost database to host.docker.internal", () => {
+  const out = buildDumpDockerArgs({
+    outMount: "/out",
+    pgpassMount: "/pgpass",
+    databaseUrl: "postgresql://antiques:antiques@localhost:5432/antiques_dev",
+  });
+  const argv = out.args.join(" ");
+  expect(argv).toContain("antiques@host.docker.internal:5432/antiques_dev");
+  expect(argv).not.toContain("@localhost:5432");
+  expect(out.pgpassContent).toBe("*:*:*:antiques:antiques\n");
 });

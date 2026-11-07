@@ -16,7 +16,8 @@ ADR-0003).
 ```
 docker compose up -d          # start the local Postgres (Docker Desktop must be on)
 copy .env.example .env        # first time only; fill in Cloudinary keys for photos
-npm install                   # first time only (also generates the Prisma client)
+npm ci                       # first time only — the lockfile always wins
+                              # (also generates the Prisma client)
 npm run dev                   # http://localhost:3000
 ```
 
@@ -69,7 +70,7 @@ DATABASE_URL="postgresql://<pasted-neon-url>" npx tsx reset-pw.local.mts you@exa
 
 ```
 docker compose up -d          # the tests need the local Postgres
-npm test                      # ~224 tests, ~30 seconds
+npm test                      # ~260 tests, ~30 seconds
 ```
 
 If tests fail with "Can't reach database server at localhost:5432",
@@ -94,6 +95,10 @@ The Neon connection string lives in the Neon console (project → Connect →
 **Pooled**). It is pasted per use and never stored in the repo.
 
 ## 4. Back up the family data (run on your PC)
+
+> On Windows, the backup folder's POSIX modes (0700/0600) are recorded but
+> NTFS ACLs are what actually protect it — if the disk is shared, check the
+> folder's ACLs too.
 
 ```
 DATABASE_URL="<neon pooled url>" npm run backup

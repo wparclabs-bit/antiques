@@ -138,3 +138,47 @@ export function buildBackupPlan(
 
   return { dateFolder, entries, textFiles, indexLines };
 }
+
+// Batch F: the database dump runs in Docker, and the password must never
+// ride the command line — argv is visible in process listings and gets
+// embedded verbatim in error messages. The planner returns the full argv
+// (the --dbname URL carries its user, never the password) plus the libpq
+// pgpass content that carries the secret on a private container mount; the
+// container copies it to /tmp and tightens the mode, because Windows mounts
+// present world-readable bits that libpq would refuse to trust.
+export function buildDumpDockerArgs(input: {
+  outMount: string;
+  pgpassMount: string;
+  databaseUrl: string;
+}): { args: string[]; pgpassContent: string } {
+  // Local databases run on the family PC: inside the container, localhost
+  // is the container itself — Docker Desktop answers on host.docker.internal
+  // instead (public hosts like Neon are unaffected). Not a secret; this is
+  // the same mapping the script has always applied.
+  const targetUrl = input.databaseUrl.replace(
+    /@(localhost|127\.0\.0\.1)(?=[:/])/,
+    "@host.docker.internal"
+  );
+  const url = new URL(targetUrl);
+  const user = decodeURIComponent(url.username);
+  const password = decodeURIComponent(url.password);
+  if (!user || !password) {
+    throw new Error("The database URL must include its user and password.");
+  }
+  const passwordlessUrl = `${url.protocol}//${user}@${url.host}${url.pathname}${url.search}`;
+  const shCommand =
+    `cp /pgpass/.pgpass /tmp/.pgpass && chmod 600 /tmp/.pgpass && ` +
+    `exec pg_dump --no-owner --no-privileges --dbname '${passwordlessUrl}' --file /out/database.sql`;
+  return {
+    args: [
+      "run",
+      "--rm",
+      "-v", `${input.outMount}:/out`,
+      "-v", `${input.pgpassMount}:/pgpass:ro`,
+      "-e", "PGPASSFILE=/tmp/.pgpass",
+      "postgres:18-alpine",
+      "sh", "-c", shCommand,
+    ],
+    pgpassContent: `*:*:*:${user}:${password}\n`,
+  };
+}

@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: antiques
       POSTGRES_DB: antiques_dev
     ports:
-      - "5432:5432"
+      # Batch F: reachable from this machine only — not the LAN.
+      - "127.0.0.1:5432:5432"
     volumes:
       - antiques_pgdata:/var/lib/postgresql/data
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro

@@ -1,11 +1,16 @@
 import "dotenv/config";
 import { execFile } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { prisma } from "../src/lib/db";
-import { backupBaseFolder, buildBackupPlan } from "../src/lib/backup/plan";
+import {
+  backupBaseFolder,
+  buildBackupPlan,
+  buildDumpDockerArgs,
+} from "../src/lib/backup/plan";
 import {
   fetchPhotoBytes,
   isPhotoStorageConfigured,
@@ -35,25 +40,28 @@ const execFileAsync = promisify(execFile);
 // itself — a database running on the family's PC is reached through Docker
 // Desktop's host.docker.internal alias instead (public hosts like Neon are
 // unaffected).
+// Kept for the error-path redaction: dump failures may still name the
+// host-mapped URL form from older runs.
 function dumpTargetUrl(databaseUrl: string): string {
   return databaseUrl.replace(/@(localhost|127\.0\.0\.1)(?=[:/])/, "@host.docker.internal");
 }
 
 async function dumpDatabase(databaseUrl: string, outDir: string) {
   const mounted = process.platform === "win32" ? outDir.replace(/\\/g, "/") : outDir;
+  // Batch F: the password rides in a libpq pgpass file on its own read-only
+  // mount — never in the docker argv. The container copies it to /tmp and
+  // tightens the mode: Windows mounts present world-readable bits that
+  // libpq would refuse to trust.
+  const pgpassDir = mkdtempSync(path.join(tmpdir(), "backup-pgpass-"));
+  const pgpassMount = process.platform === "win32" ? pgpassDir.replace(/\\/g, "/") : pgpassDir;
+  const { args, pgpassContent } = buildDumpDockerArgs({
+    outMount: mounted,
+    pgpassMount,
+    databaseUrl,
+  });
+  writeFileSync(path.join(pgpassDir, ".pgpass"), pgpassContent, { mode: 0o600 });
   try {
-    await execFileAsync(
-      "docker",
-      [
-        "run", "--rm",
-        "-v", `${mounted}:/out`,
-        "postgres:18-alpine",
-        "pg_dump", "--no-owner", "--no-privileges",
-        "--dbname", dumpTargetUrl(databaseUrl),
-        "--file", "/out/database.sql",
-      ],
-      { timeout: 10 * 60 * 1000 }
-    );
+    await execFileAsync("docker", args, { timeout: 10 * 60 * 1000 });
   } catch (error) {
     // Node's execFile rejection embeds the ENTIRE command line — including
     // the --dbname URL with its password — in error.message. Prefer the
@@ -75,8 +83,11 @@ async function dumpDatabase(databaseUrl: string, outDir: string) {
       .map((line: string) => line.trim())
       .filter(Boolean)
       .map((line: string) =>
-        [databaseUrl, dumpTargetUrl(databaseUrl)].reduce(
-          (text: string, secret: string) => text.split(secret).join("<database-url>"),
+        [databaseUrl, dumpTargetUrl(databaseUrl), pgpassDir, pgpassMount].reduce(
+          (text: string, secret: string) =>
+            text.startsWith("<database-")
+              ? text
+              : text.split(secret).join(secret === pgpassDir || secret === pgpassMount ? "<pgpass-path>" : "<database-url>"),
           line
         )
       )
@@ -86,6 +97,9 @@ async function dumpDatabase(databaseUrl: string, outDir: string) {
     throw new Error(
       `The database dump failed — is the database URL right and reachable? ${redacted ?? "no detail available"}`
     );
+  } finally {
+    // The pgpass temp file lives for the dump and not a moment longer.
+    rmSync(pgpassDir, { recursive: true, force: true });
   }
 }
 
@@ -175,14 +189,16 @@ async function main() {
   );
 
   const outDir = path.join(process.cwd(), "backups", plan.dateFolder);
-  await mkdir(path.join(outDir, "photos"), { recursive: true });
+  // Batch F: the POSIX modes are recorded for portability; on Windows, NTFS
+  // ACLs — not these bits — are what actually protect the folder.
+  await mkdir(path.join(outDir, "photos"), { recursive: true, mode: 0o700 });
 
   // The readable records first (tiny files) — every piece's folder gets its
   // piece.txt even if its photos fail later.
   for (const file of plan.textFiles) {
     const destination = path.join(outDir, file.relativePath);
-    await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, file.content, "utf8");
+    await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
+    await writeFile(destination, file.content, { encoding: "utf8", mode: 0o600 });
   }
 
   process.stdout.write("Dumping the database (this can take a minute)...\n");
@@ -201,8 +217,8 @@ async function main() {
         if (!url) throw new Error("photo storage not configured");
         const bytes = await fetchPhotoBytes(url);
         if (bytes === null) throw new Error("download failed");
-        await mkdir(path.dirname(destination), { recursive: true });
-        await writeFile(destination, bytes);
+        await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
+        await writeFile(destination, bytes, { mode: 0o600 });
         downloaded += 1;
       } catch (error) {
         failed += 1;
@@ -222,7 +238,9 @@ async function main() {
     ...(notes.length > 0 ? ["Notes:", ...notes] : []),
     "",
   ];
-  await writeFile(path.join(outDir, "index.txt"), indexLines.join("\n"));
+  await writeFile(path.join(outDir, "index.txt"), indexLines.join("\n"), {
+    mode: 0o600,
+  });
 
   process.stdout.write(
     `Backup written to backups/${plan.dateFolder}\n` +
