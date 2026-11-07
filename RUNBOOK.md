@@ -23,11 +23,47 @@ npm run dev                   # http://localhost:3000
 Create the first login (first time only): `npm run db:seed` — it reads
 `SEED_OWNER_EMAIL` / `SEED_OWNER_PASSWORD` from `.env`.
 
+### Forgot a password?
+
+The in-app way (works whenever anyone can still sign in): **Settings →
+Family → Change my password** (your own, needs the current one), or
+**Reset a member's password** (picks a member, sets a new one, signs their
+other sessions out). Hand passwords over in person — the app sends no email.
+
+The emergency way (nobody can sign in at all) — a one-off command on this PC
+with a Neon URL pasted per run, exactly like a backup:
+
+1. Save this as `reset-pw.mts` in your TEMP folder (outside the repo):
+
+```ts
+import { prisma } from "D:/WingAI/Projects/Antiques/src/lib/db";
+import { hashPassword } from "D:/WingAI/Projects/Antiques/src/lib/auth/password";
+
+const [, , email, password] = process.argv;
+if (!email || !password || password.length < 8)
+  throw new Error("usage: node --import tsx reset-pw.mts <email> <newPassword 8+ chars>");
+
+const user = await prisma.user.update({
+  where: { email },
+  data: { passwordHash: await hashPassword(password), failedSignIns: 0, lockedUntil: null },
+});
+console.log("Password reset for:", user.email);
+```
+
+2. From the project folder, run:
+
+```
+DATABASE_URL="postgresql://<pasted-neon-url>" npx tsx "$TEMP/reset-pw.mts" you@example.com "NewPassword123"
+```
+
+3. Sign in with the new password. The URL is used for this one command and
+   never stored. The reset also clears any sign-in lockout on the account.
+
 ## 2. Run the tests
 
 ```
 docker compose up -d          # the tests need the local Postgres
-npm test                      # 186 tests, ~30 seconds
+npm test                      # ~224 tests, ~30 seconds
 ```
 
 If tests fail with "Can't reach database server at localhost:5432",
