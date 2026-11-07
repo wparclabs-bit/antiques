@@ -19,19 +19,19 @@ export type ProblemInput = {
     | "INTERNAL";
   title: string;
   detail?: string;
+  instance?: string;
 };
 
 // The instance defaults to the request's path; the requestId prefers the
 // proxy-injected x-request-id, then x-vercel-id.
 export function problemResponse(
   request: Request,
-  input: ProblemInput
+  input: ProblemInput,
+  requestId: string | null = request.headers.get("x-request-id") ??
+    request.headers.get("x-vercel-id") ??
+    null
 ): Response {
   const url = new URL(request.url);
-  const requestId =
-    request.headers.get("x-request-id") ??
-    request.headers.get("x-vercel-id") ??
-    null;
 
   return Response.json(
     {
@@ -40,7 +40,7 @@ export function problemResponse(
       status: input.status,
       code: input.code,
       ...(input.detail ? { detail: input.detail } : {}),
-      instance: url.pathname,
+      instance: input.instance ?? url.pathname,
       requestId,
     },
     {

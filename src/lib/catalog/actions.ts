@@ -2,6 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { revalidateItemPages } from "@/lib/revalidate";
+import {
+  getItem as serviceGetItem,
+  listItems as serviceListItems,
+  type ItemDetail,
+  type ItemFilters,
+  type ItemListItem,
+} from "@/lib/catalog/service";
 import { bindLogger } from "@/lib/logger";
 import { getRequestId } from "@/lib/request-id";
 import { prisma } from "@/lib/db";
@@ -12,7 +19,6 @@ import { slugifyName } from "./slug";
 import {
   canTransition,
   exportGateBlocks,
-  INVENTORY_EXCLUDED_STATES,
   SKBCB_BLOCKED_MESSAGE,
 } from "@/lib/lifecycle/lifecycle";
 import {
@@ -21,11 +27,9 @@ import {
   MAX_PHOTOS_PER_ITEM,
   PhotoStorageError,
   photoUploadProblem,
-  photoVariantUrl,
   uploadItemPhoto,
   type StoredPhoto,
 } from "@/lib/photos/cloudinary";
-import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 
 // Form actions return this so the page can show what went wrong.
@@ -38,24 +42,7 @@ export type ActionState = { error: string | null };
 
 // What the catalog list shows for one Item. Cost and sale fields are
 // family finance — visible to every signed-in family login (ADR-0003).
-export type ItemListItem = {
-  id: string;
-  name: string;
-  category: ItemCategory;
-  state: ItemState;
-  fiftyYearsOld: boolean;
-  photoCount: number;
-  thumbnailUrl: string | null;
-  costBasisIdr: number | null;
-  // The public address and the main story (data-out ticket 02): the Catalog
-  // card's Share button deep-links WhatsApp with the piece's public page.
-  slug: string | null;
-  provenance: string | null;
-  // The recorded sale (ticket 07), shown on Catalog cards so the family's
-  // own sold prices are visible at a glance.
-  sale: { price: number; currency: string; marketplaceName: string } | null;
-};
-
+export type { ItemListItem } from "./service";
 // Export Clearance status (GLOSSARY.md: SKBCB) — the certificate number and
 // whether a scan is stored. `scanUrl` is null when photo storage is not
 // configured, which says nothing about whether a scan exists: `hasScan` is
@@ -66,31 +53,8 @@ export type SkbcbStatus = {
   scanUrl: string | null;
 };
 
-export type ItemDetail = {
-  id: string;
-  name: string;
-  nameAlt: string | null;
-  category: ItemCategory;
-  state: ItemState;
-  fiftyYearsOld: boolean;
-  conditionNotes: string | null;
-  provenance: string | null;
-  provenanceAlt: string | null;
-  costBasisIdr: number | null;
-  attributes: Record<string, string | number>;
-  photos: { id: string; url: string | null; position: number }[];
-  skbcb: SkbcbStatus;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-export type ItemFilters = {
-  q?: string;
-  category?: ItemCategory;
-  state?: ItemState;
-  view?: "catalog" | "inventory";
-};
-
+export type { ItemDetail } from "./service";
+export type { ItemFilters } from "./service";
 function itemAttributes(item: { attributes: Prisma.JsonValue }) {
   return (item.attributes ?? {}) as Record<string, string | number>;
 }
@@ -619,112 +583,16 @@ export async function deleteItem(
 }
 
 export async function getItem(id: string): Promise<ItemDetail | null> {
-  await requireUser();
-
-  const item = await prisma.item.findUnique({
-    where: { id },
-    include: { photos: { orderBy: { position: "asc" } } },
-  });
+  const user = await requireUser();
+  const item = await serviceGetItem({ kind: "user", user }, id);
   if (!item) return null;
-
-  return {
-    id: item.id,
-    name: item.name,
-    nameAlt: item.nameAlt,
-    category: item.category,
-    state: item.state,
-    fiftyYearsOld: item.fiftyYearsOld,
-    conditionNotes: item.conditionNotes,
-    provenance: item.provenance,
-    provenanceAlt: item.provenanceAlt,
-    costBasisIdr: item.costBasisIdr,
-    attributes: itemAttributes(item),
-    photos: item.photos.map((photo) => ({
-      id: photo.id,
-      url: photoVariantUrl(photo, "display"),
-      position: photo.position,
-    })),
-    skbcb: {
-      certificateNumber: item.skbcbCertificateNumber,
-      hasScan: item.skbcbScanPublicId !== null,
-      scanUrl:
-        item.skbcbScanPublicId && item.skbcbScanFormat
-          ? photoVariantUrl(
-              { publicId: item.skbcbScanPublicId, format: item.skbcbScanFormat },
-              "display"
-            )
-          : null,
-    },
-    createdAt: item.createdAt,
-    updatedAt: item.updatedAt,
-  };
+  return item;
 }
 
 export async function listItems(
   filters: ItemFilters = {}
 ): Promise<ItemListItem[]> {
-  await requireUser();
-
-  const where: Prisma.ItemWhereInput = {};
-  const q = filters.q?.trim();
-  if (q) {
-    // A keyword matches anywhere the family would look for it: the name,
-    // the category attributes (brand, material, artist…), condition notes,
-    // and provenance.
-    where.OR = [
-      { name: { contains: q, mode: "insensitive" } },
-      { attributes: { string_contains: q } },
-      { conditionNotes: { contains: q, mode: "insensitive" } },
-      { provenance: { contains: q, mode: "insensitive" } },
-    ];
-  }
-  if (filters.category) {
-    where.category = filters.category;
-  }
-
-  // State and view combine: e.g. Inventory + Draft means "draft items we
-  // still own" (an AND — a Sold item is out of Inventory no matter what).
-  const stateFilter: Prisma.EnumItemStateFilter = {};
-  if (filters.state) {
-    stateFilter.equals = filters.state;
-  }
-  if (filters.view === "inventory") {
-    // Inventory = what the family still owns (one definition, lifecycle.ts).
-    stateFilter.notIn = INVENTORY_EXCLUDED_STATES;
-  }
-  if (stateFilter.equals !== undefined || stateFilter.notIn !== undefined) {
-    where.state = stateFilter;
-  }
-
-  const items = await prisma.item.findMany({
-    where,
-    orderBy: { updatedAt: "desc" },
-    include: {
-      _count: { select: { photos: true } },
-      photos: { orderBy: { position: "asc" }, take: 1 },
-      sale: { include: { marketplace: true } },
-    },
-  });
-
-  return items.map((item) => ({
-    id: item.id,
-    name: item.name,
-    category: item.category,
-    state: item.state,
-    fiftyYearsOld: item.fiftyYearsOld,
-    photoCount: item._count.photos,
-    thumbnailUrl: item.photos[0]
-      ? photoVariantUrl(item.photos[0], "thumbnail")
-      : null,
-    costBasisIdr: item.costBasisIdr,
-    slug: item.slug,
-    provenance: item.provenance,
-    sale: item.sale
-      ? {
-            price: Number(item.sale.price),
-            currency: item.sale.currency,
-            marketplaceName: item.sale.marketplace.name,
-          }
-        : null,
-  }));
+  const user = await requireUser();
+  const { data } = await serviceListItems({ kind: "user", user }, { ...filters });
+  return data;
 }

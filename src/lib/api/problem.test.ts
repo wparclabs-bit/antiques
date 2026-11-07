@@ -17,7 +17,7 @@ test("problemResponse emits problem+json with the code extension and requestId",
     code: "NOT_FOUND",
     title: "Not found",
     detail: "No such item.",
-  });
+  }, "req_problem_1");
 
   expect(response.status).toBe(404);
   expect(response.headers.get("content-type")).toContain("application/problem+json");
@@ -36,7 +36,7 @@ test("problemResponse emits problem+json with the code extension and requestId",
 test("the requestId falls back to x-vercel-id, then stays null", async () => {
   const response = problemResponse(
     new Request("https://x/api/v1", { headers: { "x-vercel-id": "vcl_9" } }),
-    { status: 401, code: "UNAUTHENTICATED", title: "Unauthorized" }
+    { status: 401, code: "UNAUTHENTICATED", title: "Unauthorized" }, "vcl_9"
   );
   expect((await response.json()).requestId).toBe("vcl_9");
   expect(response.headers.get("x-request-id")).toBe("vcl_9");
