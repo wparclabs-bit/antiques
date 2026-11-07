@@ -183,10 +183,10 @@ Status recorded 2026-11-07 (Step-3 entry criterion ⑤, file `13` §3): each ope
 | Mark | Item | Status |
 | --- | --- | --- |
 | ASSUMPTION | Vercel Hobby allows 1–2 cron jobs (daily granularity); fallback = GitHub Actions scheduled workflow calling `/api/cron/*` with a secret. | **CLI-verified 2026-11-07** — `vercel cron ls` works on this project (feature accessible, 0 slots used); final empirical proof lands when PR 9's vercel.json cron config deploys. Fallback (GH Actions) stands. |
-| ASSUMPTION | Neon free-plan point-in-time restore retention is ~1 day (file `07` §10 sets RPO from it). | **Open — Owner to verify** in the Neon console; gates the PR 11 RPO declaration. Either answer is workable: accept 24 h RPO or buy history retention. |
+| ASSUMPTION | Neon free-plan point-in-time restore retention is ~1 day (file `07` §10 sets RPO from it). | **RESOLVED 2026-11-07 (Owner, console screenshot): free-plan history retention = 6 hours.** RPO stays 24 h (daily backup); PITR is a 6-hour bonus, not the recovery plan. |
 | ASSUMPTION | All Cloudinary originals (incl. `antiques/certificates` SKBCB scans) are reachable via unsigned CDN URLs — audit lead ③. | **Open — Owner to verify** in the Cloudinary console; gates Phase 5 scope only (not Phase 2 code). If already restricted, the signed-delivery task shrinks to verification. |
-| DECISION | Offsite drive for the encrypted backup copy (file `08` §6). | **Open — Owner choice; gates PR 9's offsite step** (cron + purges + orphan report ship regardless). |
-| DECISION | Sentry errors-only vs documented skip (file `06` §5). | **Open — Owner choice; gates PR 10**. |
-| DECISION | Uptime pinger (free tier) vs documented skip (file `06` §11). | **Open — Owner choice; stretch, may be skipped without loss.** |
+| DECISION | Offsite drive for the encrypted backup copy (file `08` §6). | **RESOLVED 2026-11-07 (Owner): Google Drive via rclone; the age-encrypted archive only — Drive never sees plaintext.** Setup steps in RUNBOOK §4. |
+| DECISION | Sentry errors-only vs documented skip (file `06` §5). | **RESOLVED 2026-11-07 (Owner): YES — free tier, errors only, requestId as a tag.** DSN is env-gated; account setup steps in RUNBOOK. |
+| DECISION | Uptime pinger (free tier) vs documented skip (file `06` §11). | **RESOLVED 2026-11-07 (Owner): YES — UptimeRobot free, 5-minute interval against /api/health.** Setup steps in RUNBOOK. |
 | UNKNOWN | Whether the family wants email at all (password reset today = seed/reset via PC + DB, documented in RUNBOOK). Blocks nothing; Phase 6 only. | Parked — no due date; revisit on demand. |
 | UNKNOWN | Marketplace auto-publishing appetite (ADR-0001 conversation). Shapes nothing in Phases 0–5. | Parked — no due date; revisit on demand. |

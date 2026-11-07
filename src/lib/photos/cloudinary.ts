@@ -215,3 +215,68 @@ export function photoUploadProblem(files: File[]): string | null {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2 PR 9: orphan hygiene. Storage is not transactional with the
+// database (file 00 §5), so the two can drift; the maintenance cron reports
+// the drift READ-ONLY — deletion is a separate human-approved step that
+// does not exist yet.
+// ---------------------------------------------------------------------------
+
+export type OrphanReport = {
+  // DB rows whose Cloudinary asset is gone (re-upload, or investigate).
+  missingFromStorage: string[];
+  // Storage assets no DB row references (prune candidates, human-approved).
+  unreferenced: string[];
+};
+
+export function buildOrphanReport(
+  dbPublicIds: string[],
+  storedPublicIds: string[]
+): OrphanReport {
+  const stored = new Set(storedPublicIds);
+  const db = new Set(dbPublicIds);
+  return {
+    missingFromStorage: dbPublicIds.filter((id) => !stored.has(id)),
+    unreferenced: storedPublicIds.filter((id) => !db.has(id)),
+  };
+}
+
+// Lists every stored public id under the app's folders via the Cloudinary
+// Admin API (basic auth with the server-side key pair). Returns null when
+// storage is not configured or the listing fails — the report treats null
+// as "unknown", never as "empty".
+export async function listStoredPublicIds(): Promise<string[] | null> {
+  if (!isPhotoStorageConfigured()) return null;
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const auth = Buffer.from(
+    `${process.env.CLOUDINARY_API_KEY}:${process.env.CLOUDINARY_API_SECRET}`
+  ).toString("base64");
+  const ids: string[] = [];
+  let cursor: string | undefined;
+  try {
+    for (let page = 0; page < 5; page++) {
+      const query = new URLSearchParams({
+        prefix: "antiques/",
+        type: "upload",
+        max_results: "500",
+        ...(cursor ? { next_cursor: cursor } : {}),
+      });
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/resources/by_prefix?${query}`,
+        { headers: { authorization: `Basic ${auth}` } }
+      );
+      if (!response.ok) return null;
+      const body = (await response.json()) as {
+        resources?: { public_id: string }[];
+        next_cursor?: string;
+      };
+      for (const resource of body.resources ?? []) ids.push(resource.public_id);
+      cursor = body.next_cursor;
+      if (!cursor) break;
+    }
+    return ids;
+  } catch {
+    return null;
+  }
+}

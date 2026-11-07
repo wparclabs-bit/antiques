@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +20,9 @@ import {
   buildBackupPlan,
   buildDumpDockerArgs,
   buildBackupManifest,
+  buildOffsitePlan,
 } from "../src/lib/backup/plan";
+import JSZip from "jszip";
 import {
   fetchPhotoBytes,
   isPhotoStorageConfigured,
@@ -299,6 +302,42 @@ async function main() {
     JSON.stringify(manifest, null, 2),
     { mode: 0o600 }
   );
+
+  // Phase 2 PR 9 (Owner decision of record): the offsite copy. The folder is
+  // zipped, age-encrypted with the Owner's recipient key, and copied to the
+  // configured rclone remote — Google Drive never sees plaintext. Skipped
+  // with a note when either OFFSITE_REMOTE or AGE_RECIPIENT is unset.
+  const offsiteRemote = process.env.OFFSITE_REMOTE;
+  const ageRecipient = process.env.AGE_RECIPIENT;
+  if (offsiteRemote && ageRecipient) {
+    const offsite = buildOffsitePlan({
+      dateFolder: plan.dateFolder,
+      remote: offsiteRemote,
+      recipient: ageRecipient,
+    });
+    const zip = new JSZip();
+    const addFolder = (dir: string, zipPath: string) => {
+      for (const entry of readdirSync(dir)) {
+        const full = path.join(dir, entry);
+        if (statSync(full).isDirectory()) addFolder(full, `${zipPath}/${entry}`);
+        else zip.file(`${zipPath}/${entry}`, readFileSync(full));
+      }
+    };
+    addFolder(outDir, plan.dateFolder);
+    const zipBytes = await zip.generateAsync({ type: "nodebuffer" });
+    await writeFile(offsite.archiveName, zipBytes, { mode: 0o600 });
+    await execFileAsync("age", offsite.ageArgs, { timeout: 10 * 60 * 1000 });
+    await execFileAsync("rclone", offsite.rcloneArgs, { timeout: 30 * 60 * 1000 });
+    rmSync(offsite.archiveName, { force: true });
+    rmSync(offsite.encryptedName, { force: true });
+    process.stdout.write(
+      `Offsite copy uploaded: ${offsiteRemote}/${offsite.encryptedName} (age-encrypted)\n`
+    );
+  } else {
+    process.stdout.write(
+      "Offsite copy skipped — set OFFSITE_REMOTE and AGE_RECIPIENT to enable (RUNBOOK §4).\n"
+    );
+  }
 
   process.stdout.write(
     `Backup written to backups/${plan.dateFolder}\n` +

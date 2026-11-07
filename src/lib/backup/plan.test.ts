@@ -211,3 +211,33 @@ test("buildBackupManifest keeps credentials out and sums the rows", () => {
   expect(manifest.databaseSqlSha256).toBe("abc123");
   expect(manifest.photos).toEqual({ planned: 113, fetched: 113, missed: 0 });
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2 PR 9: the offsite copy plan. The archive is age-encrypted before
+// it leaves the PC — Google Drive never sees plaintext — and the planner
+// names everything the two commands need.
+// ---------------------------------------------------------------------------
+
+import { buildOffsitePlan } from "@/lib/backup/plan";
+
+test("buildOffsitePlan names the zip, the age file, and the rclone arguments", () => {
+  const plan = buildOffsitePlan({
+    dateFolder: "2026-11-07-04",
+    remote: "gdrive:antiques-backups",
+    recipient: "age1abcdefghijklmnopqrstuvwxyz0123456789012345678901234567890123",
+  });
+  expect(plan.archiveName).toBe("2026-11-07-04.zip");
+  expect(plan.encryptedName).toBe("2026-11-07-04.zip.age");
+  expect(plan.ageArgs).toEqual([
+    "-r",
+    "age1abcdefghijklmnopqrstuvwxyz0123456789012345678901234567890123",
+    "-o",
+    "2026-11-07-04.zip.age",
+    "2026-11-07-04.zip",
+  ]);
+  expect(plan.rcloneArgs).toEqual([
+    "copy",
+    "2026-11-07-04.zip.age",
+    "gdrive:antiques-backups/",
+  ]);
+});

@@ -75,3 +75,32 @@ test("fetchPhotoBytes: a missing content-length still downloads (length unknown)
   expect(bytes?.byteLength).toBe(2);
   vi.unstubAllGlobals();
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2 PR 9: the orphan diff is pure — DB rows vs storage listing, both
+// directions, never destructive (deletion is a separate human-approved step
+// that does not exist yet).
+// ---------------------------------------------------------------------------
+
+import { buildOrphanReport } from "./cloudinary";
+
+test("buildOrphanReport reports both directions", () => {
+  const report = buildOrphanReport(
+    ["antiques/items/a", "antiques/items/b", "antiques/items/lost"],
+    ["antiques/items/a", "antiques/items/b", "antiques/items/orphan"]
+  );
+  expect(report.missingFromStorage).toEqual(["antiques/items/lost"]);
+  expect(report.unreferenced).toEqual(["antiques/items/orphan"]);
+});
+
+test("buildOrphanReport: empty storage means every row is missing, none unreferenced", () => {
+  const report = buildOrphanReport(["antiques/items/a"], []);
+  expect(report.missingFromStorage).toEqual(["antiques/items/a"]);
+  expect(report.unreferenced).toEqual([]);
+});
+
+test("buildOrphanReport: identical sets report nothing", () => {
+  const report = buildOrphanReport(["x", "y"], ["x", "y"]);
+  expect(report.missingFromStorage).toEqual([]);
+  expect(report.unreferenced).toEqual([]);
+});

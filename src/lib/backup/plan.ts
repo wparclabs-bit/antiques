@@ -221,3 +221,23 @@ export function buildBackupManifest(input: {
     databaseSqlSha256: input.databaseSqlSha256,
   };
 }
+
+// Phase 2 PR 9 (Owner decision of record): the offsite copy is an
+// age-encrypted archive uploaded to Google Drive via rclone — the drive
+// never sees plaintext. The planner names everything the two external
+// commands need; backup.ts executes them only when OFFSITE_REMOTE and
+// AGE_RECIPIENT are configured.
+export function buildOffsitePlan(input: {
+  dateFolder: string;
+  remote: string;
+  recipient: string;
+}): { archiveName: string; encryptedName: string; ageArgs: string[]; rcloneArgs: string[] } {
+  const archiveName = `${input.dateFolder}.zip`;
+  const encryptedName = `${archiveName}.age`;
+  return {
+    archiveName,
+    encryptedName,
+    ageArgs: ["-r", input.recipient, "-o", encryptedName, archiveName],
+    rcloneArgs: ["copy", encryptedName, `${input.remote}/`],
+  };
+}

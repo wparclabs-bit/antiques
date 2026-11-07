@@ -100,6 +100,29 @@ The Neon connection string lives in the Neon console (project → Connect →
 > NTFS ACLs are what actually protect it — if the disk is shared, check the
 > folder's ACLs too.
 
+**Offsite copy (encrypted, automated)**: when two environment variables are
+set — `OFFSITE_REMOTE` (an rclone remote, e.g. `gdrive:antiques-backups`)
+and `AGE_RECIPIENT` (your age public key) — every backup run also packs the
+folder into one zip, encrypts it with age, and uploads **only the encrypted
+file** to Google Drive via rclone. The drive never sees plaintext. One-time
+setup on this PC:
+1. Install both tools: `winget install FiloSottile.age` and
+   `winget install Rclone.Rclone`.
+2. Make a key pair: `age-keygen -o age-key.txt` — the **public** line
+   (`age1…`) goes into `AGE_RECIPIENT`; the private file goes into your
+   password manager and nowhere else.
+3. Configure rclone once: `rclone config` → new remote → Google Drive.
+4. Add `OFFSITE_REMOTE` and `AGE_RECIPIENT` to `.env` (and to any
+   production backup shell profile). Decrypt a copy later with:
+   `age -d -i age-key.txt -o restored.zip <file>.age`.
+
+**Maintenance cron**: a daily Vercel cron (`/api/cron/maintenance`,
+03:00 UTC, secret-gated by `CRON_SECRET`) purges expired sessions, checks
+backup staleness, and runs a read-only Cloudinary orphan report — it never
+deletes anything. If Vercel crons were ever unavailable, the fallback is a
+GitHub Actions scheduled workflow POSTing the same endpoint with the same
+secret (documented in docs/architecture/10 §2).
+
 ```
 DATABASE_URL="<neon pooled url>" npm run backup
 ```
