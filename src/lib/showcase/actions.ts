@@ -144,6 +144,12 @@ export async function setShowcaseLanguage(formData: FormData): Promise<void> {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
+    // Batch A3: the cookie carries no secret, but cookies a script can read
+    // are a habit worth breaking — and HttpOnly costs nothing. Secure in
+    // production only (local dev runs on http://localhost), same rule as
+    // the session cookie.
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
   });
 }
 

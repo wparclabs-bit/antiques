@@ -11,12 +11,17 @@ datasource db {
 // full rights. The former restricted Cataloger role was removed at the
 // Owner's decision (2026-10-24); authentication alone gates the app.
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  passwordHash  String
+  // Sign-in lockout (ADR batch A): consecutive failed attempts, and when a
+  // lockout window ends. Null lockedUntil = not locked. Expand-only addition
+  // — old code ignores both columns.
+  failedSignIns Int       @default(0)
+  lockedUntil   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   sessions   Session[]
   valuations Valuation[]

@@ -3,7 +3,12 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { hashPassword, isLegacyHash, verifyPassword } from "@/lib/auth/password";
+import {
+  LOCKOUT_DURATION_MS,
+  MAX_FAILED_SIGN_INS,
+  SIGN_IN_LOCKOUT_MESSAGE,
+} from "@/lib/auth/constants";
 import {
   createSession,
   destroySession,
@@ -16,9 +21,11 @@ export type AuthFormState = { error: string | null };
 
 // A real-format hash of a password nobody uses. Compared against on the
 // unknown-email path so sign-in takes the same scrypt time whether or not
-// the email exists.
+// the email exists. Kept in the scrypt2 format so the burn matches the cost
+// a known user pays — otherwise response timing would distinguish known
+// emails from unknown ones.
 const DUMMY_PASSWORD_HASH =
-  "scrypt$bf307f56c986944240a566e8fac20622$21c599e49d930806a67a36f7e5d9db1f42b5172a1fdf93599f646efe242fd0a59aa8422919f924bebac4c5d329bcf2b256e0351db2898dc68f78702768eecc3a";
+  "scrypt2$2978a6dc97c6c0f8eb8117bd3c46b0e2$b5dfe80010fa01cba6abad4e6a980855619cb1db9554138427deb38ef6f7f195ea92ed25270685c26bf22889c70833ac7083886e89aa30bfa24b0d7ea7115e5d";
 
 // inviteFamilyMember also reports which account it created so the form can
 // confirm success.
@@ -39,16 +46,66 @@ export async function signIn(
   const user = email
     ? await prisma.user.findUnique({ where: { email } })
     : null;
-  if (!user) {
-    await verifyPassword(password, DUMMY_PASSWORD_HASH);
+
+  // Locked accounts reject immediately, before any scrypt work: the cheap
+  // path costs nothing and leaks nothing new (the caller already knew the
+  // email). Timing no longer needs protecting on this path.
+  if (user?.lockedUntil && user.lockedUntil > new Date()) {
+    return { error: SIGN_IN_LOCKOUT_MESSAGE };
   }
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    // Deliberately vague: never reveal whether the email exists.
+
+  if (!user) {
+    // Unknown email: burn one scrypt verify so the response time matches a
+    // real attempt, then fail with the deliberately vague message.
+    await verifyPassword(password, DUMMY_PASSWORD_HASH);
     return { error: "Invalid email or password." };
+  }
+
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    await registerFailedSignIn(user);
+    return { error: "Invalid email or password." };
+  }
+
+  // Success: the counters clear, and a legacy hash upgrades in place — the
+  // upgrade is a favor to the row, never a gate. If the re-hash or the
+  // persist fails, the family member still signs in and the row simply
+  // stays legacy until the next successful login.
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { failedSignIns: 0, lockedUntil: null },
+  });
+  if (isLegacyHash(user.passwordHash)) {
+    try {
+      const upgraded = await hashPassword(password);
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: upgraded },
+      });
+    } catch {
+      // Deliberately swallowed — see the comment above.
+    }
   }
 
   setSessionCookie(await createSession(user.id));
   redirect("/family");
+}
+
+async function registerFailedSignIn(user: {
+  id: string;
+  failedSignIns: number;
+}): Promise<void> {
+  const failedSignIns = user.failedSignIns + 1;
+  if (failedSignIns >= MAX_FAILED_SIGN_INS) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        lockedUntil: new Date(Date.now() + LOCKOUT_DURATION_MS),
+        failedSignIns: 0,
+      },
+    });
+    return;
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { failedSignIns } });
 }
 
 export async function signOut(): Promise<void> {
@@ -79,6 +136,18 @@ export async function inviteFamilyMember(
   if (password.length < 8) {
     return {
       error: "Choose a password of at least 8 characters.",
+      invitedEmail: null,
+    };
+  }
+  // Upper caps (batch A3): a name beyond 100 characters or a password beyond
+  // 128 has no business in a family account, and an unbounded password let a
+  // signed-in member hand the scrypt hasher an arbitrarily long input.
+  if (name.length > 100) {
+    return { error: "Keep the name under 100 characters.", invitedEmail: null };
+  }
+  if (password.length > 128) {
+    return {
+      error: "Keep the password under 128 characters.",
       invitedEmail: null,
     };
   }

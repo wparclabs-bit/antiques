@@ -159,3 +159,163 @@ test("signing out ends the session", async () => {
 
   expect(await getSessionUser()).toBeNull();
 });
+
+// ---------------------------------------------------------------------------
+// Batch A (docs/architecture/14_PHASE1_EXECUTION_PLAN.md PR 2): transparent
+// scrypt2 upgrade-on-login, sign-in lockout, invite caps.
+// ---------------------------------------------------------------------------
+
+import * as passwordModule from "@/lib/auth/password";
+import { signIn as signInAction } from "@/lib/auth/actions";
+import { SIGN_IN_LOCKOUT_MESSAGE } from "@/lib/auth/constants";
+import { promisify, } from "node:util";
+import { randomBytes, scrypt as scryptCallback } from "node:crypto";
+
+const scryptRaw = promisify(scryptCallback) as (
+  password: string,
+  salt: Buffer,
+  keylen: number
+) => Promise<Buffer>;
+
+// The pre-upgrade storage format, built with node defaults — the real legacy
+// bytes a family member's row would hold before their next sign-in.
+async function legacyHashFor(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const key = await scryptRaw(password, salt, 64);
+  return `scrypt$${salt.toString("hex")}$${key.toString("hex")}`;
+}
+
+async function userByEmail(email: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new Error(`test setup: no user ${email}`);
+  return user;
+}
+
+test("signing in with a legacy hash transparently upgrades it to scrypt2", async () => {
+  const owner = await prisma.user.create({
+    data: {
+      email: "legacy@test.local",
+      name: "Legacy Owner",
+      passwordHash: await legacyHashFor("legacy-password-1"),
+    },
+  });
+  expect(owner.passwordHash.startsWith("scrypt$")).toBe(true);
+
+  // The upgrade happens inside the sign-in: success still redirects.
+  await signInAs("legacy@test.local", "legacy-password-1");
+
+  const stored = (await userByEmail("legacy@test.local")).passwordHash;
+  expect(stored.startsWith("scrypt2$")).toBe(true);
+
+  // The upgraded hash still verifies on the next sign-in.
+  cookieStore.clear();
+  await signInAs("legacy@test.local", "legacy-password-1");
+  const session = await getSessionUser();
+  expect(session?.email).toBe("legacy@test.local");
+});
+
+test("five wrong attempts lock the account and reset the counter", async () => {
+  const owner = await createUser({ email: "lockout@test.local" });
+
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const result = await signInAction(
+      { error: null },
+      form({ email: owner.email, password: `wrong-${attempt}` })
+    );
+    expect(result.error).toBeTruthy();
+  }
+
+  const locked = await userByEmail("lockout@test.local");
+  expect(locked.lockedUntil).not.toBeNull();
+  expect(locked.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+  // The counter resets when the lock engages, so a lock never extends itself.
+  expect(locked.failedSignIns).toBe(0);
+});
+
+test("a locked account rejects immediately — even the right password — with the lockout message", async () => {
+  const owner = await createUser({ email: "locked@test.local" });
+  await prisma.user.update({
+    where: { id: owner.id },
+    data: { lockedUntil: new Date(Date.now() + 10 * 60 * 1000) },
+  });
+
+  const result = await signInAction(
+    { error: null },
+    form({ email: owner.email, password: "owner-password-1" })
+  );
+
+  // Not the vague message — the explicit lockout message, and no session.
+  expect(result.error).toBe(SIGN_IN_LOCKOUT_MESSAGE);
+  expect(await getSessionUser()).toBeNull();
+});
+
+test("after the lock expires the next sign-in works and clears the counters", async () => {
+  const owner = await createUser({ email: "expired@test.local" });
+  await prisma.user.update({
+    where: { id: owner.id },
+    data: { lockedUntil: new Date(Date.now() - 60 * 1000), failedSignIns: 3 },
+  });
+
+  await signInAs("expired@test.local", "owner-password-1");
+
+  const cleared = await userByEmail("expired@test.local");
+  expect(cleared.failedSignIns).toBe(0);
+  expect(cleared.lockedUntil).toBeNull();
+  const session = await getSessionUser();
+  expect(session?.email).toBe("expired@test.local");
+});
+
+test("a failed hash upgrade still signs the family member in", async () => {
+  await prisma.user.create({
+    data: {
+      email: "upgrade-fail@test.local",
+      name: "Upgrade Fail",
+      passwordHash: await legacyHashFor("upgrade-fail-password-1"),
+    },
+  });
+
+  const spy = vi.spyOn(passwordModule, "hashPassword");
+  spy.mockRejectedValueOnce(new Error("boom — upgrade path broke"));
+
+  // Sign-in must succeed even though the re-hash + persist throws.
+  await signInAs("upgrade-fail@test.local", "upgrade-fail-password-1");
+
+  spy.mockRestore();
+
+  const stored = (await userByEmail("upgrade-fail@test.local")).passwordHash;
+  expect(stored.startsWith("scrypt$")).toBe(true); // still legacy — upgrade failed
+  const session = await getSessionUser();
+  expect(session?.email).toBe("upgrade-fail@test.local");
+});
+
+test("invite refuses an oversized name", async () => {
+  await createUser();
+  await signInAs("owner@test.local", "owner-password-1");
+
+  const result = await inviteFamilyMember(
+    { error: null, invitedEmail: null },
+    form({
+      email: "longname@test.local",
+      name: "x".repeat(101),
+      password: "family-password-1",
+    })
+  );
+  expect(result.error).toBeTruthy();
+  expect(await prisma.user.findUnique({ where: { email: "longname@test.local" } })).toBeNull();
+});
+
+test("invite refuses an oversized password", async () => {
+  await createUser();
+  await signInAs("owner@test.local", "owner-password-1");
+
+  const result = await inviteFamilyMember(
+    { error: null, invitedEmail: null },
+    form({
+      email: "longpw@test.local",
+      name: "Long Password",
+      password: "a".repeat(129),
+    })
+  );
+  expect(result.error).toBeTruthy();
+  expect(await prisma.user.findUnique({ where: { email: "longpw@test.local" } })).toBeNull();
+});
