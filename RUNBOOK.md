@@ -173,3 +173,42 @@ with its first Cataloged piece.
 Clone the repo somewhere new, then: `npm install` → `docker compose up -d`
 → `npm test`. Green from a clean clone = the repo carries everything it
 needs (this is ticket 09's fresh-clone check).
+
+## 7. Rollback, incidents, and the restore drill (Phase 2)
+
+**Rollback a bad deploy (5 minutes)**: Vercel dashboard → the project →
+Deployments → the last good one → **Instant Rollback**. Safe because
+migrations are add-only (expand/contract) — the previous code runs on the
+new schema. After rolling back, fix or revert on main before redeploying.
+**There is no "reverse migration"** — database rollbacks are the restore
+path below.
+
+**An incident, end to end**:
+1. The family reports "something broke" — the error carries
+   **X-Request-Id** (also in every log line).
+2. Vercel dashboard → Logs → filter by that id → the failing action and
+   its stack appear in seconds.
+3. Decide: fix-forward (patch + deploy) or instant-rollback. When prod is
+   broken, bias to roll back first.
+4. Same-day CHANGELOG line; a .scratch ticket if the cause needs digging.
+
+**Database restore (the drill path — rehearsed, not theoretical)**:
+1. Verify integrity: the dump's sha256 must match the manifest next to it.
+2. Scratch database: `docker exec antiques-db psql -U antiques -d antiques_dev
+   -c "DROP DATABASE IF EXISTS antiques_drill; CREATE DATABASE antiques_drill"`
+3. Restore: `docker exec -i antiques-db psql -U antiques -d antiques_drill
+   -v ON_ERROR_STOP=1 < backups/<date>-NN/database.sql`
+4. Verify: row counts per table against manifest.json — all must match.
+
+**Restore drill #1 — PASSED 2026-11-07** (dump: backups/2026-11-07-04,
+local docker DB): sha256 verified against the manifest; restore **0.4 s**,
+zero replay errors; all five counted tables matched the manifest exactly
+(User 2, Session 2, Item 1, LifecycleEvent 1, ShowcaseSetting 1);
+surprises: none — the replay was clean end to end. Next drill: quarterly.
+
+**RPO / RTO (declared 2026-11-07, from verified facts)**:
+- **RPO 24 h** — the daily backup is the recovery plan. Neon's
+  point-in-time restore (free plan, **6-hour retention**, verified by the
+  Owner) is a bonus window, not the plan.
+- **RTO 4 h** for a full restore (the drill path), **~5 min** for a deploy
+  rollback.
