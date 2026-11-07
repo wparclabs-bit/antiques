@@ -1,6 +1,6 @@
 # Ticket: trim public /api/health to the minimum
 
-Status: ready-for-agent
+Status: done (2026-11-07)
 Priority: low (Phase 2 follow-up; logged 2026-11-07, non-blocking)
 Source: Phase 2 review (Owner directive: "trim public /api/health to
 {status, db, cloudinary}; move lastBackupAt + items.byState behind auth or
@@ -20,6 +20,6 @@ surface: { status, db, cloudinary }.
 - Tests updated; no migration; no UI change.
 
 ## Acceptance
-- [ ] Public payload is exactly { status, db, cloudinary }.
-- [ ] lastBackupAt + byState reachable for a signed-in family login.
-- [ ] Full gate green; the UptimeRobot-facing contract unchanged (status + db).
+- [x] Public payload is exactly { status, db, cloudinary }.
+- [x] lastBackupAt + byState reachable for a signed-in family login (same endpoint, auth-conditional — the lighter option).
+- [x] Full gate green (301/301); the UptimeRobot-facing contract unchanged (status + db present in both payloads).
