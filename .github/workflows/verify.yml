@@ -56,9 +56,8 @@ jobs:
       - name: Tests (vitest — real test DB; global setup applies the committed migrations)
         run: npx vitest run
       - name: Create the shadow database (migration-diff target)
-        run: npx prisma db execute --stdin <<'SQL'
-          CREATE DATABASE antiques_shadow;
-SQL
+        run: |
+          echo "CREATE DATABASE antiques_shadow;" | npx prisma db execute --stdin
         env:
           DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_test
       - name: Migration diff (migrations vs schema — red on drift)
