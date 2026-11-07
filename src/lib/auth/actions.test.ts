@@ -394,7 +394,7 @@ test("resetFamilyMemberPassword: the member's password changes and their session
   await signInAs("actor@test.local", "actor-password-1");
 
   const target = await createUser({ email: "target@test.local", password: "target-password-1" });
-  const targetToken = await createSession(target.id); // a live session on their device
+  await createSession(target.id); // a live session on their device
 
   const result = await resetFamilyMemberPassword(
     { error: null, message: null },
