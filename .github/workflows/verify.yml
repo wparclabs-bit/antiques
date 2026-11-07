@@ -55,6 +55,16 @@ jobs:
         run: npx eslint . --max-warnings 1
       - name: Tests (vitest — real test DB; global setup applies the committed migrations)
         run: npx vitest run
+      - name: Create the shadow database (migration-diff target)
+        run: npx prisma db execute --stdin <<'SQL'
+          CREATE DATABASE antiques_shadow;
+SQL
+        env:
+          DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_test
+      - name: Migration diff (migrations vs schema — red on drift)
+        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code
+        env:
+          SHADOW_DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_shadow
       - name: Build
         run: npm run build
 

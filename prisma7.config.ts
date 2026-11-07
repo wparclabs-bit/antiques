@@ -10,5 +10,11 @@ export default defineConfig({
   },
   datasource: {
     url: process.env["DATABASE_URL"],
+    // Batch F-era CI gate (PR 10): diffing the migrations directory needs a
+    // scratch database to replay them into. CI creates antiques_shadow in
+    // its Postgres service and passes SHADOW_DATABASE_URL.
+    shadowDatabaseUrl:
+      process.env["SHADOW_DATABASE_URL"] ??
+      "postgresql://antiques:antiques@localhost:5432/antiques_shadow",
   },
 });

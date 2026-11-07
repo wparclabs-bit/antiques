@@ -116,6 +116,17 @@ setup on this PC:
    production backup shell profile). Decrypt a copy later with:
    `age -d -i age-key.txt -o restored.zip <file>.age`.
 
+**Sentry (errors only — decision of record 2026-11-07)**: the SDK is
+installed and env-gated — it does nothing until `SENTRY_DSN` exists.
+One-time setup: create a free account at sentry.io → new project (Next.js)
+→ copy the DSN → `npx vercel env add SENTRY_DSN production` and add it to
+`.env`. Uncaught errors then flow to Sentry with the request's
+correlation id attached. No performance tracing, no session replay.
+
+**Uptime pinger (decision of record 2026-11-07)**: UptimeRobot free,
+5-minute interval, monitor = `https://antiques-nine.vercel.app/api/health`
+(HTTP). Alerts land in your inbox when the pulse stops.
+
 **Maintenance cron**: a daily Vercel cron (`/api/cron/maintenance`,
 03:00 UTC, secret-gated by `CRON_SECRET`) purges expired sessions, checks
 backup staleness, and runs a read-only Cloudinary orphan report — it never
