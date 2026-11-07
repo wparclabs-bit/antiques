@@ -11,6 +11,24 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-07 — Architecture pack + ADR-0005 accepted (documentation only)
+
+- Nothing changes on the site — this is the blueprint step before the work.
+- **ADR-0005 accepted** (`docs/adr/0005-rest-api-v1.md`): the cockpit keeps
+  its fast form flow (Server Actions), and a versioned read-first REST API
+  (`/api/v1`) will be added later for scripts and tools — write access only
+  after tokens, scopes and safeguards exist. Rejected with recorded reasons:
+  microservices, GraphQL, tRPC, always-on tracing.
+- **New `docs/architecture/` pack (15 documents)**: target architecture, an
+  honest maturity assessment, the API v1 design + machine-readable OpenAPI
+  spec, security / observability / reliability / data-governance / testing /
+  CI-CD plans, a 6-phase roadmap, and the execution plans for Phase 1
+  (CI + security hardening) and the API's first read-only slice.
+- Phase 1's entry criteria are now checkable in `13_STEP2_CLOSURE.md`;
+  criterion ① is this commit.
+
+---
+
 ## 2026-11-06 — Security-audit fixes (run-1)
 
 - **Export gate hardened**: a live international offer can no longer end up

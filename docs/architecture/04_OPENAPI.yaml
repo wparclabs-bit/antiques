@@ -1,0 +1,1265 @@
+openapi: 3.1.0
+info:
+  title: Antiques API
+  version: 1.0.0
+  summary: Read/write surface for the family antiques cockpit
+  description: |
+    Versioned REST API v1 for the Antiques system (private family cockpit +
+    public showcase). Companion of ADR file 02 (docs/architecture/) and the
+    detailed design in 03_API_V1_DESIGN.md.
+
+    Two transports, one domain: the cockpit UI keeps using Server Actions;
+    this API serves programmatic access. Both delegate to the same use-case
+    layer, so business rules (lifecycle machine, export/SKBCB gate, privacy
+    wall) are enforced identically.
+
+    Money conventions: market-facing amounts are string decimals with a
+    per-row currency ("amount": "120.00", "currency": "USD"); family finance
+    is integer IDR ("amountIdr": 4500000).
+
+    Phase 3 ships every GET; Phase 4 ships writes (marked here with
+    x-phase: 4) once tokens, scopes, idempotency keys and rate limiting land.
+servers:
+  - url: https://antiques-nine.vercel.app/api/v1
+    description: Production (Vercel, region sin1)
+tags:
+  - name: showcase
+    description: Public read-only projection of the showcase (no token)
+  - name: items
+  - name: photos
+  - name: lifecycle
+  - name: comparables
+  - name: valuations
+  - name: listings
+  - name: sales
+  - name: marketplaces
+  - name: forwarder-rates
+  - name: settings
+  - name: social
+  - name: exports
+security:
+  - bearerAuth: []
+paths:
+  /showcase:
+    get:
+      operationId: getShowcaseLanding
+      tags: [showcase]
+      summary: Public landing payload
+      description: Collection settings, top picks and category ledger counts via the same public-items projection the pages use.
+      security: []
+      responses:
+        "200":
+          description: Landing payload (edge-cached, showcase tag)
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+            RateLimit-Policy: { $ref: "#/components/headers/RateLimitPolicy" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowcaseLanding" }
+        default: { $ref: "#/components/responses/Problem" }
+  /showcase/pieces/{slug}:
+    get:
+      operationId: getShowcasePiece
+      tags: [showcase]
+      summary: Public piece record by slug
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: Public piece (privacy wall enforced — no finance, gate or history data)
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowcasePiece" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items:
+    get:
+      operationId: listItems
+      tags: [items]
+      summary: List catalog items
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Sort"
+        - name: state
+          in: query
+          schema: { $ref: "#/components/schemas/ItemState" }
+        - name: category
+          in: query
+          schema: { $ref: "#/components/schemas/ItemCategory" }
+        - name: fiftyYearsOld
+          in: query
+          schema: { type: boolean }
+        - name: q
+          in: query
+          description: Case-insensitive contains on name/nameAlt/story
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Item page
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+            RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimit" }
+            RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            RateLimit-Reset: { $ref: "#/components/headers/RateLimitReset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createItem
+      tags: [items]
+      summary: Create a draft item
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemInput" }
+      responses:
+        "201":
+          description: Draft created
+          headers:
+            Location: { description: URL of the new item, schema: { type: string, format: uri } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: getItem
+      tags: [items]
+      summary: Item detail (finance fields stripped without finance:read)
+      responses:
+        "200":
+          description: Item detail
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: updateItem
+      tags: [items]
+      summary: Edit item fields (draft-state rules enforced; gate re-checked per the third seam)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemUpdate" }
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteItem
+      tags: [items]
+      summary: Hard-delete a DRAFT item (Sold/Shipped/Cataloged are undeletable by design)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/photos:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: listPhotos
+      tags: [photos]
+      summary: Ordered photos for an item
+      responses:
+        "200":
+          description: Photos in display position order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Photo" }
+                required: [data]
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: uploadPhoto
+      tags: [photos]
+      summary: Upload one original photo (multipart)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG/PNG/WebP/HEIC original; the Vercel 4.5 MB ingress cap binds on the API path and the handler enforces it with 413 (the cockpit's 12 MB Server-Action cap does not apply)
+              required: [file]
+      responses:
+        "201":
+          description: Photo stored (DB row committed after Cloudinary upload; see reliability plan)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Photo" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422":
+          description: Validation failed (type, size, or item photo limit reached)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: reorderPhotos
+      tags: [photos]
+      summary: Reorder photos by explicit position list
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                photoIds: { type: array, items: { type: string }, minItems: 1 }
+              required: [photoIds]
+      responses:
+        "200":
+          description: Reordered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Photo" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /photos/{id}:
+    delete:
+      operationId: deletePhoto
+      tags: [photos]
+      summary: Remove a photo (Cloudinary delete after DB commit; orphan reconciliation covers failures)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/transitions:
+    post:
+      operationId: transitionItem
+      tags: [lifecycle]
+      summary: Move the item one enforced step (DRAFT→CATALOGED→LISTED→RESERVED→SOLD→SHIPPED)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      description: |
+        The state machine allows exactly one successor per state (src/lib/lifecycle).
+        International listing activation additionally requires export clearance
+        (SKBCB certificate number + scan pair, ADR-0002); blocking transitions
+        return 409 GATE_EXPORT_BLOCKED.
+      parameters:
+        - $ref: "#/components/parameters/ItemId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target: { $ref: "#/components/schemas/ItemState" }
+              required: [target]
+      responses:
+        "200":
+          description: Transitioned; item returned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "409":
+          description: Illegal move or export gate blocked
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/comparables:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: listComparables
+      tags: [comparables]
+      summary: Recorded sold-price evidence for the item
+      x-scopes: ["finance:read"]
+      responses:
+        "200":
+          description: Evidence list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Comparable" }
+                required: [data]
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createComparable
+      tags: [comparables]
+      summary: Record evidence
+      x-phase: 4
+      x-scopes: ["catalog:write", "finance:read"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComparableInput" }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Comparable" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /comparables/{id}:
+    delete:
+      operationId: deleteComparable
+      tags: [comparables]
+      summary: Remove evidence
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/valuations:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: listValuations
+      tags: [valuations]
+      summary: Append-only valuation history
+      x-scopes: ["finance:read"]
+      responses:
+        "200":
+          description: History, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Valuation" }
+                required: [data]
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createValuation
+      tags: [valuations]
+      summary: Set a new price range (appends; history rows are never edited or deleted)
+      x-phase: 4
+      x-scopes: ["catalog:write", "finance:read"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ValuationInput" }
+      responses:
+        "201":
+          description: Range recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Valuation" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/listings:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: listItemings
+      tags: [listings]
+      summary: Offers for one item
+      responses:
+        "200":
+          description: Listings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Listing" }
+                required: [data]
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createListing
+      tags: [listings]
+      summary: Create a PLANNED listing on a marketplace
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ListingInput" }
+      responses:
+        "201":
+          description: Listing created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Listing" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /listings/{id}:
+    patch:
+      operationId: updateListing
+      tags: [listings]
+      summary: Edit price (PLANNED) or move status (PLANNED→ACTIVE→ENDED; international activation hits the export gate)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                price: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+                currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+                status: { type: string, enum: [ACTIVE, ENDED] }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Listing" }
+        "409":
+          description: Status-order violation or GATE_EXPORT_BLOCKED
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+  /sales:
+    get:
+      operationId: listSales
+      tags: [sales]
+      summary: Sold ledger across items
+      x-scopes: ["finance:read"]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: marketplaceId
+          in: query
+          schema: { type: string }
+        - name: soldOnFrom
+          in: query
+          schema: { type: string, format: date }
+        - name: soldOnTo
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Sales page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalePage" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/sale:
+    put:
+      operationId: recordSale
+      tags: [sales]
+      summary: Record the sale (marks the item SOLD; an item sells once — repeat PUT is 409)
+      x-phase: 4
+      x-scopes: ["catalog:write", "finance:read"]
+      parameters:
+        - $ref: "#/components/parameters/ItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaleInput" }
+      responses:
+        "201":
+          description: Sale recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sale" }
+        "409":
+          description: Item already sold, or lifecycle position forbids it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+  /marketplaces:
+    get:
+      operationId: listMarketplaces
+      tags: [marketplaces]
+      summary: Sales channels (name, region, fee %)
+      responses:
+        "200":
+          description: Channels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Marketplace" }
+                required: [data]
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createMarketplace
+      tags: [marketplaces]
+      summary: Add a channel
+      x-phase: 4
+      x-scopes: ["settings:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 80 }
+                region: { type: string, enum: [DOMESTIC, INTERNATIONAL] }
+                feePercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
+              required: [name, region, feePercent]
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marketplace" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /marketplaces/{id}:
+    patch:
+      operationId: updateMarketplace
+      tags: [marketplaces]
+      summary: Edit fee % or name
+      x-phase: 4
+      x-scopes: ["settings:write"]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 80 }
+                feePercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marketplace" }
+        default: { $ref: "#/components/responses/Problem" }
+  /forwarder-rates:
+    get:
+      operationId: listForwarderRates
+      tags: [forwarder-rates]
+      summary: The Owner-editable shipping rates table
+      responses:
+        "200":
+          description: Rates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ForwarderRate" }
+                required: [data]
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: upsertForwarderRate
+      tags: [forwarder-rates]
+      summary: Upsert one rate by natural key (forwarder + zone)
+      x-phase: 4
+      x-scopes: ["settings:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForwarderRateInput" }
+      responses:
+        "200":
+          description: Upserted (idempotent by natural key)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ForwarderRate" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /pricing-settings:
+    get:
+      operationId: getPricingSettings
+      tags: [settings]
+      summary: Margin % and the single Owner-trusted FX rate
+      x-scopes: ["finance:read"]
+      responses:
+        "200":
+          description: Pricing singleton
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PricingSettings" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putPricingSettings
+      tags: [settings]
+      summary: Replace pricing settings
+      x-phase: 4
+      x-scopes: ["settings:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PricingSettingsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PricingSettings" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /showcase-settings:
+    get:
+      operationId: getShowcaseSettings
+      tags: [settings]
+      summary: Collection identity and contact (token view; never public)
+      responses:
+        "200":
+          description: Showcase singleton
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowcaseSettings" }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putShowcaseSettings
+      tags: [settings]
+      summary: Replace showcase settings (revalidates the showcase cache exactly like the action does)
+      x-phase: 4
+      x-scopes: ["settings:write"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShowcaseSettingsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShowcaseSettings" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /items/{id}/social-posts:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: listSocialPosts
+      tags: [social]
+      summary: Posting log for one item
+      responses:
+        "200":
+          description: Posts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/SocialPost" }
+                required: [data]
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createSocialPost
+      tags: [social]
+      summary: Log a post (platform is free text per the Posting Log design)
+      x-phase: 4
+      x-scopes: ["catalog:write"]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SocialPostInput" }
+      responses:
+        "201":
+          description: Logged
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPost" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Problem" }
+  /social-platforms:
+    get:
+      operationId: listSocialPlatforms
+      tags: [social]
+      summary: Settings-managed platform picker list
+      responses:
+        "200":
+          description: Platforms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/SocialPlatform" }
+                required: [data]
+        default: { $ref: "#/components/responses/Problem" }
+  /exports:
+    post:
+      operationId: createExport
+      tags: [exports]
+      summary: Build a ZIP synchronously (photos-zip or listing-kit)
+      x-phase: 4
+      x-scopes: ["export:run"]
+      description: |
+        Sync streaming response, same naming scheme as the cockpit and the
+        backup tool (<slug>-N.jpg inside <slug>.zip). Max 25 items per call;
+        server deadline 60 s (504 on overrun). Not idempotent by key —
+        repeated calls rebuild the archive.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [photos-zip, listing-kit] }
+                itemIds: { type: array, items: { type: string }, minItems: 1, maxItems: 25 }
+              required: [kind, itemIds]
+      responses:
+        "200":
+          description: The ZIP archive
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "504": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: "API token minted in Cockpit → Settings. Format: antq_v1_<hex>. Only the SHA-256 hash is stored server-side."
+  parameters:
+    ItemId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, description: Item cuid }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from meta.nextCursor
+      schema: { type: string }
+    Sort:
+      name: sort
+      in: query
+      description: "field:asc|desc — allowlisted per resource; default createdAt:desc"
+      schema: { type: string, pattern: "^[a-zA-Z]+:(asc|desc)$" }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client-generated key for safe retries of unsafe methods (24 h replay window)
+      schema: { type: string, maxLength: 128 }
+  headers:
+    ETag:
+      description: Weak validator derived from updatedAt + profile
+      schema: { type: string }
+    RequestId:
+      description: Correlation id (x-vercel-id when present, else generated)
+      schema: { type: string }
+    RateLimitLimit:
+      description: Requests allowed in the current window
+      schema: { type: integer }
+    RateLimitRemaining:
+      description: Requests left in the current window
+      schema: { type: integer }
+    RateLimitReset:
+      description: Seconds until the window resets
+      schema: { type: integer }
+    RateLimitPolicy:
+      description: Public endpoint policy string, e.g. "60;w=60"
+      schema: { type: string }
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema: { type: integer }
+  responses:
+    Problem:
+      description: Error (RFC 9457 problem+json)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: Token lacks a required scope
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Not found
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: State conflict (lifecycle, sale, listing order, export gate, idempotency)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ValidationError:
+      description: Body or query validation failed
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    RateLimited:
+      description: Per-token rate limit exceeded
+      headers:
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimit" }
+        RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+        RateLimit-Reset: { $ref: "#/components/headers/RateLimitReset" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem+json with a machine-readable code extension
+      properties:
+        type: { type: string, format: uri, default: "about:blank" }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          enum: [UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, VALIDATION_FAILED, CONFLICT_STATE, GATE_EXPORT_BLOCKED, PHOTO_LIMIT, PAYLOAD_TOO_LARGE, RATE_LIMITED, IDEMPOTENCY_REPLAY_CONFLICT, INTERNAL]
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        requestId:
+          type: string
+          description: Correlation id (x-vercel-id when present, else generated) — REQUIRED on every problem response so clients can report failures traceably.
+        errors:
+          type: array
+          description: Per-field problems for VALIDATION_FAILED
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+            required: [field, message]
+      required: [title, status, code, requestId]
+    CursorMeta:
+      type: object
+      properties:
+        nextCursor: { type: [string, "null"] }
+        hasMore: { type: boolean }
+        limit: { type: integer }
+      required: [hasMore, limit]
+    ItemState:
+      type: string
+      enum: [DRAFT, CATALOGED, LISTED, RESERVED, SOLD, SHIPPED]
+    ItemCategory:
+      type: string
+      enum: [FURNITURE, SEATING, TABLES, CABINETS_STORAGE, DECOR, CERAMICS_PORCELAIN, ART_PAINTINGS, BOOKS, WATCH, PEN, FASHION, OTHER]
+    Money:
+      type: object
+      description: Market-facing money — string decimal in the row's own currency
+      properties:
+        amount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+      required: [amount, currency]
+    Item:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        nameAlt: { type: [string, "null"] }
+        category: { $ref: "#/components/schemas/ItemCategory" }
+        state: { $ref: "#/components/schemas/ItemState" }
+        fiftyYearsOld: { type: boolean }
+        slug: { type: [string, "null"] }
+        conditionNotes: { type: [string, "null"] }
+        provenance: { type: [string, "null"] }
+        provenanceAlt: { type: [string, "null"] }
+        attributes:
+          type: object
+          description: Shape governed by the item's category template (src/lib/catalog/categories.ts)
+          additionalProperties: true
+        costBasisIdr:
+          type: [integer, "null"]
+          description: Omitted unless the token holds finance:read
+        skbcb:
+          type: object
+          description: Export-clearance status (compliance, not finance — always visible)
+          properties:
+            cleared: { type: boolean }
+            certificateNumber: { type: [string, "null"] }
+            hasScan: { type: boolean }
+          required: [cleared, hasScan]
+        photoCount: { type: integer }
+        topRank: { type: [integer, "null"] }
+        _omitted:
+          type: array
+          description: Field groups removed because the token lacks their scope
+          items: { type: string, enum: [finance] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, category, state, fiftyYearsOld, attributes, createdAt, updatedAt]
+    ItemInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        nameAlt: { type: string, maxLength: 200 }
+        category: { $ref: "#/components/schemas/ItemCategory" }
+        fiftyYearsOld: { type: boolean, default: true }
+        conditionNotes: { type: string }
+        provenance: { type: string }
+        provenanceAlt: { type: string }
+        attributes:
+          type: object
+          additionalProperties: true
+        costBasisIdr: { type: integer, minimum: 0 }
+      required: [name, category]
+    ItemUpdate:
+      type: object
+      description: Partial; state-locked fields refuse edits per the cockpit rules
+      allOf:
+        - $ref: "#/components/schemas/ItemInput"
+    Photo:
+      type: object
+      properties:
+        id: { type: string }
+        itemId: { type: string }
+        publicId: { type: string }
+        format: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        position: { type: integer }
+        deliveryUrl:
+          type: string
+          format: uri
+          description: Derived Cloudinary URL (f_auto,q_auto,c_limit) as served on the showcase
+        createdAt: { type: string, format: date-time }
+      required: [id, itemId, position, deliveryUrl]
+    Comparable:
+      type: object
+      properties:
+        id: { type: string }
+        itemId: { type: string }
+        source: { type: string }
+        url: { type: [string, "null"], format: uri }
+        soldOn: { type: string, format: date-time }
+        price: { $ref: "#/components/schemas/Money" }
+        notes: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, itemId, source, soldOn, price]
+    ComparableInput:
+      type: object
+      properties:
+        source: { type: string, minLength: 1, maxLength: 120 }
+        url: { type: string, format: uri }
+        soldOn: { type: string, format: date-time }
+        amount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+        notes: { type: string }
+      required: [source, soldOn, amount, currency]
+    Valuation:
+      type: object
+      properties:
+        id: { type: string }
+        itemId: { type: string }
+        minPrice: { $ref: "#/components/schemas/Money" }
+        maxPrice: { $ref: "#/components/schemas/Money" }
+        setById: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, itemId, minPrice, maxPrice, createdAt]
+    ValuationInput:
+      type: object
+      properties:
+        minAmount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        maxAmount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+      required: [minAmount, maxAmount, currency]
+    Listing:
+      type: object
+      properties:
+        id: { type: string }
+        itemId: { type: string }
+        marketplaceId: { type: string }
+        price: { $ref: "#/components/schemas/Money" }
+        status: { type: string, enum: [PLANNED, ACTIVE, ENDED] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, itemId, marketplaceId, price, status]
+    ListingInput:
+      type: object
+      properties:
+        marketplaceId: { type: string }
+        amount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+      required: [marketplaceId, amount, currency]
+    Sale:
+      type: object
+      properties:
+        id: { type: string }
+        itemId: { type: string }
+        marketplaceId: { type: string }
+        price: { $ref: "#/components/schemas/Money" }
+        soldOn: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, itemId, marketplaceId, price, soldOn]
+    SaleInput:
+      type: object
+      properties:
+        marketplaceId: { type: string }
+        amount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+        soldOn: { type: string, format: date-time }
+      required: [marketplaceId, amount, currency, soldOn]
+    Marketplace:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        region: { type: string, enum: [DOMESTIC, INTERNATIONAL] }
+        feePercent: { type: string }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, region, feePercent]
+    ForwarderRate:
+      type: object
+      properties:
+        id: { type: string }
+        forwarder: { type: string }
+        zone: { type: string }
+        basis: { type: string, enum: [PER_KG, PER_CUBIC_METER] }
+        rateIdr: { type: integer }
+        maxKgPerPiece: { type: [integer, "null"] }
+        volumetricDivisor: { type: [integer, "null"] }
+        insurancePercent: { type: string }
+        insuranceMinimumIdr: { type: [integer, "null"] }
+        transitNote: { type: [string, "null"] }
+        updatedAt: { type: string, format: date-time }
+      required: [id, forwarder, zone, basis, rateIdr, insurancePercent]
+    ForwarderRateInput:
+      type: object
+      properties:
+        forwarder: { type: string, maxLength: 80 }
+        zone: { type: string, maxLength: 80 }
+        basis: { type: string, enum: [PER_KG, PER_CUBIC_METER] }
+        rateIdr: { type: integer, minimum: 0 }
+        maxKgPerPiece: { type: integer, minimum: 1 }
+        volumetricDivisor: { type: integer, minimum: 1 }
+        insurancePercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
+        insuranceMinimumIdr: { type: integer, minimum: 0 }
+        transitNote: { type: string }
+      required: [forwarder, zone, basis, rateIdr, insurancePercent]
+    PricingSettings:
+      type: object
+      properties:
+        marginPercent: { type: string }
+        fxMarketplaceCurrency: { type: string, examples: [USD] }
+        fxIdrPerUnit: { type: string }
+        updatedAt: { type: string, format: date-time }
+      required: [marginPercent, fxMarketplaceCurrency, fxIdrPerUnit]
+    PricingSettingsInput:
+      type: object
+      properties:
+        marginPercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
+        fxMarketplaceCurrency: { type: string, enum: [USD, EUR, GBP] }
+        fxIdrPerUnit: { type: string, pattern: "^[0-9]{1,7}(\\.[0-9]{1,2})?$" }
+      required: [marginPercent, fxMarketplaceCurrency, fxIdrPerUnit]
+    ShowcaseSettings:
+      type: object
+      properties:
+        collectionName: { type: string }
+        tagline: { type: [string, "null"] }
+        collectionNameAlt: { type: [string, "null"] }
+        taglineAlt: { type: [string, "null"] }
+        whatsappNumber: { type: [string, "null"] }
+        heroImageUrl: { type: [string, "null"], format: uri }
+        updatedAt: { type: string, format: date-time }
+      required: [collectionName]
+    ShowcaseSettingsInput:
+      type: object
+      properties:
+        collectionName: { type: string, minLength: 1, maxLength: 120 }
+        tagline: { type: [string, "null"], maxLength: 200 }
+        collectionNameAlt: { type: [string, "null"], maxLength: 120 }
+        taglineAlt: { type: [string, "null"], maxLength: 200 }
+        whatsappNumber: { type: [string, "null"], description: E.164 digits, validated like the action }
+      required: [collectionName]
+    SocialPost:
+      type: object
+      properties:
+        id: { type: string }
+        itemId: { type: string }
+        platform: { type: string }
+        postedOn: { type: string, format: date-time }
+        url: { type: [string, "null"], format: uri }
+        notes: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, itemId, platform, postedOn]
+    SocialPostInput:
+      type: object
+      properties:
+        platform: { type: string, minLength: 1, maxLength: 60 }
+        postedOn: { type: string, format: date-time }
+        url: { type: [string, "null"], format: uri }
+        notes: { type: string }
+      required: [platform, postedOn]
+    SocialPlatform:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, name]
+    ItemPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        meta: { $ref: "#/components/schemas/CursorMeta" }
+      required: [data, meta]
+    SalePage:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Sale" }
+        meta: { $ref: "#/components/schemas/CursorMeta" }
+      required: [data, meta]
+    ShowcaseLanding:
+      type: object
+      description: Mirrors the public landing — settings identity, top picks, category ledger counts
+      properties:
+        collectionName: { type: string }
+        tagline: { type: [string, "null"] }
+        heroImageUrl: { type: [string, "null"], format: uri }
+        topPicks:
+          type: array
+          items: { $ref: "#/components/schemas/ShowcasePiece" }
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              slug: { type: string }
+              name: { type: string }
+              piecesCount: { type: integer }
+            required: [slug, name, piecesCount]
+      required: [collectionName, topPicks, categories]
+    ShowcasePiece:
+      type: object
+      description: Public projection — exactly the fields public-items.ts selects
+      properties:
+        name: { type: string }
+        nameAlt: { type: [string, "null"] }
+        slug: { type: string }
+        category: { $ref: "#/components/schemas/ItemCategory" }
+        story: { type: string }
+        storyAlt: { type: [string, "null"] }
+        attributes: { type: object, additionalProperties: true }
+        photos:
+          type: array
+          items:
+            type: object
+            properties:
+              deliveryUrl: { type: string, format: uri }
+              position: { type: integer }
+      required: [name, slug, category, photos]
