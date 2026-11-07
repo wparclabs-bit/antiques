@@ -38,6 +38,11 @@ jobs:
       DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_test
       TEST_DATABASE_URL: postgresql://antiques:antiques@localhost:5432/antiques_test
     steps:
+      # Force LF before checkout — migration checksums must never see CRLF
+      # (the _prisma_migrations checksum-drift gotcha; Linux defaults are
+      # already safe, this makes the guarantee explicit per plan file 10 §2).
+      - name: Force LF on checkout (core.autocrlf false)
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
