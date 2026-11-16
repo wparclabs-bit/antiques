@@ -236,3 +236,44 @@ surprises: none — the replay was clean end to end. Next drill: quarterly.
   Owner) is a bonus window, not the plan.
 - **RTO 4 h** for a full restore (the drill path), **~5 min** for a deploy
   rollback.
+
+## 8. Script the cockpit via the API (Phase 4)
+
+The cockpit's business rules are reachable over HTTPS with a token minted
+in **Settings → API access** (shown once, stored as a hash, revocable on
+the spot). Tokens are scope-limited:
+
+| Scope | What it unlocks |
+| --- | --- |
+| `catalog:read` | list/read items + photos + listings |
+| `finance:read` | sales, comparables, valuations, cost basis |
+| `catalog:write` | create/edit/delete items, photos, transitions, listings |
+| `catalog:write` + `finance:read` | the money writes (sale, valuation, comparable) |
+| `settings:write` / `export:run` | reserved for the parked Phase 4.4 tail |
+
+**The dealer-trip flow** (PowerShell; `curl.exe`, never bare `curl`):
+
+```powershell
+$base = "https://antiques-nine.vercel.app/api/v1"
+$token = "antq_v1_…"   # minted in Settings → API access
+
+# Record the sale of a Reserved piece (becomes Sold; a second PUT is 409)
+curl.exe -X PUT "$base/items/<itemId>/sale" `
+  -H "Authorization: Bearer $token" -H "Content-Type: application/json" `
+  -d '{\"amount\":\"1900000\",\"currency\":\"IDR\",\"marketplaceId\":\"<id>\",\"soldOn\":\"2026-11-16\"}'
+
+# Set the price range + log the evidence
+curl.exe -X POST "$base/items/<itemId>/valuations" -H "Authorization: Bearer $token" `
+  -H "Content-Type: application/json" -d '{\"minAmount\":\"20000000\",\"maxAmount\":\"25000000\",\"currency\":\"IDR\"}'
+curl.exe -X POST "$base/items/<itemId>/comparables" -H "Authorization: Bearer $token" `
+  -H "Content-Type: application/json" -d '{\"source\":\"Bandung dealer\",\"soldOn\":\"2026-11-10\",\"amount\":\"22000000\",\"currency\":\"IDR\"}'
+```
+
+**Rules that keep scripts safe** (docs/architecture/03 §6–§11): every
+error is problem+json with a `code` and the request id; unsafe POSTs may
+carry an `Idempotency-Key` (≤128 chars) so a network retry replays instead
+of duplicating; writes are limited to 30/min per token (`429` +
+`RateLimit-*`); every write leaves one audit row naming the token; the
+SKBCB export gate and the one-way state machine refuse with the same
+strings the cockpit shows. Full wire contract: docs/architecture/04
+(the OpenAPI file) + the PowerShell usage notes from the PR 3.4 session.
