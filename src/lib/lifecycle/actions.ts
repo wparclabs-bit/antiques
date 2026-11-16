@@ -3,9 +3,10 @@
 import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { canTransition, exportGateBlocks, SKBCB_BLOCKED_MESSAGE } from "./lifecycle";
-import { bindLogger } from "@/lib/logger";
+import { STATE_ORDER } from "./lifecycle";
+import { transitionItemState } from "./write-service";
 import { getRequestId } from "@/lib/request-id";
+import { CatalogStateError, GateExportBlockedError, ValidationError } from "@/lib/catalog/errors";
 import {
   destroyItemPhoto,
   isPhotoStorageConfigured,
@@ -17,25 +18,15 @@ import {
 } from "@/lib/photos/cloudinary";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import { getSale, type SaleView } from "@/lib/sales/actions";
-import { STATE_ORDER } from "./lifecycle";
 
 export type ActionState = { error: string | null };
 
 
 // The selling steps of the lifecycle: Cataloged -> Listed -> Reserved ->
-// Shipped-by-way-of-Sold. Family business, like every action (ADR-0003):
-// any signed-in family login moves a piece through its lifecycle. `to`
-// names the state being entered; the item must be in its one predecessor. Two transitions are not routed through here: marking
-// an item Cataloged belongs to the completeness-gated catalogItem action,
-// and marking it Sold belongs to the sale-recording action (ticket 07) —
-// routing either through this form would bypass the check that guards the
-// step.
-//
-// Entering Listed follows the recorded Listings (ticket 06): the item must
-// have at least one ACTIVE Listing, and the domestic-or-international
-// distinction the export gate cares about is read off those Listings'
-// Marketplaces — the offer record is the source of truth, not a form
-// choice.
+// Shipped-by-way-of-Sold. The gates live in the write service (Phase 4,
+// PR 4.3) — this adapter keeps the form's two special-cased answers: SOLD
+// and unknown steps never reach the service, because their messages point
+// at cockpit places, not API endpoints.
 export async function transitionItem(
   _prevState: ActionState,
   formData: FormData
@@ -43,8 +34,6 @@ export async function transitionItem(
   const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const requestId = await getRequestId();
-  const log = bindLogger("lifecycle", requestId);
   const to = String(formData.get("to") ?? "");
 
   if (to !== "LISTED" && to !== "RESERVED" && to !== "SHIPPED") {
@@ -57,60 +46,21 @@ export async function transitionItem(
     return { error: "Unknown lifecycle step." };
   }
 
-  const item = await prisma.item.findUnique({ where: { id: itemId } });
-  if (!item) {
-    return { error: "Item not found." };
-  }
-
-  if (!canTransition(item.state, to as ItemState)) {
-    return { error: `A ${item.state.toLowerCase()} item cannot be marked ${to.toLowerCase()}.` };
-  }
-
-  if (to === "LISTED") {
-    const activeListings = await prisma.listing.findMany({
-      where: { itemId, status: "ACTIVE" },
-      include: { marketplace: true },
-    });
-    if (activeListings.length === 0) {
-      return {
-        error:
-          "Record a listing on this item and mark it active first — an item is Listed when one of its offers is live.",
-      };
-    }
-    const international = activeListings.some(
-      (listing) => listing.marketplace.region === "INTERNATIONAL"
+  try {
+    const result = await transitionItemState(
+      { kind: "user", user },
+      itemId,
+      to,
+      { requestId: await getRequestId() }
     );
-    if (international && exportGateBlocks(item)) {
-      log.warn("item.transition.refused.gate", { itemId, to });
-      return { error: SKBCB_BLOCKED_MESSAGE };
+    if (result === null) return { error: "Item not found." };
+    return { error: null };
+  } catch (error) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError || error instanceof ValidationError) {
+      return { error: error.message };
     }
+    throw error;
   }
-
-  // The state, its history row and the audit row commit together, so none
-  // of the three can drift (ticket 07; PR 8 adds the audit).
-  await prisma.$transaction(async (tx) => {
-    await tx.item.update({
-      where: { id: itemId },
-      data: { state: to as ItemState },
-    });
-    await tx.lifecycleEvent.create({
-      data: { itemId, state: to as ItemState },
-    });
-    await tx.auditEvent.create({
-      data: {
-        actorType: "USER",
-        actorId: user.id,
-        action: "item.transition",
-        resource: `Item:${itemId}`,
-        before: { state: item.state },
-        after: { state: to },
-        requestId,
-      },
-    });
-  });
-  log.info("item.transitioned", { itemId, from: item.state, to });
-  revalidateItemPages(itemId);
-  return { error: null };
 }
 
 const MAX_CERTIFICATE_NUMBER_LENGTH = 100;

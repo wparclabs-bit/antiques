@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import type { Principal } from "@/lib/catalog/service";
 
 // The TOKEN-actor audit writer (Phase 4, PR 4.1 — file 03 §11). Every API
 // write commits one AuditEvent row IN THE SAME TRANSACTION as its
@@ -32,4 +33,39 @@ export async function auditWrite(
       ...(input.ip ? { ip: input.ip } : {}),
     },
   });
+}
+
+// Phase 4 (PR 4.3): the lifecycle-ish mutations audit BOTH actor kinds —
+// the cockpit's USER rows exactly as their actions always wrote them, the
+// API's rows as TOKEN. One helper builds the create-data so no service
+// re-derives the shape.
+export type AuditActor = { actorType: "USER" | "TOKEN"; actorId: string };
+
+export function actorFrom(principal: Principal): AuditActor {
+  return principal.kind === "user"
+    ? { actorType: "USER", actorId: principal.user.id }
+    : { actorType: "TOKEN", actorId: principal.row.id };
+}
+
+export function auditEventData(
+  actor: AuditActor,
+  input: {
+    action: string;
+    resource: string;
+    before?: unknown;
+    after?: unknown;
+    requestId?: string | null;
+    ip?: string | null;
+  }
+): Prisma.AuditEventUncheckedCreateInput {
+  return {
+    actorType: actor.actorType,
+    actorId: actor.actorId,
+    action: input.action,
+    resource: input.resource,
+    ...(input.before !== undefined ? { before: input.before as Prisma.InputJsonValue } : {}),
+    ...(input.after !== undefined ? { after: input.after as Prisma.InputJsonValue } : {}),
+    ...(input.requestId ? { requestId: input.requestId } : {}),
+    ...(input.ip ? { ip: input.ip } : {}),
+  };
 }

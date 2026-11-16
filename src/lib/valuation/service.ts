@@ -89,7 +89,9 @@ export async function listValuations(
     minPrice: Number(row.minPrice),
     maxPrice: Number(row.maxPrice),
     currency: row.currency,
-    setByName: row.setBy.name,
+    // A token-attributed row (Phase 4) has no User — its label is the
+    // token's name, carried on setByLabel.
+    setByName: row.setBy?.name ?? row.setByLabel ?? "unknown",
     setAt: row.createdAt,
   }));
 }

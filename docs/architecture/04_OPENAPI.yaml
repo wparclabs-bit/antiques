@@ -360,7 +360,7 @@ paths:
       operationId: transitionItem
       tags: [lifecycle]
       summary: Move the item one enforced step (DRAFT→CATALOGED→LISTED→RESERVED→SOLD→SHIPPED)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write"]
       description: |
         The state machine allows exactly one successor per state (src/lib/lifecycle).
@@ -417,7 +417,7 @@ paths:
       operationId: createComparable
       tags: [comparables]
       summary: Record evidence
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write", "finance:read"]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -439,7 +439,7 @@ paths:
       operationId: deleteComparable
       tags: [comparables]
       summary: Remove evidence
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write"]
       parameters:
         - name: id
@@ -476,7 +476,7 @@ paths:
       operationId: createValuation
       tags: [valuations]
       summary: Set a new price range (appends; history rows are never edited or deleted)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write", "finance:read"]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -517,7 +517,7 @@ paths:
       operationId: createListing
       tags: [listings]
       summary: Create a PLANNED listing on a marketplace
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write"]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -539,7 +539,7 @@ paths:
       operationId: updateListing
       tags: [listings]
       summary: Edit price (PLANNED) or move status (PLANNED→ACTIVE→ENDED; international activation hits the export gate)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write"]
       parameters:
         - name: id
@@ -600,7 +600,7 @@ paths:
       operationId: recordSale
       tags: [sales]
       summary: Record the sale (marks the item SOLD; an item sells once — repeat PUT is 409)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.3, 2026-11-16)
       x-scopes: ["catalog:write", "finance:read"]
       parameters:
         - $ref: "#/components/parameters/ItemId"
@@ -1123,6 +1123,7 @@ components:
       required: [deleted, id]
     Comparable:
       type: object
+      description: Amended PR 4.3 to the flat money wire — price is a number, not a Money ref
       properties:
         id: { type: string }
         itemId: { type: string }
@@ -1136,7 +1137,7 @@ components:
     ComparableInput:
       type: object
       properties:
-        source: { type: string, minLength: 1, maxLength: 120 }
+        source: { type: string, minLength: 1, maxLength: 200, description: 200 matches the cockpit rule (amendment PR 4.3) }
         url: { type: string, format: uri }
         soldOn: { type: string, format: date-time }
         amount: { type: string, pattern: "^[0-9]{1,10}(\\.[0-9]{1,2})?$" }
@@ -1145,14 +1146,16 @@ components:
       required: [source, soldOn, amount, currency]
     Valuation:
       type: object
+      description: Amended PR 4.3 — flat prices; setByName is the family login's name, or the minting token's name for a scripted range (setByLabel)
       properties:
         id: { type: string }
         itemId: { type: string }
-        minPrice: { $ref: "#/components/schemas/Money" }
-        maxPrice: { $ref: "#/components/schemas/Money" }
-        setById: { type: string }
-        createdAt: { type: string, format: date-time }
-      required: [id, itemId, minPrice, maxPrice, createdAt]
+        minPrice: { type: number }
+        maxPrice: { type: number }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
+        setByName: { type: string }
+        setAt: { type: string, format: date-time }
+      required: [id, itemId, minPrice, maxPrice, currency, setByName, setAt]
     ValuationInput:
       type: object
       properties:
@@ -1162,11 +1165,13 @@ components:
       required: [minAmount, maxAmount, currency]
     Listing:
       type: object
+      description: Amended PR 4.3 — flat price
       properties:
         id: { type: string }
         itemId: { type: string }
         marketplaceId: { type: string }
-        price: { $ref: "#/components/schemas/Money" }
+        price: { type: number }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
         status: { type: string, enum: [PLANNED, ACTIVE, ENDED] }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -1180,14 +1185,16 @@ components:
       required: [marketplaceId, amount, currency]
     Sale:
       type: object
+      description: Amended PR 4.3 — flat price
       properties:
         id: { type: string }
         itemId: { type: string }
         marketplaceId: { type: string }
-        price: { $ref: "#/components/schemas/Money" }
+        price: { type: number }
+        currency: { type: string, enum: [IDR, USD, EUR, GBP] }
         soldOn: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
-      required: [id, itemId, marketplaceId, price, soldOn]
+      required: [id, itemId, marketplaceId, price, currency, soldOn]
     SaleInput:
       type: object
       properties:

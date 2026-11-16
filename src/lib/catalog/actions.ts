@@ -11,19 +11,17 @@ import {
 } from "@/lib/catalog/service";
 import {
   addItemPhotos,
+  markItemCataloged,
   createItemDraft,
   deleteItemDraft,
   removeItemPhoto,
   updateItemRecord,
 } from "@/lib/catalog/write-service";
-import { bindLogger } from "@/lib/logger";
 import { getRequestId } from "@/lib/request-id";
 import { prisma } from "@/lib/db";
-import { PhotoCapError, CatalogStateError, ValidationError } from "@/lib/catalog/errors";
+import { PhotoCapError, CatalogStateError, GateExportBlockedError, ValidationError } from "@/lib/catalog/errors";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { validateItemForm, missingForCataloged } from "./validation";
-import { canTransition } from "@/lib/lifecycle/lifecycle";
-import type { Prisma } from "@/generated/prisma/client";
+import { validateItemForm } from "./validation";
 
 // Form actions return this so the page can show what went wrong.
 export type ItemFormState = {
@@ -48,10 +46,6 @@ export type SkbcbStatus = {
 
 export type { ItemDetail } from "./service";
 export type { ItemFilters } from "./service";
-function itemAttributes(item: { attributes: Prisma.JsonValue }) {
-  return (item.attributes ?? {}) as Record<string, string | number>;
-}
-
 // Every mutating action refreshes the item page and the catalog list. The
 // clearance checklist is included because catalog writes can change the
 // 50+ flag and SKBCB visibility changes with it.
@@ -108,9 +102,9 @@ export async function setCostBasis(
   return { error: null };
 }
 
-// The Draft -> Cataloged step. A Draft may be as partial as the family's
-// knowledge; this action is the gate that demands the complete record
-// before the Item counts as Cataloged.
+// The Draft -> Cataloged step. The completeness gate lives in the write
+// service (Phase 4, PR 4.3) — the transitions endpoint routes CATALOGED
+// through the same gate.
 export async function catalogItem(
   _prevState: ActionState,
   formData: FormData
@@ -118,91 +112,20 @@ export async function catalogItem(
   const user = await requireUser();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const requestId = await getRequestId();
-  const log = bindLogger("catalog", requestId);
-  const item = await prisma.item.findUnique({
-    where: { id: itemId },
-    include: { _count: { select: { photos: true } } },
-  });
-  if (!item) {
-    return { error: "Item not found." };
-  }
-
-  if (!canTransition(item.state, "CATALOGED")) {
-    return {
-      error: `Only a Draft can be marked Cataloged — this one is ${item.state}.`,
-    };
-  }
-
-  const missing = missingForCataloged({
-    category: item.category,
-    attributes: itemAttributes(item),
-    photoCount: item._count.photos,
-  });
-  if (missing.length > 0) {
-    log.warn("item.catalog.refused", { itemId, missing });
-    return {
-      error: `Still needed before this can be Cataloged: ${missing.join(", ")}.`,
-    };
-  }
-
-  // Batch E: the completeness decision moves INSIDE the transaction — the
-  // checks above are the friendly fast path, but a concurrent photo removal
-  // or edit between them and the commit could strand an incomplete Cataloged
-  // item. The transaction re-reads and refuses; state + history still commit
-  // together or not at all (ticket 07).
   try {
-    await prisma.$transaction(async (tx) => {
-      const fresh = await tx.item.findUnique({
-        where: { id: itemId },
-        include: { _count: { select: { photos: true } } },
-      });
-      if (!fresh || !canTransition(fresh.state, "CATALOGED")) {
-        throw new CatalogStateError(
-          "Only a Draft can be marked Cataloged — this one changed meanwhile."
-        );
-      }
-      const missing = missingForCataloged({
-        category: fresh.category,
-        attributes: itemAttributes(fresh),
-        photoCount: fresh._count.photos,
-      });
-      if (missing.length > 0) {
-        throw new CatalogStateError(
-          `Still needed before this can be Cataloged: ${missing.join(", ")}.`
-        );
-      }
-      await tx.item.update({
-        where: { id: itemId },
-        data: { state: "CATALOGED" },
-      });
-      await tx.lifecycleEvent.create({
-        data: { itemId, state: "CATALOGED" },
-      });
-      // Phase 2: the audit row rides the same transaction — a rollback
-      // takes it back, so the trail cannot lie (PR 8).
-      await tx.auditEvent.create({
-        data: {
-          actorType: "USER",
-          actorId: user.id,
-          action: "item.catalog",
-          resource: `Item:${itemId}`,
-          before: { state: fresh.state },
-          after: { state: "CATALOGED" },
-          requestId,
-        },
-      });
-    });
+    const result = await markItemCataloged(
+      { kind: "user", user },
+      itemId,
+      { requestId: await getRequestId() }
+    );
+    if (result === null) return { error: "Item not found." };
+    return { error: null };
   } catch (error) {
-    if (error instanceof CatalogStateError) {
-      log.warn("item.catalog.refused", { itemId, reason: error.message });
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
       return { error: error.message };
     }
     throw error;
   }
-  log.info("item.cataloged", { itemId, actorId: user.id });
-  revalidateItemPages(itemId);
-  return { error: null };
 }
 
 // The Showcase address probe (nextSlug) and the photo-upload orchestration
@@ -231,7 +154,7 @@ export async function createItem(
       // Upload problems surface on the photos field, as before.
       return { error: "Some fields need attention.", fieldErrors: { photos: error.message } };
     }
-    if (error instanceof CatalogStateError) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
       return { error: error.message, fieldErrors: {} };
     }
     throw error;
@@ -255,7 +178,7 @@ export async function addPhotos(
     if (error instanceof PhotoCapError || error instanceof ValidationError) {
       return { error: error.message };
     }
-    if (error instanceof CatalogStateError) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
       return { error: error.message };
     }
     throw error;
@@ -274,7 +197,7 @@ export async function removePhoto(
     if (result === null) return { error: "Photo not found." };
     return { error: null };
   } catch (error) {
-    if (error instanceof CatalogStateError) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
       return { error: error.message };
     }
     throw error;
@@ -300,7 +223,7 @@ export async function updateItem(
     await updateItemRecord({ kind: "user", user }, id, { ...validated.values });
     redirect(`/family/items/${id}`);
   } catch (error) {
-    if (error instanceof CatalogStateError) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
       return { error: error.message, fieldErrors: {} };
     }
     throw error;
@@ -328,7 +251,7 @@ export async function deleteItem(
     if (result === null) return { error: "Item not found." };
     redirect("/family");
   } catch (error) {
-    if (error instanceof CatalogStateError) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
       return { error: error.message };
     }
     throw error;

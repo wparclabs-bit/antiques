@@ -1,10 +1,12 @@
 import { ForbiddenError } from "@/lib/auth/errors";
 import { prisma } from "@/lib/db";
 import { revalidateItemPages } from "@/lib/revalidate";
+import { bindLogger } from "@/lib/logger";
 import { auditWrite } from "@/lib/api/audit";
 import { weakEtag } from "@/lib/api/etag";
 import {
   CatalogStateError,
+  GateExportBlockedError,
   PhotoCapError,
   StaleMatchError,
   ValidationError,
@@ -15,9 +17,11 @@ import {
   type ItemFormValues,
 } from "@/lib/catalog/validation";
 import {
+  canTransition,
   exportGateBlocks,
   SKBCB_BLOCKED_MESSAGE,
 } from "@/lib/lifecycle/lifecycle";
+import { actorFrom, auditEventData } from "@/lib/api/audit";
 import {
   destroyItemPhoto,
   isPhotoStorageConfigured,
@@ -77,6 +81,27 @@ async function auditIfToken(
   if (principal.kind !== "token") return;
   await auditWrite(db, {
     actorId: principal.row.id,
+    action,
+    resource,
+    before,
+    after,
+    requestId: ctx?.requestId ?? null,
+    ip: ctx?.ip ?? null,
+  });
+}
+
+// The lifecycle-ish mutations audit BOTH actor kinds (PR 4.3): the
+// cockpit's USER rows exactly as their actions always wrote them, the
+// API's as TOKEN.
+function auditRow(
+  principal: Principal,
+  action: string,
+  resource: string,
+  before: unknown,
+  after: unknown,
+  ctx?: AuditContext
+) {
+  return auditEventData(actorFrom(principal), {
     action,
     resource,
     before,
@@ -278,7 +303,7 @@ export async function updateItemRecord(
         skbcbScanPublicId: existing.skbcbScanPublicId,
       })
     ) {
-      throw new CatalogStateError(SKBCB_BLOCKED_MESSAGE);
+      throw new GateExportBlockedError(SKBCB_BLOCKED_MESSAGE);
     }
   }
 
@@ -544,4 +569,88 @@ export async function reorderItemPhotos(
     throw new CatalogStateError("The piece vanished while photos were being reordered.");
   }
   return ordered;
+}
+
+// The Draft → Cataloged step (Phase 4, PR 4.3 — extracted from the action
+// so the transitions endpoint can route CATALOGED through the SAME
+// completeness gate). A Draft may be as partial as the family's knowledge;
+// this is the gate that demands the complete record before the Item counts
+// as Cataloged. The friendly pre-check is the fast path; the transaction
+// re-reads and refuses (Batch E), so state + history + audit commit
+// together or not at all. Both actor kinds audit, as the action always did.
+export async function markItemCataloged(
+  principal: Principal,
+  itemId: string,
+  ctx?: AuditContext
+): Promise<ItemDetail | null> {
+  assertCatalogWrite(principal);
+  const requestId = ctx?.requestId ?? null;
+  const log = bindLogger("catalog", requestId);
+
+  const item = await prisma.item.findUnique({
+    where: { id: itemId },
+    include: { _count: { select: { photos: true } } },
+  });
+  if (!item) return null;
+
+  if (!canTransition(item.state, "CATALOGED")) {
+    throw new CatalogStateError(`Only a Draft can be marked Cataloged — this one is ${item.state}.`);
+  }
+
+  const missing = missingForCataloged({
+    category: item.category,
+    attributes: itemAttributes(item),
+    photoCount: item._count.photos,
+  });
+  if (missing.length > 0) {
+    log.warn("item.catalog.refused", { itemId, missing });
+    throw new CatalogStateError(`Still needed before this can be Cataloged: ${missing.join(", ")}.`);
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const fresh = await tx.item.findUnique({
+        where: { id: itemId },
+        include: { _count: { select: { photos: true } } },
+      });
+      if (!fresh || !canTransition(fresh.state, "CATALOGED")) {
+        throw new CatalogStateError(
+          "Only a Draft can be marked Cataloged — this one changed meanwhile."
+        );
+      }
+      const stillMissing = missingForCataloged({
+        category: fresh.category,
+        attributes: itemAttributes(fresh),
+        photoCount: fresh._count.photos,
+      });
+      if (stillMissing.length > 0) {
+        throw new CatalogStateError(
+          `Still needed before this can be Cataloged: ${stillMissing.join(", ")}.`
+        );
+      }
+      await tx.item.update({
+        where: { id: itemId },
+        data: { state: "CATALOGED" },
+      });
+      await tx.lifecycleEvent.create({
+        data: { itemId, state: "CATALOGED" },
+      });
+      await tx.auditEvent.create({
+        data: auditRow(principal, "item.catalog", `Item:${itemId}`, { state: fresh.state }, { state: "CATALOGED" }, ctx),
+      });
+    });
+  } catch (error) {
+    if (error instanceof CatalogStateError) {
+      log.warn("item.catalog.refused", { itemId, reason: error.message });
+      throw error;
+    }
+    throw error;
+  }
+  log.info("item.cataloged", { itemId, actorId: principal.kind === "user" ? principal.user.id : principal.row.id });
+  revalidateItemPages(itemId);
+  const detail = await itemDetailById(principal, itemId);
+  if (!detail) {
+    throw new CatalogStateError("The piece vanished while it was being cataloged.");
+  }
+  return detail;
 }

@@ -1,12 +1,25 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
 import { buildSoldSearchLinks } from "./search-links";
 import { listComparables as serviceListComparables } from "@/lib/valuation/service";
+import {
+  addComparableEvidence,
+  removeComparableEvidence,
+  setValuationRange,
+} from "@/lib/valuation/write-service";
+import { CatalogStateError, GateExportBlockedError, ValidationError } from "@/lib/catalog/errors";
+import { getRequestId } from "@/lib/request-id";
 import type { Prisma } from "@/generated/prisma/client";
+
+function itemAttributes(item: { attributes: Prisma.JsonValue }) {
+  return (item.attributes ?? {}) as Record<string, string | number>;
+}
+
+async function loadItem(itemId: string) {
+  return prisma.item.findUnique({ where: { id: itemId } });
+}
 
 // Pricing evidence and pricing judgment are family business (spec stories
 // 13 and 15; ADR-0003): every signed-in family login records and reads
@@ -41,98 +54,64 @@ export type ValuationView = {
   }[];
 };
 
-const MAX_TEXT_LENGTH = 200;
-const MAX_URL_LENGTH = 500;
-// The family records from Indonesia (UTC+7): a "today" sale posted before
-// 07:00 WIB is still yesterday in UTC, so a sold date may sit up to 14 hours
-// in the future without being a typo. Same rule as the sales/social modules.
-const FUTURE_DATE_SLACK_MS = 14 * 60 * 60 * 1000;
-const MAX_NOTES_LENGTH = 500;
-
-function itemAttributes(item: { attributes: Prisma.JsonValue }) {
-  return (item.attributes ?? {}) as Record<string, string | number>;
-}
-
-async function loadItem(itemId: string) {
-  return prisma.item.findUnique({ where: { id: itemId } });
-}
-
+// The field rules and the append-only writes live in the write service
+// (Phase 4, PR 4.3); these adapters keep the form's error strings.
 export async function addComparable(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireOwner();
+  const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const item = await loadItem(itemId);
-  if (!item) {
-    return { error: "Item not found." };
-  }
-
-  const source = String(formData.get("source") ?? "").trim();
-  const url = String(formData.get("url") ?? "").trim();
-  const soldOn = String(formData.get("soldOn") ?? "").trim();
-  const price = String(formData.get("price") ?? "").trim();
-  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
-  const notes = String(formData.get("notes") ?? "").trim();
-
-  if (!source || source.length > MAX_TEXT_LENGTH) {
-    return { error: "Enter where the sale happened (e.g. eBay)." };
-  }
-  if (notes.length > MAX_NOTES_LENGTH) {
-    return { error: "Keep notes under 500 characters." };
-  }
-  if (url && (!/^https?:\/\/\S+$/.test(url) || url.length > MAX_URL_LENGTH)) {
-    return { error: "The link must start with http:// or https://." };
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(soldOn)) {
-    return { error: "Enter the date the item sold." };
-  }
-  const soldAt = new Date(`${soldOn}T00:00:00.000Z`);
-  if (Number.isNaN(soldAt.getTime())) {
-    return { error: "Enter the date the item sold." };
-  }
-  if (soldAt.getTime() > Date.now() + FUTURE_DATE_SLACK_MS) {
-    return { error: "The sold date cannot be in the future." };
-  }
-  if (!MONEY_PATTERN.test(price)) {
-    return { error: "Enter the sold price as a number, up to 2 decimals." };
-  }
-  if (!currency) {
-    return { error: "Enter the 3-letter currency code, e.g. USD or EUR." };
-  }
-
-  await prisma.comparable.create({
-    data: {
+  try {
+    const result = await addComparableEvidence(
+      { kind: "user", user },
       itemId,
-      source,
-      url: url || null,
-      soldOn: soldAt,
-      price,
-      currency,
-      notes: notes || null,
-    },
-  });
-
-  revalidatePath(`/family/items/${itemId}`);
-  return { error: null };
+      {
+        source: String(formData.get("source") ?? ""),
+        url: String(formData.get("url") ?? ""),
+        soldOn: String(formData.get("soldOn") ?? ""),
+        amount: String(formData.get("price") ?? ""),
+        currency: String(formData.get("currency") ?? ""),
+        notes: String(formData.get("notes") ?? ""),
+      },
+      { requestId: await getRequestId() }
+    );
+    if (result === null) return { error: "Item not found." };
+    return { error: null };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      // The actions failed fast on the first bad field — keep that string.
+      return { error: error.fieldErrors ? Object.values(error.fieldErrors)[0] : error.message };
+    }
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
 }
 
 export async function removeComparable(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireOwner();
+  const user = await requireOwner();
 
   const comparableId = String(formData.get("comparableId") ?? "");
-  const comp = await prisma.comparable.findUnique({ where: { id: comparableId } });
-  if (!comp) {
-    return { error: "Comparable not found." };
+  try {
+    const result = await removeComparableEvidence({ kind: "user", user }, comparableId);
+    if (result === null) return { error: "Comparable not found." };
+    return { error: null };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      // The actions failed fast on the first bad field — keep that string.
+      return { error: error.fieldErrors ? Object.values(error.fieldErrors)[0] : error.message };
+    }
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
+      return { error: error.message };
+    }
+    throw error;
   }
-
-  await prisma.comparable.delete({ where: { id: comparableId } });
-  revalidatePath(`/family/items/${comp.itemId}`);
-  return { error: null };
 }
 
 export async function setValuation(
@@ -142,38 +121,29 @@ export async function setValuation(
   const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const item = await loadItem(itemId);
-  if (!item) {
-    return { error: "Item not found." };
-  }
-
-  const minPrice = String(formData.get("minPrice") ?? "").trim();
-  const maxPrice = String(formData.get("maxPrice") ?? "").trim();
-  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
-
-  if (!MONEY_PATTERN.test(minPrice) || !MONEY_PATTERN.test(maxPrice)) {
-    return { error: "Enter both prices as numbers, up to 2 decimals." };
-  }
-  if (Number(maxPrice) < Number(minPrice)) {
-    return { error: "The maximum must be at least the minimum." };
-  }
-  if (!currency) {
-    return { error: "Enter the 3-letter currency code, e.g. USD or EUR." };
-  }
-
-  // Every set is a new row: the table IS the history (GLOSSARY.md).
-  await prisma.valuation.create({
-    data: {
+  try {
+    const result = await setValuationRange(
+      { kind: "user", user },
       itemId,
-      minPrice,
-      maxPrice,
-      currency,
-      setById: user.id,
-    },
-  });
-
-  revalidatePath(`/family/items/${itemId}`);
-  return { error: null };
+      {
+        minAmount: String(formData.get("minPrice") ?? ""),
+        maxAmount: String(formData.get("maxPrice") ?? ""),
+        currency: String(formData.get("currency") ?? ""),
+      },
+      { requestId: await getRequestId() }
+    );
+    if (result === null) return { error: "Item not found." };
+    return { error: null };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      // The actions failed fast on the first bad field — keep that string.
+      return { error: error.fieldErrors ? Object.values(error.fieldErrors)[0] : error.message };
+    }
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
 }
 
 export async function getComparables(
@@ -202,7 +172,9 @@ export async function getValuation(itemId: string): Promise<ValuationView> {
     maxPrice: Number(row.maxPrice),
     currency: row.currency,
     setAt: row.createdAt,
-    setByName: row.setBy.name,
+    // A token-attributed row (Phase 4) has no User — its label is the
+    // token's name, carried on setByLabel.
+    setByName: row.setBy?.name ?? row.setByLabel ?? "unknown",
   }));
   const latest = history[0];
 

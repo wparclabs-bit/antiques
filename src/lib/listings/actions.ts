@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidateItemPages } from "@/lib/revalidate";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/auth/session";
-import { MONEY_PATTERN, parseCurrencyCode } from "@/lib/catalog/display";
-import { ensureShippingSeed, readPricingDefaults } from "@/lib/shipping/seed";
 import { shippingMeasurements } from "@/lib/shipping/estimates";
-import { exportGateBlocks, SKBCB_BLOCKED_MESSAGE } from "@/lib/lifecycle/lifecycle";
+import { ensureShippingSeed, readPricingDefaults } from "@/lib/shipping/seed";
+import { recordListingOffer, updateListingOffer } from "@/lib/listings/write-service";
+import { CatalogStateError, GateExportBlockedError, ValidationError } from "@/lib/catalog/errors";
+import { getRequestId } from "@/lib/request-id";
 import {
   buildListingDraft,
   buildPackageText,
@@ -24,7 +24,8 @@ import type { ListingStatus, MarketplaceRegion } from "@/generated/prisma/enums"
 export type ActionState = { error: string | null };
 
 // A database that skipped the seed still gets its marketplaces on first
-// write; afterwards the rows are the Owner's to edit.
+// write; afterwards the rows are the Owner's to edit. getListings seeds the
+// same way; the write service seeds on its own writes.
 async function ensureMarketplacesSeeded() {
   if ((await prisma.marketplace.count()) === 0) {
     await ensureShippingSeed();
@@ -36,61 +37,38 @@ async function ensureMarketplacesSeeded() {
 // start planned; going active is its own, gate-checked step. Prices follow
 // the money model: the marketplace's currency for international channels
 // (the single FX setting names it), IDR for domestic ones.
+// The marketplace's currency rule and the offer gates live in the write
+// service (Phase 4, PR 4.3); the adapter keeps the form's error strings.
 export async function recordListing(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireOwner();
+  const user = await requireOwner();
 
   const itemId = String(formData.get("itemId") ?? "");
-  const marketplaceId = String(formData.get("marketplaceId") ?? "");
-  const priceRaw = String(formData.get("price") ?? "").trim();
-  const currency = parseCurrencyCode(String(formData.get("currency") ?? "").trim());
-
-  const item = await prisma.item.findUnique({ where: { id: itemId } });
-  if (!item) {
-    return { error: "Item not found." };
-  }
-
-  await ensureMarketplacesSeeded();
-  const marketplace = await prisma.marketplace.findUnique({
-    where: { id: marketplaceId },
-  });
-  if (!marketplace) {
-    return { error: "Choose a marketplace from the list." };
-  }
-
-  if (!MONEY_PATTERN.test(priceRaw) || Number(priceRaw) === 0) {
-    return { error: "Enter the price as a positive number with up to 2 decimals." };
-  }
-  if (!currency) {
-    return { error: "Enter the 3-letter currency code the marketplace pays in." };
-  }
-
-  const pricing = await readPricingDefaults();
-  const requiredCurrency =
-    marketplace.region === "DOMESTIC" ? "IDR" : pricing.fx.currency;
-  if (currency !== requiredCurrency) {
-    return {
-      error: `${marketplace.name} listings price in ${requiredCurrency}${
-        marketplace.region === "DOMESTIC"
-          ? ""
-          : " — the marketplace currency in your FX settings"
-      }. Adjust the currency, or change the FX setting first.`,
-    };
-  }
-
-  await prisma.listing.create({
-    data: {
+  try {
+    const result = await recordListingOffer(
+      { kind: "user", user },
       itemId,
-      marketplaceId,
-      price: priceRaw,
-      currency,
-    },
-  });
-
-  revalidateItemPages(itemId);
-  return { error: null };
+      {
+        marketplaceId: String(formData.get("marketplaceId") ?? ""),
+        amount: String(formData.get("price") ?? ""),
+        currency: String(formData.get("currency") ?? ""),
+      },
+      { requestId: await getRequestId() }
+    );
+    if (result === null) return { error: "Item not found." };
+    return { error: null };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      // The actions failed fast on the first bad field — keep that string.
+      return { error: error.fieldErrors ? Object.values(error.fieldErrors)[0] : error.message };
+    }
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
 }
 
 // The listing's own lifecycle, forward only: PLANNED → ACTIVE → ENDED (a
@@ -102,7 +80,7 @@ export async function setListingStatus(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireOwner();
+  const user = await requireOwner();
 
   const listingId = String(formData.get("listingId") ?? "");
   const to = String(formData.get("to") ?? "");
@@ -111,55 +89,21 @@ export async function setListingStatus(
     return { error: "Unknown listing step." };
   }
 
-  const listing = await prisma.listing.findUnique({
-    where: { id: listingId },
-    include: { item: true, marketplace: true },
-  });
-  if (!listing) {
-    return { error: "Listing not found." };
+  try {
+    const result = await updateListingOffer(
+      { kind: "user", user },
+      listingId,
+      { to },
+      { requestId: await getRequestId() }
+    );
+    if (result === null) return { error: "Listing not found." };
+    return { error: null };
+  } catch (error) {
+    if (error instanceof CatalogStateError || error instanceof GateExportBlockedError || error instanceof ValidationError) {
+      return { error: error.message };
+    }
+    throw error;
   }
-
-  if (to === "ACTIVE") {
-    if (listing.status !== "PLANNED") {
-      return {
-        error: `Only a planned listing can go active — this one is already ${listing.status.toLowerCase()}.`,
-      };
-    }
-    // An offer goes public only for a fully cataloged piece, and never for
-    // one already committed or sold. (Not canTransition: a LISTED item may
-    // still open a new channel, and that self-loop is not in the item
-    // lifecycle's transition table.)
-    if (listing.item.state === "DRAFT") {
-      return {
-        error: "Finish cataloging this item before its listing goes active.",
-      };
-    }
-    if (
-      listing.item.state === "RESERVED" ||
-      listing.item.state === "SOLD" ||
-      listing.item.state === "SHIPPED"
-    ) {
-      return {
-        error: `This piece is already ${listing.item.state.toLowerCase()} — record a listing only before it is reserved.`,
-      };
-    }
-    if (
-      listing.marketplace.region === "INTERNATIONAL" &&
-      exportGateBlocks(listing.item)
-    ) {
-      return { error: SKBCB_BLOCKED_MESSAGE };
-    }
-  } else if (listing.status === "ENDED") {
-    return { error: "This listing is already ended." };
-  }
-
-  await prisma.listing.update({
-    where: { id: listingId },
-    data: { status: to as "ACTIVE" | "ENDED" },
-  });
-
-  revalidateItemPages(listing.itemId);
-  return { error: null };
 }
 
 export type ListingDraftView = {

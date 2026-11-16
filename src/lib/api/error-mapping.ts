@@ -1,6 +1,7 @@
 import { ForbiddenError } from "@/lib/auth/errors";
 import {
   CatalogStateError,
+  GateExportBlockedError,
   PhotoCapError,
   StaleMatchError,
   ValidationError,
@@ -31,6 +32,14 @@ export function problemForThrown(
       status: 412,
       code: "CONFLICT_STATE",
       title: "The piece changed since you read it.",
+      detail: error.message,
+    }, requestId);
+  }
+  if (error instanceof GateExportBlockedError) {
+    return problemResponse(request, {
+      status: 409,
+      code: "GATE_EXPORT_BLOCKED",
+      title: "Export clearance required",
       detail: error.message,
     }, requestId);
   }
