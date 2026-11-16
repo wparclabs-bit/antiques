@@ -1,6 +1,6 @@
 # Ticket: PR 4.1 — the write foundation
 
-Status: ready-for-agent
+Status: done (2026-11-17 — shipped PR 4.1 f2c8f37; live smoke pending the deploy session)
 Priority: high (Phase 4 opener)
 Source: Phase 4 plan (Owner-approved 2026-11-16); 11_MIGRATION_ROADMAP.md
 "Phase 4" tasks 1–3+5; 03_API_V1_DESIGN.md §6/§8/§9/§11
@@ -39,10 +39,12 @@ route guard that retires the 8× duplicated 401 preamble.
   authz-sweep extended with a write-verbs table.
 
 ## Acceptance
-- [ ] `npx prisma migrate deploy` green locally; migration expand-only.
-- [ ] Double-POST with the same `Idempotency-Key` (against a stub route or
-      PR 4.2's first route) replays without a second row.
-- [ ] 31st write in a minute → `429` with the four rate-limit headers; 121st
-      read likewise.
-- [ ] All 8 read routes' suites green unchanged after the guard refactor.
-- [ ] Full gate green; redocly lint green (03 §8/§9 amendments recorded).
+- [x] `npx prisma migrate deploy` green locally; migration expand-only.
+- [x] Double-POST with the same `Idempotency-Key` replays without a second row
+      (idempotency suite: replay, conflict, concurrent-claim loser, expiry).
+- [x] 31st write in a minute → `429` with the four rate-limit headers; 121st
+      read likewise (rate-limit suite; per-kind windows per the 03 §9
+      implementation note — read traffic cannot starve the write budget).
+- [x] All 8 read routes' suites green unchanged after the guard refactor.
+- [x] Full gate green (408/408 at ship time); redocly lint green (03 §9
+      amendment dated in place).

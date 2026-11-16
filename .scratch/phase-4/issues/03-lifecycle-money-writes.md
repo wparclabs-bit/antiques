@@ -1,6 +1,6 @@
 # Ticket: PR 4.3 — lifecycle + money writes (the headliner)
 
-Status: ready-for-agent
+Status: done (2026-11-17 — shipped PR 4.3 e56fe8d; live smoke pending the deploy session)
 Priority: high — the Owner's first scripted flow lives here (dealer-trip
 recording: sales & valuations)
 Source: Phase 4 plan (Owner-approved 2026-11-16); 03 §4 rows 12–22;
@@ -44,13 +44,18 @@ compliance hole.
   PowerShell flow end to end.
 
 ## Acceptance
-- [ ] The dealer-trip flow runs end to end against the local DB suite:
-      PUT sale on a RESERVED piece → visible on `GET /v1/sales` →
-      POST valuation → POST comparable → close the listing.
-- [ ] Double-PUT sale → `409 CONFLICT_STATE`, exactly one Sale row, loser's
-      audit row rolled back.
-- [ ] Transitions on an uncertified 50+ piece → `409 GATE_EXPORT_BLOCKED`
-      (same detail string the cockpit shows).
-- [ ] Currency forced by marketplace region (no client override).
-- [ ] Full gate green; redocly lint green; 04 amended where the wire
-      sharpened.
+- [x] The dealer-trip flow runs end to end against the local DB suite:
+      PUT sale on a RESERVED piece → visible on `GET /v1/sales` → piece SOLD →
+      POST valuation (setByName = the token's name) → POST comparable →
+      close the listing — four TOKEN audit rows in order.
+- [x] Double-PUT sale → `409 CONFLICT_STATE`, exactly one Sale row, loser's
+      audit row rolled back (pre-check AND P2002-race paths both proven).
+- [x] Transitions on an uncertified 50+ piece → `409 GATE_EXPORT_BLOCKED`
+      (new GateExportBlockedError so the pre-named code carries the
+      cockpit's exact string; listing activation refuses identically).
+- [x] Currency forced by marketplace region (no client override) — IDR
+      domestic, the FX setting's currency international.
+- [x] Full gate green (478/478 at ship time); redocly lint green; 04
+      amended: 7 ops shipped, Sale/Valuation/Listing/Comparable schemas
+      flattened to the price-number wire, Valuation gains setByName/setAt
+      (setByLabel attribution migration), ComparableInput.source cap 200.

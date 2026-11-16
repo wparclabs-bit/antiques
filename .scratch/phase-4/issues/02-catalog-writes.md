@@ -1,6 +1,6 @@
 # Ticket: PR 4.2 — catalog writes
 
-Status: ready-for-agent
+Status: done (2026-11-17 — shipped PR 4.2 230e1c0; live smoke pending the deploy session)
 Priority: high
 Source: Phase 4 plan (Owner-approved 2026-11-16); 03 §4 rows 5–11;
 04_OPENAPI.yaml `x-phase: 4` + ItemInput/ItemUpdate schemas
@@ -40,11 +40,16 @@ them (ADR-0005: two adapters, one use-case layer).
   delete confirm mismatch; If-Match stale → 412).
 
 ## Acceptance
-- [ ] A token with `catalog:write` creates a DRAFT via `POST /v1/items` and
-      edits it via `PATCH` (both proven against the local DB suite).
-- [ ] State-locked edit refusal returns the UI's exact message string.
-- [ ] Stale `If-Match` → 412; missing header → last-write-wins.
-- [ ] 11th photo → `422 PHOTO_LIMIT`; 5 MB upload → `413` before any
+- [x] A token with `catalog:write` creates a DRAFT via `POST /v1/items` and
+      edits it via `PATCH` (catalog-writes suite, real local DB).
+- [x] State-locked edit refusal returns the UI's exact message string
+      (completeness-lock test: /must stay complete/).
+- [x] Stale `If-Match` → 412 CONFLICT_STATE; missing header → last-write-wins.
+- [x] 11th photo → `422 PHOTO_LIMIT`; 5 MB upload → `413` before any
       Cloudinary call (stubbed transport proves the ordering).
-- [ ] Cockpit actions still green (adapters changed, behaviour pinned).
-- [ ] Full gate green; redocly lint green.
+- [x] Cockpit actions still green (adapters changed, behaviour pinned by
+      the untouched actions suites).
+- [x] Full gate green (441/441 at ship time); redocly lint green (04 amended
+      in place: 6 ops shipped, If-Match/412, DELETE confirm + 200
+      DeletedResult, photos[] multipart, IdempotencyKey removed from
+      PATCH/DELETE per 03 §8).

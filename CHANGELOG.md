@@ -11,6 +11,26 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-17 — Phase 4: the family's scripts can now WRITE (`npm`-less API writes, PR 4.1–4.3)
+
+- **Scripts can record a dealer trip end to end**: with a token minted in
+  Settings → API access (scopes `catalog:write` + `finance:read`), a
+  PowerShell loop can now record the sale (`PUT /api/v1/items/{id}/sale` —
+  the piece becomes Sold), set the price range, log the comparable
+  evidence, open and close listings, and walk the lifecycle — all with the
+  same gates the cockpit forms run (the SKBCB export gate refuses an
+  uncertified international listing with the family's own message).
+- **Catalog writes too**: create drafts, edit records, upload photos, and
+  delete a draft (typed-name confirm, exactly like the cockpit button) —
+  14 write endpoints in total, each rate-limited (30 writes/minute per
+  token), each leaving one audit row that names the token.
+- **Safe by design**: every write rides the same code the cockpit uses
+  (one use-case layer — no second path around the rules); unsafe calls can
+  carry an `Idempotency-Key` so a network retry replays instead of
+  duplicating; every answer carries its request id. The remaining tail
+  (settings writes, social posts, ZIP exports) stays parked until a script
+  needs it.
+
 ## 2026-11-16 — Flat export: the whole collection in one folder (`npm run export-flat`)
 
 - **New family command**: `npm run export-flat` takes the newest backup and
