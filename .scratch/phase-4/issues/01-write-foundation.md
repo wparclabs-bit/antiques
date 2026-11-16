@@ -1,6 +1,6 @@
 # Ticket: PR 4.1 — the write foundation
 
-Status: done (2026-11-17 — shipped PR 4.1 f2c8f37; live smoke pending the deploy session)
+Status: done (2026-11-17 — shipped PR 4.1 f2c8f37, deployed, Owner-tested and accepted)
 Priority: high (Phase 4 opener)
 Source: Phase 4 plan (Owner-approved 2026-11-16); 11_MIGRATION_ROADMAP.md
 "Phase 4" tasks 1–3+5; 03_API_V1_DESIGN.md §6/§8/§9/§11
@@ -48,3 +48,8 @@ route guard that retires the 8× duplicated 401 preamble.
 - [x] All 8 read routes' suites green unchanged after the guard refactor.
 - [x] Full gate green (408/408 at ship time); redocly lint green (03 §9
       amendment dated in place).
+## Comments
+
+The family's scripted writes were tested against production
+(2026-11-17) and accepted:
+**2026-11-17 (Owner): tested and accepted on production — "it's tested and i accepted it."**

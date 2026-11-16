@@ -1,6 +1,6 @@
 # Ticket: PR 4.2 — catalog writes
 
-Status: done (2026-11-17 — shipped PR 4.2 230e1c0; live smoke pending the deploy session)
+Status: done (2026-11-17 — shipped PR 4.2 230e1c0, deployed, Owner-tested and accepted)
 Priority: high
 Source: Phase 4 plan (Owner-approved 2026-11-16); 03 §4 rows 5–11;
 04_OPENAPI.yaml `x-phase: 4` + ItemInput/ItemUpdate schemas
@@ -53,3 +53,8 @@ them (ADR-0005: two adapters, one use-case layer).
       in place: 6 ops shipped, If-Match/412, DELETE confirm + 200
       DeletedResult, photos[] multipart, IdempotencyKey removed from
       PATCH/DELETE per 03 §8).
+## Comments
+
+The family's scripted writes were tested against production
+(2026-11-17) and accepted:
+**2026-11-17 (Owner): tested and accepted on production — "it's tested and i accepted it."**

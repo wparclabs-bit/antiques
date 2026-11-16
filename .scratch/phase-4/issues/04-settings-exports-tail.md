@@ -1,6 +1,6 @@
 # Ticket: PR 4.4 — the settings/social/exports tail
 
-Status: done (2026-11-17 — shipped PR 4.4 28b6d55, deployed antiques-malks9db6, live smoke green)
+Status: done (2026-11-17 — shipped PR 4.4 28b6d55, deployed, Owner-tested and accepted)
 Priority: medium (the parked tail, unlocked by the Owner 2026-11-17:
 "Continue to Phase 4.4")
 Source: Phase 4 plan; 03 §4 rows 24–35; 03 §7 (the export route's budget
@@ -59,3 +59,8 @@ identity, the posting log, and the ZIP export route — the last two scopes
       folders in the backup naming; ≤25 items; a draft-only selection is
       404 (never an empty zip); a non-holder is 403.
 - [x] Full gate green incl. local `next build`; redocly lint green.
+## Comments
+
+The family's scripted writes were tested against production
+(2026-11-17) and accepted:
+**2026-11-17 (Owner): tested and accepted on production — "it's tested and i accepted it."**

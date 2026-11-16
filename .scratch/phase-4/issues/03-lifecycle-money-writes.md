@@ -1,6 +1,6 @@
 # Ticket: PR 4.3 — lifecycle + money writes (the headliner)
 
-Status: done (2026-11-17 — shipped PR 4.3 e56fe8d; live smoke pending the deploy session)
+Status: done (2026-11-17 — shipped PR 4.3 e56fe8d, deployed, Owner-tested and accepted)
 Priority: high — the Owner's first scripted flow lives here (dealer-trip
 recording: sales & valuations)
 Source: Phase 4 plan (Owner-approved 2026-11-16); 03 §4 rows 12–22;
@@ -59,3 +59,8 @@ compliance hole.
       amended: 7 ops shipped, Sale/Valuation/Listing/Comparable schemas
       flattened to the price-number wire, Valuation gains setByName/setAt
       (setByLabel attribution migration), ComparableInput.source cap 200.
+## Comments
+
+The family's scripted writes were tested against production
+(2026-11-17) and accepted:
+**2026-11-17 (Owner): tested and accepted on production — "it's tested and i accepted it."**
