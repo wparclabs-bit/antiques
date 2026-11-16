@@ -11,6 +11,15 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-16 — Flat export: the whole collection in one folder (`npm run export-flat`)
+
+- **New family command**: `npm run export-flat` takes the newest backup and
+  flattens it into `exports/flat-<date-NN>/` — every photo and text record
+  in ONE folder, no subfolders, every file named after the piece's
+  Indonesian title plus the photo number (e.g. `Bingkai Ukir Besar Mahoni
+  Tua-1.jpg`). Reads only — the backup itself is never touched; needs no
+  database or Docker. Made for sharing the collection with family.
+
 ## 2026-11-07 — Sign-in hardening (batch A) · input caps (batch C) · photo/export resilience (batch E) · password management · architecture pack · CI robot
 
 - **Fix (second incident, same hour)**: the deployment bundle was silently including local-only folders (the backup archives among them). Deployments now carry an explicit exclusion list; the health endpoint correctly reports no backup timestamp on the platform — backups live on the family PC and the encrypted offsite copy, by design.

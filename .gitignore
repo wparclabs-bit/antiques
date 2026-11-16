@@ -49,6 +49,9 @@ next-env.d.ts
 # family data backups (data-out ticket 03) — never commit these
 /backups
 
+# flat photo/text export from a backup (2026-11-16) — family-local like /backups
+/exports
+
 # Family-private research (scrubbed from history 2026-11-05 — never commit)
 /.scratch/research/antiques-sales-strategy-bandung-abroad.md
 /.scratch/research/antiques-sales-strategy-bandung-abroad.xlsx

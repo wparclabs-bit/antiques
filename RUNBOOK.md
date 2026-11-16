@@ -158,6 +158,22 @@ Restore (when it matters): install PostgreSQL, then
 `psql -d <newdb> -f backups/<date>-01/database.sql` (whichever dated folder
 you're restoring).
 
+**Flat export (for sharing/browsing, 2026-11-16)**: to get every photo and
+text record out of a backup into ONE folder — no subfolders, every file
+named after the piece's readable Indonesian title plus the photo number —
+run:
+
+```
+npm run export-flat                      ← flattens the newest backup folder
+npm run export-flat -- 2026-11-04-01     ← flattens a specific run
+```
+
+It writes `exports/flat-<date-NN>/` (git-ignored, family-local like
+`backups/`), reads only — the backup itself is never touched — and needs
+no database or Docker. The showcase hero stays out; two pieces sharing a
+title get `(2)` on the second one's files; anything unexpected in a piece
+folder is skipped with a note instead of guessed at.
+
 ## 5. Add a category later
 
 Adding e.g. `TEXTILES` is a small, fixed four-step change:
