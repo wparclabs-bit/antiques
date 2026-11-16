@@ -66,9 +66,12 @@ next-env.d.ts
 # (npx vercel --prod --yes) uploads the working tree, so these must never ride
 # along — verified credential-free when added, keep it that way.
 /.obsidian/
-/CLEAN_CODE_REPORT.md
-/SECURITY_AUDIT_REPORT.md
 /codebase-context.md
+# The two audit reports are COMMITTED now (Owner approved 2026-11-17) — they
+# are the paper trail for the fixes the repo shipped. Re-swept for
+# credentials before the commit; the one grep hit was the report's own
+# findings table naming the patterns it scanned.
+
 /scripts-dump-photos.ts
 /semgrep-results.json
 /semgrep-results-deep.json
