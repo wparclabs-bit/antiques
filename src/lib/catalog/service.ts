@@ -46,6 +46,9 @@ export type ItemDetail = {
   category: ItemCategory;
   state: ItemState;
   fiftyYearsOld: boolean;
+  // The Showcase address (04's Item schema carries it; the detail DTO now
+  // does too, so the write endpoints' responses can hand back the link).
+  slug: string | null;
   conditionNotes: string | null;
   provenance: string | null;
   provenanceAlt: string | null;
@@ -258,7 +261,17 @@ export async function getItem(
   id: string
 ): Promise<ItemDetail | null> {
   assertCatalogRead(principal);
+  return itemDetailById(principal, id);
+}
 
+// The write flows' DTO builder (Phase 4, PR 4.2): the caller's
+// authorization happened at the write seam (catalog:write), so this skips
+// the read-scope assertion — but finance stripping still applies to tokens
+// without finance:read, exactly as on the reads.
+export async function itemDetailById(
+  principal: Principal,
+  id: string
+): Promise<ItemDetail | null> {
   const item = await prisma.item.findUnique({
     where: { id },
     include: { photos: { orderBy: { position: "asc" } } },
@@ -273,6 +286,7 @@ export async function getItem(
       category: item.category,
       state: item.state,
       fiftyYearsOld: item.fiftyYearsOld,
+      slug: item.slug,
       conditionNotes: item.conditionNotes,
       provenance: item.provenance,
       provenanceAlt: item.provenanceAlt,
@@ -316,7 +330,15 @@ export async function listItemPhotos(
   itemId: string
 ): Promise<ItemPhotoView[] | null> {
   assertCatalogRead(principal);
+  return itemPhotosById(principal, itemId);
+}
 
+// The write flows' photos builder (Phase 4, PR 4.2) — same authorization
+// note as itemDetailById.
+export async function itemPhotosById(
+  principal: Principal,
+  itemId: string
+): Promise<ItemPhotoView[] | null> {
   const item = await prisma.item.findUnique({
     where: { id: itemId },
     select: { id: true },

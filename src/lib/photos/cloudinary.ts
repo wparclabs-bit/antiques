@@ -280,3 +280,10 @@ export async function listStoredPublicIds(): Promise<string[] | null> {
     return null;
   }
 }
+
+// Phase 4 (PR 4.2): the API upload cap (file 03 §7). The platform's
+// ~4.5 MB serverless ingress limit cannot be raised, so an API upload is
+// refused BEFORE any Cloudinary work with 413 PAYLOAD_TOO_LARGE — a
+// deliberate UI/API asymmetry: the cockpit's downscaled action bodies cap
+// at 12 MB, the API at 4.5 MB.
+export const API_MAX_PHOTO_BYTES = 4_500_000;

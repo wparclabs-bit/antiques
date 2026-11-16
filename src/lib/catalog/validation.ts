@@ -54,77 +54,241 @@ function parseAttribute(
 }
 
 export function validateItemForm(formData: FormData): ValidatedItemForm {
-  const fieldErrors: Record<string, string> = {};
-
-  const name = String(formData.get("name") ?? "").trim();
-  const nameAlt = String(formData.get("nameAlt") ?? "").trim();
-  if (!name) fieldErrors.name = "Enter a name.";
-  else if (name.length > MAX_TEXT_LENGTH)
-    fieldErrors.name = "Keep the name under 500 characters.";
-
-  // Batch C: the long optional fields get the same 500-character cap as
-  // the name — they used to be stored trimmed but uncapped.
-  if (nameAlt.length > MAX_TEXT_LENGTH)
-    fieldErrors.nameAlt = "Keep the English name under 500 characters.";
-
-  const category = String(formData.get("category") ?? "");
-  if (!CATEGORY_TEMPLATES.some((t) => t.id === category)) {
-    fieldErrors.category = "Choose a category.";
-  }
-
-  const attributes: Record<string, string | number> = {};
-  if (!fieldErrors.category) {
-    // Required-ness is NOT checked here: an Item may be saved incomplete and
-    // rest as a Draft (spec story 10 — cataloging happens in many sittings).
-    // Required fields are enforced when the record moves Draft -> Cataloged
-    // (missingForCataloged). What we do reject at creation is bad data:
-    // values that are present must be well-formed for their field type.
-    for (const field of templateFor(category as ItemCategory).fields) {
-      const raw = String(formData.get(`attr.${field.key}`) ?? "").trim();
-      if (!raw) continue;
-      const parsed = parseAttribute(field, raw);
-      if ("error" in parsed) {
-        fieldErrors[field.key] = parsed.error;
-      } else {
-        attributes[field.key] = parsed.value;
-      }
-    }
-  }
-
-  const conditionNotes = String(formData.get("conditionNotes") ?? "").trim();
-  const provenance = String(formData.get("provenance") ?? "").trim();
-  const provenanceAlt = String(formData.get("provenanceAlt") ?? "").trim();
-  if (conditionNotes.length > MAX_TEXT_LENGTH)
-    fieldErrors.conditionNotes = "Keep the condition notes under 500 characters.";
-  if (provenance.length > MAX_TEXT_LENGTH)
-    fieldErrors.provenance = "Keep the story under 500 characters.";
-  if (provenanceAlt.length > MAX_TEXT_LENGTH)
-    fieldErrors.provenanceAlt = "Keep the English story under 500 characters.";
-
-  if (Object.keys(fieldErrors).length > 0) {
-    return { ok: false, fieldErrors };
-  }
-
   // The 50+ flag defaults to yes (export rules are the safe assumption).
   // The form sends "off" via a hidden input when unchecked — and "off","on"
   // when checked — so only an explicit "off" means younger than 50 years.
   const flagValues = formData.getAll("fiftyYearsOld");
   const fiftyYearsOld =
-    flagValues.length === 0 ? true : flagValues.includes("on");
+    flagValues.length === 0 ? undefined : flagValues.includes("on");
+
+  const attributes: Record<string, unknown> = {};
+  const rawCategory = String(formData.get("category") ?? "").trim();
+  if (CATEGORY_TEMPLATES.some((t) => t.id === rawCategory)) {
+    for (const field of templateFor(rawCategory as ItemCategory).fields) {
+      const raw = String(formData.get(`attr.${field.key}`) ?? "").trim();
+      if (raw) attributes[field.key] = raw;
+    }
+  }
+
+  return validateItemValuesCreate({
+    name: String(formData.get("name") ?? "").trim(),
+    nameAlt: String(formData.get("nameAlt") ?? "").trim(),
+    category: rawCategory,
+    fiftyYearsOld,
+    conditionNotes: String(formData.get("conditionNotes") ?? "").trim(),
+    provenance: String(formData.get("provenance") ?? "").trim(),
+    provenanceAlt: String(formData.get("provenanceAlt") ?? "").trim(),
+    attributes,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4 (PR 4.2): the JSON-facing validators. Same rules as the form, one
+// source of truth (file 03 §6 — "reuse, don't duplicate"): the FormData
+// adapter above extracts strings and delegates. An absent optional field is
+// null; an absent `fiftyYearsOld` defaults true (export rules are the safe
+// assumption — the spec decision of record, 2026-11-16).
+// ---------------------------------------------------------------------------
+
+export type ItemValuesInput = {
+  name?: unknown;
+  nameAlt?: unknown;
+  category?: unknown;
+  fiftyYearsOld?: unknown;
+  conditionNotes?: unknown;
+  provenance?: unknown;
+  provenanceAlt?: unknown;
+  attributes?: unknown;
+};
+
+// One text field's JSON value → trimmed string or field error. null/absent
+// means "not given" (an empty string after trim is also not given — the
+// form has always stored trimmed empties as null).
+function optionalText(
+  key: string,
+  raw: unknown,
+  capMessage: string,
+  fieldErrors: Record<string, string>
+): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== "string") {
+    fieldErrors[key] = "Send this field as a string.";
+    return null;
+  }
+  const value = raw.trim();
+  if (value.length > MAX_TEXT_LENGTH) {
+    fieldErrors[key] = capMessage;
+  }
+  return value || null;
+}
+
+function attributesFromJson(
+  raw: unknown,
+  template: { fields: CategoryField[]; label: string },
+  fieldErrors: Record<string, string>
+): Record<string, string | number> {
+  const attributes: Record<string, string | number> = {};
+  if (raw === undefined || raw === null) return attributes;
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    fieldErrors.attributes = "Send attributes as an object of template fields.";
+    return attributes;
+  }
+  const known = new Set(template.fields.map((field) => field.key));
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!known.has(key)) {
+      fieldErrors[key] = `Not a field of the ${template.label} template.`;
+      continue;
+    }
+    const field = template.fields.find((candidate) => candidate.key === key)!;
+    if (typeof value === "number") {
+      const parsed = parseAttribute(field, String(value));
+      if ("error" in parsed) fieldErrors[key] = parsed.error;
+      else attributes[key] = parsed.value;
+    } else if (typeof value === "string") {
+      const parsed = parseAttribute(field, value.trim());
+      if ("error" in parsed) fieldErrors[key] = parsed.error;
+      else attributes[key] = parsed.value;
+    } else {
+      fieldErrors[key] = "Enter this field as text or a number.";
+    }
+  }
+  return attributes;
+}
+
+export function validateItemValuesCreate(
+  input: ItemValuesInput
+): ValidatedItemForm {
+  const fieldErrors: Record<string, string> = {};
+
+  const name = typeof input.name === "string" ? input.name.trim() : "";
+  if (!name) fieldErrors.name = "Enter a name.";
+  else if (name.length > MAX_TEXT_LENGTH)
+    fieldErrors.name = "Keep the name under 500 characters.";
+
+  const nameAlt = optionalText("nameAlt", input.nameAlt, "Keep the English name under 500 characters.", fieldErrors);
+  const conditionNotes = optionalText("conditionNotes", input.conditionNotes, "Keep the condition notes under 500 characters.", fieldErrors);
+  const provenance = optionalText("provenance", input.provenance, "Keep the story under 500 characters.", fieldErrors);
+  const provenanceAlt = optionalText("provenanceAlt", input.provenanceAlt, "Keep the English story under 500 characters.", fieldErrors);
+
+  const category = typeof input.category === "string" ? input.category.trim() : "";
+  if (!CATEGORY_TEMPLATES.some((t) => t.id === category)) {
+    fieldErrors.category = "Choose a category.";
+  }
+
+  let attributes: Record<string, string | number> = {};
+  if (!fieldErrors.category) {
+    // Required-ness is NOT checked here: an Item may be saved incomplete and
+    // rest as a Draft (spec story 10 — cataloging happens in many sittings).
+    // Required fields are enforced when the record moves Draft -> Cataloged
+    // (missingForCataloged). What we do reject is bad data: values that are
+    // present must be well-formed for their field type.
+    attributes = attributesFromJson(
+      input.attributes,
+      templateFor(category as ItemCategory),
+      fieldErrors
+    );
+  }
+
+  let fiftyYearsOld = true;
+  if (input.fiftyYearsOld !== undefined) {
+    if (typeof input.fiftyYearsOld !== "boolean") {
+      fieldErrors.fiftyYearsOld = "The fifty-years flag must be true or false.";
+    } else {
+      fiftyYearsOld = input.fiftyYearsOld;
+    }
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
 
   return {
     ok: true,
     values: {
       name,
-      nameAlt: nameAlt || null,
+      nameAlt,
       category: category as ItemCategory,
       fiftyYearsOld,
-      conditionNotes: conditionNotes || null,
-      provenance: provenance || null,
-      provenanceAlt: provenanceAlt || null,
+      conditionNotes,
+      provenance,
+      provenanceAlt,
       attributes,
     },
   };
+}
+
+// The PATCH validator: only the fields the body SENT are validated and
+// returned; absent fields mean "unchanged". The template comes from the
+// EFFECTIVE category (the patch's category when it sends one, else the
+// stored one) — the caller resolves that, because only it has the row.
+export type ValidatedItemPatch =
+  | { ok: true; values: Partial<ItemFormValues> }
+  | { ok: false; fieldErrors: Record<string, string> };
+
+export function validateItemValuesPatch(
+  input: ItemValuesInput,
+  templateCategory: ItemCategory
+): ValidatedItemPatch {
+  const fieldErrors: Record<string, string> = {};
+  const values: Partial<ItemFormValues> = {};
+
+  if (input.name !== undefined) {
+    if (typeof input.name !== "string") fieldErrors.name = "Send this field as a string.";
+    else {
+      const name = input.name.trim();
+      if (!name) fieldErrors.name = "Enter a name.";
+      else if (name.length > MAX_TEXT_LENGTH) fieldErrors.name = "Keep the name under 500 characters.";
+      else values.name = name;
+    }
+  }
+
+  const textMappings = [
+    ["nameAlt", "nameAlt", "Keep the English name under 500 characters."],
+    ["conditionNotes", "conditionNotes", "Keep the condition notes under 500 characters."],
+    ["provenance", "provenance", "Keep the story under 500 characters."],
+    ["provenanceAlt", "provenanceAlt", "Keep the English story under 500 characters."],
+  ] as const;
+  for (const [inputKey, valueKey, capMessage] of textMappings) {
+    if (input[inputKey] !== undefined) {
+      const value = optionalText(inputKey, input[inputKey], capMessage, fieldErrors);
+      if (!fieldErrors[inputKey]) values[valueKey] = value;
+    }
+  }
+
+  let category: ItemCategory | undefined;
+  if (input.category !== undefined) {
+    const raw = typeof input.category === "string" ? input.category.trim() : "";
+    if (!CATEGORY_TEMPLATES.some((t) => t.id === raw)) {
+      fieldErrors.category = "Choose a category.";
+    } else {
+      category = raw as ItemCategory;
+      values.category = category;
+    }
+  }
+
+  if (input.fiftyYearsOld !== undefined) {
+    if (typeof input.fiftyYearsOld !== "boolean") {
+      fieldErrors.fiftyYearsOld = "The fifty-years flag must be true or false.";
+    } else {
+      values.fiftyYearsOld = input.fiftyYearsOld;
+    }
+  }
+
+  if (input.attributes !== undefined) {
+    if (typeof input.attributes !== "object" || input.attributes === null || Array.isArray(input.attributes)) {
+      fieldErrors.attributes = "Send attributes as an object of template fields.";
+    } else {
+      // Attributes are replaced wholesale when present (the edit form has
+      // always prefilled every template field — nothing entered can
+      // silently vanish).
+      values.attributes = attributesFromJson(input.attributes, templateFor(templateCategory), fieldErrors);
+    }
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
+  return { ok: true, values };
 }
 
 // What a record still needs before it can move from Draft to Cataloged:

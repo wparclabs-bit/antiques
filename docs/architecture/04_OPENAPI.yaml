@@ -17,8 +17,11 @@ info:
     per-row currency ("amount": "120.00", "currency": "USD"); family finance
     is integer IDR ("amountIdr": 4500000).
 
-    Phase 3 ships every GET; Phase 4 ships writes (marked here with
-    x-phase: 4) once tokens, scopes, idempotency keys and rate limiting land.
+    Phase 3 ships every GET; Phase 4 ships the writes (marked x-phase: 4).
+    PR 4.1 (2026-11-16) landed the machinery — tokens, scopes, idempotency
+    keys, per-kind rate limits, TOKEN audit; PR 4.2 ships the catalog
+    writes; PR 4.3 the lifecycle + money writes; the settings/social/exports
+    tail stays parked until a script needs it.
   license:
     name: Proprietary — private family project
 servers:
@@ -119,8 +122,13 @@ paths:
       operationId: createItem
       tags: [items]
       summary: Create a draft item
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.2, 2026-11-16)
       x-scopes: ["catalog:write"]
+      description: |
+        Strict body — unknown fields are 422 naming them; absent
+        fiftyYearsOld defaults true (spec decision 2026-11-16). Optional
+        Idempotency-Key: same key + same body replays the stored 201
+        (idempotency-replayed: true); same key + different body → 409.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -159,11 +167,21 @@ paths:
     patch:
       operationId: updateItem
       tags: [items]
-      summary: Edit item fields (draft-state rules enforced; gate re-checked per the third seam)
-      x-phase: 4
+      summary: Edit item fields (partial; draft-state rules enforced; gate re-checked per the third seam)
+      x-phase: 4 (shipped PR 4.2, 2026-11-16)
       x-scopes: ["catalog:write"]
+      description: |
+        Partial update — only the fields the body sends are validated and
+        written. If-Match (the detail route's weak ETag) is the
+        optimistic-concurrency precondition: a stale value answers 412
+        CONFLICT_STATE (amendment 2026-11-16; the idempotency policy in 03 §8
+        covers unsafe POSTs, not PATCH, so no Idempotency-Key here).
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: If-Match
+          in: header
+          required: false
+          schema: { type: string }
+          description: The weak ETag from the last GET of this item.
       requestBody:
         required: true
         content:
@@ -172,24 +190,49 @@ paths:
       responses:
         "200":
           description: Updated item
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Item" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "412":
+          description: Stale If-Match — GET the item again and re-apply the edit
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/ValidationError" }
         default: { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteItem
       tags: [items]
       summary: Hard-delete a DRAFT item (Sold/Shipped/Cataloged are undeletable by design)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.2, 2026-11-16)
       x-scopes: ["catalog:write"]
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+      description: |
+        The typed-name confirm mirrors the cockpit's Owner-only Delete Item:
+        the body must carry `confirm` equal to the item's exact name
+        (amendment 2026-11-16 — DELETE carries a body, so the response is
+        200 with a result object, not 204).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm: { type: string, description: The item's exact name }
+              required: [confirm]
       responses:
-        "204": { description: Deleted }
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResult" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
         default: { $ref: "#/components/responses/Problem" }
   /items/{id}/photos:
     parameters:
@@ -215,9 +258,15 @@ paths:
     post:
       operationId: uploadPhoto
       tags: [photos]
-      summary: Upload one original photo (multipart)
-      x-phase: 4
+      summary: Upload photo originals (multipart; one or more `photos` file fields)
+      x-phase: 4 (shipped PR 4.2, 2026-11-16)
       x-scopes: ["catalog:write"]
+      description: |
+        Amended in PR 4.2 to match the shipped wire (and the cockpit's
+        field): one or more `photos` files per call, positions continuing
+        the item's existing order; the response is the item's FULL photo
+        list. Per-file 4.5 MB cap enforced BEFORE any Cloudinary work (413);
+        the ≤10-per-item cap answers 422 PHOTO_LIMIT.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -227,20 +276,28 @@ paths:
             schema:
               type: object
               properties:
-                file:
-                  type: string
-                  format: binary
-                  description: JPEG/PNG/WebP/HEIC original; the Vercel 4.5 MB ingress cap binds on the API path and the handler enforces it with 413 (the cockpit's 12 MB Server-Action cap does not apply)
-              required: [file]
+                photos:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: JPEG/PNG/WebP/HEIC originals; the Vercel 4.5 MB ingress cap binds on the API path and the handler enforces it with 413 (the cockpit's 12 MB Server-Action cap does not apply)
+              required: [photos]
       responses:
         "201":
-          description: Photo stored (DB row committed after Cloudinary upload; see reliability plan)
+          description: Photos stored — the item's full ordered photo list (DB rows committed after the Cloudinary uploads; see reliability plan)
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Photo" }
+              schema:
+                type: object
+                properties:
+                  photos:
+                    type: array
+                    items: { $ref: "#/components/schemas/Photo" }
+                required: [photos]
         "413": { $ref: "#/components/responses/Problem" }
         "422":
-          description: Validation failed (type, size, or item photo limit reached)
+          description: Validation failed (type, size, or item photo limit reached — PHOTO_LIMIT)
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -249,8 +306,9 @@ paths:
       operationId: reorderPhotos
       tags: [photos]
       summary: Reorder photos by explicit position list
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.2, 2026-11-16)
       x-scopes: ["catalog:write"]
+      description: photoIds must be exactly the item's photo ids, each once — any mismatch is 422 (amendment 2026-11-16).
       requestBody:
         required: true
         content:
@@ -258,19 +316,21 @@ paths:
             schema:
               type: object
               properties:
-                photoIds: { type: array, items: { type: string }, minItems: 1 }
+                photoIds: { type: array, items: { type: string } }
               required: [photoIds]
       responses:
         "200":
-          description: Reordered
+          description: Reordered — the item's full ordered photo list
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  data:
+                  photos:
                     type: array
                     items: { $ref: "#/components/schemas/Photo" }
+                required: [photos]
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
         default: { $ref: "#/components/responses/Problem" }
   /photos/{id}:
@@ -278,16 +338,22 @@ paths:
       operationId: deletePhoto
       tags: [photos]
       summary: Remove a photo (Cloudinary delete after DB commit; orphan reconciliation covers failures)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.2, 2026-11-16)
       x-scopes: ["catalog:write"]
+      description: A live (non-DRAFT, non-SOLD) piece keeps at least one photo — the refusal is the cockpit's exact string as 409 CONFLICT_STATE (amendment 2026-11-16 — result object instead of 204).
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string }
       responses:
-        "204": { description: Deleted }
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResult" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         default: { $ref: "#/components/responses/Problem" }
   /items/{id}/transitions:
     post:
@@ -1048,6 +1114,13 @@ components:
           description: Derived Cloudinary URL (f_auto,q_auto,c_limit) as served on the showcase
         createdAt: { type: string, format: date-time }
       required: [id, itemId, position, deliveryUrl]
+    DeletedResult:
+      type: object
+      description: The result of a successful hard delete (PR 4.2 — DELETE carries a body, so deletes answer 200 with a result, not 204)
+      properties:
+        deleted: { type: boolean, enum: [true] }
+        id: { type: string }
+      required: [deleted, id]
     Comparable:
       type: object
       properties:
