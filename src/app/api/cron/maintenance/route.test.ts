@@ -8,7 +8,9 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE "User", "Session", "BackupReport" CASCADE`);
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE TABLE "User", "Session", "BackupReport", "ApiIdempotencyKey" CASCADE`
+  );
   vi.stubEnv("CRON_SECRET", "test-cron-secret");
 });
 
@@ -59,6 +61,36 @@ test("the purge deletes only expired sessions", async () => {
 
   expect(await prisma.session.findUnique({ where: { id: expired.id } })).toBeNull();
   expect(await prisma.session.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+});
+
+test("expired idempotency keys are purged; live ones stay (file 03 §8)", async () => {
+  await prisma.apiIdempotencyKey.create({
+    data: {
+      tokenHash: "t-expired",
+      key: "expired",
+      requestHash: "h",
+      status: 201,
+      responseBody: Buffer.from("{}"),
+      expiresAt: new Date(Date.now() - 1000),
+    },
+  });
+  await prisma.apiIdempotencyKey.create({
+    data: {
+      tokenHash: "t-live",
+      key: "live",
+      requestHash: "h",
+      status: 0,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    },
+  });
+
+  const response = await call("test-cron-secret");
+  expect(response.status).toBe(200);
+  const body = (await response.json()) as { purgedIdempotencyKeys?: number };
+  expect(body.purgedIdempotencyKeys).toBe(1);
+
+  expect(await prisma.apiIdempotencyKey.count({ where: { key: "expired" } })).toBe(0);
+  expect(await prisma.apiIdempotencyKey.count({ where: { key: "live" } })).toBe(1);
 });
 
 test("the orphan report is read-only and says unknown (null) when storage is unreachable", async () => {

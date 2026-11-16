@@ -1,10 +1,9 @@
-import { parseBearerToken, tokenPrincipal } from "@/lib/auth/api-auth";
+import { requireApiPrincipal } from "@/lib/api/guard";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { listSales, type Principal } from "@/lib/sales/service";
 import { problemResponse } from "@/lib/api/problem";
 import { etagMatches, weakEtag } from "@/lib/api/etag";
 import { connection } from "next/server";
-import { getRequestId } from "@/lib/request-id";
 
 // GET /api/v1/sales — the sold ledger across the catalog (file 15 §1
 // slice 2). finance:read gates it; cursor pagination on (soldOn, id);
@@ -13,24 +12,9 @@ import { getRequestId } from "@/lib/request-id";
 
 export async function GET(request: Request) {
   await connection();
-  const requestId = await getRequestId();
-
-  const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Sign in with a bearer token.",
-    }, requestId);
-  }
-  const principal = await tokenPrincipal(token);
-  if (!principal) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Unknown, revoked, or expired token.",
-    }, requestId);
-  }
+  const auth = await requireApiPrincipal(request);
+  if (!auth.ok) return auth.response;
+  const { requestId, principal } = auth;
 
   const url = new URL(request.url);
   const limitParam = url.searchParams.get("limit");

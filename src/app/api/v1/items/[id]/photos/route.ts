@@ -1,8 +1,7 @@
-import { parseBearerToken, tokenPrincipal } from "@/lib/auth/api-auth";
+import { requireApiPrincipal } from "@/lib/api/guard";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { listItemPhotos, type Principal } from "@/lib/catalog/service";
 import { problemResponse } from "@/lib/api/problem";
-import { getRequestId } from "@/lib/request-id";
 
 // GET /api/v1/items/{id}/photos — token + catalog:read (file 15 §3.2).
 // Ordered by position; an unknown item is a 404, not an empty list.
@@ -11,24 +10,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const requestId = await getRequestId();
-
-  const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Sign in with a bearer token.",
-    }, requestId);
-  }
-  const principal = await tokenPrincipal(token);
-  if (!principal) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Unknown, revoked, or expired token.",
-    }, requestId);
-  }
+  const auth = await requireApiPrincipal(request);
+  if (!auth.ok) return auth.response;
+  const { requestId, principal } = auth;
 
   const { id } = await params;
 

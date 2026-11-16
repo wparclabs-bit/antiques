@@ -1,9 +1,8 @@
-import { parseBearerToken, tokenPrincipal } from "@/lib/auth/api-auth";
+import { requireApiPrincipal } from "@/lib/api/guard";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { getItem, type Principal } from "@/lib/catalog/service";
 import { problemResponse } from "@/lib/api/problem";
 import { etagMatches, weakEtag } from "@/lib/api/etag";
-import { getRequestId } from "@/lib/request-id";
 
 // GET /api/v1/items/{id} — token + catalog:read (file 15 §3.2). ETag from
 // the row's updatedAt; 404 as problem+json.
@@ -12,24 +11,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const requestId = await getRequestId();
-
-  const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Sign in with a bearer token.",
-    }, requestId);
-  }
-  const principal = await tokenPrincipal(token);
-  if (!principal) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Unknown, revoked, or expired token.",
-    }, requestId);
-  }
+  const auth = await requireApiPrincipal(request);
+  if (!auth.ok) return auth.response;
+  const { requestId, principal } = auth;
 
   const { id } = await params;
 

@@ -23,13 +23,16 @@ export type ProblemInput = {
 };
 
 // The instance defaults to the request's path; the requestId prefers the
-// proxy-injected x-request-id, then x-vercel-id.
+// proxy-injected x-request-id, then x-vercel-id. extraHeaders carries the
+// per-response headers some codes require (RateLimit-* + Retry-After on a
+// 429, file 03 §9) without every caller re-wrapping the Response.
 export function problemResponse(
   request: Request,
   input: ProblemInput,
   requestId: string | null = request.headers.get("x-request-id") ??
     request.headers.get("x-vercel-id") ??
-    null
+    null,
+  extraHeaders: Record<string, string> = {}
 ): Response {
   const url = new URL(request.url);
 
@@ -49,6 +52,7 @@ export function problemResponse(
         "content-type": "application/problem+json",
         "cache-control": "no-store",
         ...(requestId ? { "x-request-id": requestId } : {}),
+        ...extraHeaders,
       },
     }
   );

@@ -1,9 +1,8 @@
-import { parseBearerToken, tokenPrincipal } from "@/lib/auth/api-auth";
+import { requireApiPrincipal } from "@/lib/api/guard";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { listItems, type Principal } from "@/lib/catalog/service";
 import { problemResponse } from "@/lib/api/problem";
 import { etagMatches, weakEtag } from "@/lib/api/etag";
-import { getRequestId } from "@/lib/request-id";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 
 // GET /api/v1/items — token + catalog:read (file 15 §3.2). Cursor keyset
@@ -33,24 +32,9 @@ const CATEGORIES: ItemCategory[] = [
 ];
 
 export async function GET(request: Request) {
-  const requestId = await getRequestId();
-
-  const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Sign in with a bearer token.",
-    }, requestId);
-  }
-  const principal = await tokenPrincipal(token);
-  if (!principal) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Unknown, revoked, or expired token.",
-    }, requestId);
-  }
+  const auth = await requireApiPrincipal(request);
+  if (!auth.ok) return auth.response;
+  const { requestId, principal } = auth;
 
   const url = new URL(request.url);
   const state = url.searchParams.get("state");

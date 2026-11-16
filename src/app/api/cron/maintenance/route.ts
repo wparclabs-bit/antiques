@@ -29,6 +29,12 @@ export async function GET(request: Request) {
     where: { expiresAt: { lt: new Date() } },
   });
 
+  // 1b. Idempotency keys (Phase 4, file 03 §8): expired claims out — the
+  // daily purge is the reason the table carries the expiresAt index.
+  const purgedIdempotencyKeys = await prisma.apiIdempotencyKey.deleteMany({
+    where: { expiresAt: { lt: new Date() } },
+  });
+
   // 2. Backup staleness. Manifests live on the family PC — on the hosting
   // platform lastBackupAt is null and staleness is unknown (not a false
   // alarm). The PC-side backup command carries the local check.
@@ -74,6 +80,7 @@ export async function GET(request: Request) {
     {
       ok: true,
       purgedSessions: purgedSessions.count,
+      purgedIdempotencyKeys: purgedIdempotencyKeys.count,
       backup: { lastBackupAt, stale: backupStale },
       orphans,
     },

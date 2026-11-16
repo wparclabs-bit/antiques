@@ -175,6 +175,8 @@ The `@@unique([tokenHash, key])` does double duty: fast lookup *and* the DB-leve
 
 Phase 4: **per-token fixed-window counters in Postgres** on the `ApiToken` row (`windowStartedAt`, `windowCount`) — correct on serverless where in-memory counters are per-instance fiction. Limits: **120 req/min** for reads, **30 req/min** for writes; exceeded → `429` with `RateLimit-*, Retry-After`. DB-counter cost is negligible at family traffic (single-digit tokens). Upgrade path (Phase 6/SaaS only): Upstash/Redis edge limiter — recorded, not built. Unauthenticated `/v1/showcase` endpoints share the CDN cache and get Vercel's platform limits only.
 
+> **Implemented 2026-11-16 (PR 4.1):** the single-window sketch ships as **per-kind windows** (`readWindowStartedAt`/`readWindowCount`, `writeWindowStartedAt`/`writeWindowCount`) — counting 120/min read traffic against a 30/min write budget would starve a scripted write run mid-flow. Limits, 429 semantics and headers unchanged.
+
 ## 10. Caching, ETag, versioning, deprecation
 
 - **Caching:** authed reads `Cache-Control: private, no-store` (cockpit-never-cached principle extended to the API). Public `/v1/showcase*` = `s-maxage=60, stale-while-revalidate=300` and participates in the same `showcase` tag semantics — a cockpit mutation that revalidates the tag revalidates the API cache too (one cache truth).

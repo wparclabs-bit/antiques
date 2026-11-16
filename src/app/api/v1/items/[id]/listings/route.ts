@@ -1,9 +1,8 @@
-import { parseBearerToken, tokenPrincipal } from "@/lib/auth/api-auth";
+import { requireApiPrincipal } from "@/lib/api/guard";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { listItemListings, type Principal } from "@/lib/listings/service";
 import { problemResponse } from "@/lib/api/problem";
 import { connection } from "next/server";
-import { getRequestId } from "@/lib/request-id";
 
 // GET /api/v1/items/{id}/listings — catalog:read (file 15 §1 slice 2).
 // The flat offer list; the floor mathematics stay in the cockpit view.
@@ -14,24 +13,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   await connection();
-  const requestId = await getRequestId();
-
-  const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Sign in with a bearer token.",
-    }, requestId);
-  }
-  const principal = await tokenPrincipal(token);
-  if (!principal) {
-    return problemResponse(request, {
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Unknown, revoked, or expired token.",
-    }, requestId);
-  }
+  const auth = await requireApiPrincipal(request);
+  if (!auth.ok) return auth.response;
+  const { requestId, principal } = auth;
 
   const { id } = await params;
 

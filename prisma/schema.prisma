@@ -368,6 +368,35 @@ model ApiToken {
   lastUsedAt DateTime?
   expiresAt  DateTime?
   revokedAt  DateTime?
+
+  // Phase 4 (PR 4.1): per-kind fixed-window rate-limit counters (file 03
+  // §9). The doc's single (windowStartedAt, windowCount) sketch is split
+  // per kind at implementation: counting 120/min read traffic against a
+  // 30/min write budget would starve scripted writes mid-run.
+  readWindowStartedAt  DateTime?
+  readWindowCount      Int       @default(0)
+  writeWindowStartedAt DateTime?
+  writeWindowCount     Int       @default(0)
+}
+
+// Phase 4 (PR 4.1): idempotent unsafe writes (file 03 §8). A POST may
+// carry an Idempotency-Key; its response is stored for 24h so a network
+// retry replays the stored answer instead of duplicating the row. The
+// (tokenHash, key) unique index is both the replay probe and the race
+// guard — two concurrent claims cannot both win. The maintenance cron
+// purges expired rows via the expiresAt index.
+model ApiIdempotencyKey {
+  id           String   @id @default(cuid())
+  tokenHash    String
+  key          String
+  requestHash  String
+  status       Int
+  responseBody Bytes?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@unique([tokenHash, key])
+  @@index([expiresAt])
 }
 
 // Singleton row (id "main") holding the Owner's pricing settings: the margin
