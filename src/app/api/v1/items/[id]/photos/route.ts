@@ -18,10 +18,12 @@ import { API_MAX_PHOTO_BYTES } from "@/lib/photos/cloudinary";
 // PATCH /api/v1/items/{id}/photos — token + catalog:write (row 10):
 // `{photoIds: [...]}` is the item's full new order.
 
-// The multipart handlers need the explicit budget (file 03 §7): the
-// serverless default is ~10 s; Cloudinary uploads and the DB transaction
-// must fit inside Hobby's 60 s ceiling.
-export const runtime = "nodejs";
+// The multipart handlers need the explicit time budget (file 03 §7):
+// Cloudinary uploads and the DB transaction must fit inside Hobby's 60 s
+// ceiling. NOTE: the "runtime = nodejs" segment config the doc also
+// prescribes is ILLEGAL under this app's cacheComponents mode (the build
+// caught it, 2026-11-17) — the Node runtime is already the app's only
+// runtime, so the export was removed, not satisfied.
 export const maxDuration = 60;
 
 function photoListResponse(photos: { id: string; position: number; url: string | null; publicId: string; format: string; width: number; height: number }[], requestId: string, status = 200) {
