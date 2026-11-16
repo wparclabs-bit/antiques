@@ -1,5 +1,4 @@
 import JSZip from "jszip";
-import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { fetchPhotoBytes, originalUrl } from "@/lib/photos/cloudinary";
 import { pieceBase, slugItem } from "@/lib/export/slug";
@@ -74,8 +73,6 @@ export async function buildListingKit(
   itemId: string,
   listingId: string
 ): Promise<ZipDownload | null> {
-  await requireUser();
-
   const view = await getListings(itemId);
   if (!view) return null;
   const listing = view.listings.find(
@@ -101,8 +98,6 @@ export async function buildCategoryKit(
   category: ItemCategory,
   marketplaceId: string
 ): Promise<ZipDownload | null> {
-  await requireUser();
-
   const marketplace = await prisma.marketplace.findUnique({
     where: { id: marketplaceId },
   });
@@ -174,8 +169,6 @@ export async function buildCategoryKit(
 // Naming matches the backup (Owner, 2026-11-04): the zip is `<piece>.zip`
 // and every file inside carries the piece's name (`<piece>-1.jpg`, …).
 export async function buildItemPhotosZip(itemId: string): Promise<ZipDownload | null> {
-  await requireUser();
-
   const item = await prisma.item.findUnique({
     where: { id: itemId },
     select: {

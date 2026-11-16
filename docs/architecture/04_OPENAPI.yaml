@@ -19,9 +19,10 @@ info:
 
     Phase 3 ships every GET; Phase 4 ships the writes (marked x-phase: 4).
     PR 4.1 (2026-11-16) landed the machinery — tokens, scopes, idempotency
-    keys, per-kind rate limits, TOKEN audit; PR 4.2 ships the catalog
-    writes; PR 4.3 the lifecycle + money writes; the settings/social/exports
-    tail stays parked until a script needs it.
+    keys, per-kind rate limits, TOKEN audit; PR 4.2 the catalog writes;
+    PR 4.3 the lifecycle + money writes; PR 4.4 (2026-11-17) the
+    settings/social/exports tail. PHASE 4 COMPLETE — every x-phase: 4
+    operation shipped.
   license:
     name: Proprietary — private family project
 servers:
@@ -643,7 +644,7 @@ paths:
       operationId: createMarketplace
       tags: [marketplaces]
       summary: Add a channel
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
       x-scopes: ["settings:write"]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -654,7 +655,7 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, maxLength: 80 }
+                name: { type: string, maxLength: 60, description: 60 matches the cockpit rule (amendment PR 4.4) }
                 region: { type: string, enum: [DOMESTIC, INTERNATIONAL] }
                 feePercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
               required: [name, region, feePercent]
@@ -671,8 +672,8 @@ paths:
     patch:
       operationId: updateMarketplace
       tags: [marketplaces]
-      summary: Edit fee % or name
-      x-phase: 4
+      summary: Edit fee % or name (the region is set once and never updated — it decides the listing currency rule)
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
       x-scopes: ["settings:write"]
       parameters:
         - name: id
@@ -686,7 +687,7 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, maxLength: 80 }
+                name: { type: string, maxLength: 60, description: 60 matches the cockpit rule (amendment PR 4.4) }
                 feePercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
       responses:
         "200":
@@ -717,7 +718,7 @@ paths:
       operationId: upsertForwarderRate
       tags: [forwarder-rates]
       summary: Upsert one rate by natural key (forwarder + zone)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
       x-scopes: ["settings:write"]
       requestBody:
         required: true
@@ -750,7 +751,7 @@ paths:
       operationId: putPricingSettings
       tags: [settings]
       summary: Replace pricing settings
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
       x-scopes: ["settings:write"]
       requestBody:
         required: true
@@ -781,7 +782,8 @@ paths:
       operationId: putShowcaseSettings
       tags: [settings]
       summary: Replace showcase settings (revalidates the showcase cache exactly like the action does)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
+      description: The hero image is NOT on the wire — uploads stay a cockpit flow (amendment PR 4.4).
       x-scopes: ["settings:write"]
       requestBody:
         required: true
@@ -820,7 +822,7 @@ paths:
       operationId: createSocialPost
       tags: [social]
       summary: Log a post (platform is free text per the Posting Log design)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
       x-scopes: ["catalog:write"]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -860,15 +862,19 @@ paths:
       operationId: createExport
       tags: [exports]
       summary: Build a ZIP synchronously (photos-zip or listing-kit)
-      x-phase: 4
+      x-phase: 4 (shipped PR 4.4, 2026-11-17)
       x-scopes: ["export:run"]
       description: |
         Sync streaming response, same naming scheme as the cockpit and the
         backup tool (<slug>-N.jpg inside <slug>.zip). Max 25 items per call;
         server deadline 60 s (504 on overrun). Not idempotent by key —
-        repeated calls rebuild the archive.
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+        repeated calls rebuild the archive, so no Idempotency-Key here
+        (amendment PR 4.4 — the parameter the sketch listed contradicted
+        this and is gone). Bundle naming: a single piece answers
+        <slug>.zip (photos) or <slug>-<marketplace>.zip (kits) like the
+        cockpit; a multi-piece batch answers antiques-*.zip with one
+        folder per piece plus a manifest; unexportable pieces land in the
+        manifest and an all-empty selection is 404, never an empty zip.
       requestBody:
         required: true
         content:
@@ -1251,9 +1257,9 @@ components:
     PricingSettingsInput:
       type: object
       properties:
-        marginPercent: { type: string, pattern: "^[0-9]{1,2}(\\.[0-9]{1,2})?$" }
+        marginPercent: { type: string, pattern: "^[0-9]{1,3}(\\.[0-9]{1,2})?$", description: capped at 1000 like the cockpit action (amendment PR 4.4) }
         fxMarketplaceCurrency: { type: string, enum: [USD, EUR, GBP] }
-        fxIdrPerUnit: { type: string, pattern: "^[0-9]{1,7}(\\.[0-9]{1,2})?$" }
+        fxIdrPerUnit: { type: string, pattern: "^[0-9]{1,9}(\\.[0-9]{1,2})?$", description: up to 9 digits matches the cockpit action (amendment PR 4.4) }
       required: [marginPercent, fxMarketplaceCurrency, fxIdrPerUnit]
     ShowcaseSettings:
       type: object
@@ -1269,10 +1275,10 @@ components:
     ShowcaseSettingsInput:
       type: object
       properties:
-        collectionName: { type: string, minLength: 1, maxLength: 120 }
-        tagline: { type: [string, "null"], maxLength: 200 }
-        collectionNameAlt: { type: [string, "null"], maxLength: 120 }
-        taglineAlt: { type: [string, "null"], maxLength: 200 }
+        collectionName: { type: string, minLength: 1, maxLength: 80, description: 80 matches the cockpit rule (amendment PR 4.4) }
+        tagline: { type: [string, "null"], maxLength: 160 }
+        collectionNameAlt: { type: [string, "null"], maxLength: 80 }
+        taglineAlt: { type: [string, "null"], maxLength: 160 }
         whatsappNumber: { type: [string, "null"], description: "E.164 digits, validated like the action" }
       required: [collectionName]
     SocialPost:

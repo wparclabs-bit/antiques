@@ -6,6 +6,7 @@ import {
   StaleMatchError,
   ValidationError,
 } from "@/lib/catalog/errors";
+import { ExportDeadlineError } from "@/lib/export/api-export";
 import { problemResponse } from "@/lib/api/problem";
 
 // The write routes' one catch-shape (Phase 4, PR 4.2): the use-case layer
@@ -40,6 +41,14 @@ export function problemForThrown(
       status: 409,
       code: "GATE_EXPORT_BLOCKED",
       title: "Export clearance required",
+      detail: error.message,
+    }, requestId);
+  }
+  if (error instanceof ExportDeadlineError) {
+    return problemResponse(request, {
+      status: 504,
+      code: "INTERNAL",
+      title: "The export ran out of time.",
       detail: error.message,
     }, requestId);
   }

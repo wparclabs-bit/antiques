@@ -18,7 +18,6 @@ import JSZip from "jszip";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { signIn } from "@/lib/auth/actions";
-import { ForbiddenError } from "@/lib/auth/errors";
 import { cookieStore } from "@/test/browser-transport";
 import { catalogItem, createItem, listItems, type ItemFormState } from "@/lib/catalog/actions";
 import { getShippingSettings } from "@/lib/shipping/actions";
@@ -262,10 +261,9 @@ test("a category bundle packs one folder per listed item and a manifest of the s
   expect(await buildCategoryKit("FURNITURE", "nope")).toBeNull();
 });
 
-test("kit downloads need a signed-in family login", async () => {
-  await expect(buildListingKit("any", "any")).rejects.toBeInstanceOf(ForbiddenError);
-  await expect(buildCategoryKit("FURNITURE", "any")).rejects.toBeInstanceOf(ForbiddenError);
-});
+// The builders no longer gate themselves (PR 4.4): the cockpit routes
+// gate via getSessionUser and the API export route scopes via export:run.
+// The route-level 401s are covered in tests/api/settings-writes.test.ts.
 
 // ---------------------------------------------------------------------------
 // Per-item photos archives (data-out ticket 01): every stored original in
@@ -335,10 +333,6 @@ test("a cataloged piece with no photos left exports nothing", async () => {
 test("an unknown item has no photos zip", async () => {
   await signInAsOwner();
   expect(await buildItemPhotosZip("nope")).toBeNull();
-});
-
-test("photos zip downloads need a signed-in family login", async () => {
-  await expect(buildItemPhotosZip("any")).rejects.toBeInstanceOf(ForbiddenError);
 });
 
 test("an outage that stops every photo download yields no zip at all", async () => {

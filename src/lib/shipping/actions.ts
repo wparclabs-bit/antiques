@@ -6,6 +6,16 @@ import { requireOwner, requireUser } from "@/lib/auth/session";
 import { CURRENCY_CODE_PATTERN } from "@/lib/catalog/display";
 import { ensureShippingSeed, readPricingDefaults, SINGLETON_SETTING_ID } from "./seed";
 import {
+  parseBasis,
+  parseChannelName,
+  parseIdr,
+  parseOptionalIdr,
+  parsePercent,
+  MAX_NOTE_LENGTH,
+  MAX_MARGIN_PERCENT,
+  FX_RATE_PATTERN,
+} from "./parse";
+import {
   computePriceFloor,
   quoteInsurance,
   quoteShipping,
@@ -122,40 +132,8 @@ export async function getShippingSettings(): Promise<ShippingSettingsView> {
 
 // --- Owner edits ------------------------------------------------------------
 
-// Form patterns: whole IDR amounts and percents with up to two decimals.
-const IDR_PATTERN = /^\d{1,10}$/;
-const PERCENT_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
-const MAX_NOTE_LENGTH = 200;
-
-type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
-
-function parseIdr(raw: string, what: string): Parsed<number> {
-  if (!IDR_PATTERN.test(raw)) {
-    return { ok: false, error: `Enter ${what} as a whole number of rupiah.` };
-  }
-  return { ok: true, value: Number(raw) };
-}
-
-function parseOptionalIdr(raw: string, what: string, min: number): Parsed<number | null> {
-  if (raw === "") return { ok: true, value: null };
-  const parsed = parseIdr(raw, what);
-  if (!parsed.ok) return parsed;
-  if (parsed.value < min) {
-    return { ok: false, error: `${what} must be at least ${min}.` };
-  }
-  return parsed;
-}
-
-function parsePercent(raw: string, what: string, max: number): Parsed<number> {
-  if (!PERCENT_PATTERN.test(raw)) {
-    return { ok: false, error: `Enter ${what} as a percentage, up to 2 decimals.` };
-  }
-  const value = Number(raw);
-  if (value > max) {
-    return { ok: false, error: `${what} cannot exceed ${max}%.` };
-  }
-  return { ok: true, value };
-}
+// The form parsers live in the shared plain module (Phase 4, PR 4.4) —
+// both adapters, one set of rules and message strings.
 
 export async function updateForwarderRate(
   _prevState: ActionState,
@@ -329,27 +307,6 @@ export async function removeMarketplace(
 // divisor, piece limits) stay editable on each row afterwards.
 // ---------------------------------------------------------------------------
 
-function parseChannelName(raw: string, what: string): Parsed<string> {
-  const name = raw.trim();
-  if (!name || name.length > MAX_MARKETPLACE_NAME_LENGTH) {
-    return {
-      ok: false,
-      error: `Enter ${what} (up to ${MAX_MARKETPLACE_NAME_LENGTH} characters).`,
-    };
-  }
-  return { ok: true, value: name };
-}
-
-function parseBasis(raw: string): Parsed<"PER_KG" | "PER_CUBIC_METER"> {
-  if (raw !== "PER_KG" && raw !== "PER_CUBIC_METER") {
-    return {
-      ok: false,
-      error: "Choose how this forwarder charges: per kilogram or per cubic meter.",
-    };
-  }
-  return { ok: true, value: raw };
-}
-
 async function forwarderZoneTaken(forwarder: string, zone: string) {
   return prisma.forwarderRate.findUnique({
     where: { forwarder_zone: { forwarder, zone } },
@@ -473,9 +430,6 @@ export async function removeForwarder(
   revalidatePath("/family/settings");
   return { error: null };
 }
-
-const FX_RATE_PATTERN = /^\d{1,9}(\.\d{1,2})?$/;
-const MAX_MARGIN_PERCENT = 1000;
 
 export async function updatePricingSettings(
   _prevState: ActionState,
