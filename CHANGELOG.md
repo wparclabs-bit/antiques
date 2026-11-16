@@ -11,6 +11,11 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-17 — Phase 4 complete: channels, rates, identity, posting log, ZIP exports (PR 4.4)
+
+- **The maintenance chores are scriptable too**: with a `settings:write` token, a script can add a marketplace (fee defaults to 0 like the form), edit fees and names, upsert forwarder rates by their forwarder-plus-zone key, replace the pricing margin and FX rate, and rename the collection identity — the public Showcase cache revalidates exactly like a form save. A `catalog:write` token logs social posts; an `export:run` token pulls a real ZIP of photos in the backup naming (≤25 pieces per call). The region of a marketplace is set once and never editable — the wire refuses what the forms refuse.
+- **Phase 4 is complete**: every write the OpenAPI contract marks is shipped; the API now covers 14 + 7 = 21 write endpoints plus the Phase 3 reads.
+
 ## 2026-11-17 — Phase 4: the family's scripts can now WRITE (`npm`-less API writes, PR 4.1–4.3)
 
 - **Scripts can record a dealer trip end to end**: with a token minted in

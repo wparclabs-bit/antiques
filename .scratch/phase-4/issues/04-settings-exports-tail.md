@@ -1,6 +1,6 @@
 # Ticket: PR 4.4 — the settings/social/exports tail
 
-Status: ready-for-agent
+Status: done (2026-11-17 — shipped PR 4.4 28b6d55, deployed antiques-malks9db6, live smoke green)
 Priority: medium (the parked tail, unlocked by the Owner 2026-11-17:
 "Continue to Phase 4.4")
 Source: Phase 4 plan; 03 §4 rows 24–35; 03 §7 (the export route's budget
@@ -48,14 +48,14 @@ identity, the posting log, and the ZIP export route — the last two scopes
   removed (contradicted the description), the bundle naming recorded.
 
 ## Acceptance
-- [ ] A `settings:write` token adds a marketplace, edits its fee, and
+- [x] A `settings:write` token adds a marketplace, edits its fee, and
       upserts a forwarder rate (create-then-edit proven in one flow).
-- [ ] Region is immutable via the API; a duplicate name refuses with the
+- [x] Region is immutable via the API; a duplicate name refuses with the
       cockpit's string; fee ≥100 refuses (floor-division guard).
-- [ ] A `settings:write` token replaces the showcase profile and the
+- [x] A `settings:write` token replaces the showcase profile and the
       public cache revalidates (revalidateShowcaseAndSettings called).
-- [ ] A `catalog:write` token logs a posting; a future date refuses.
-- [ ] An `export:run` token gets a real ZIP: photos-zip bundles per-piece
+- [x] A `catalog:write` token logs a posting; a future date refuses.
+- [x] An `export:run` token gets a real ZIP: photos-zip bundles per-piece
       folders in the backup naming; ≤25 items; a draft-only selection is
       404 (never an empty zip); a non-holder is 403.
-- [ ] Full gate green incl. local `next build`; redocly lint green.
+- [x] Full gate green incl. local `next build`; redocly lint green.
