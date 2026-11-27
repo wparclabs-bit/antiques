@@ -104,3 +104,58 @@ test("buildOrphanReport: identical sets report nothing", () => {
   expect(report.missingFromStorage).toEqual([]);
   expect(report.unreferenced).toEqual([]);
 });
+
+// ---------------------------------------------------------------------------
+// Phase 5 step 1: the certificate scans move to signed delivery. The scans
+// live in a restricted Cloudinary folder, so their URLs must carry the
+// s--signature-- segment (SHA-1 of `<transformation>/<publicId>.<format>`
+// plus the API secret, first 8 URL-safe base64 chars — Cloudinary's
+// documented delivery-signature algorithm) — without it, anyone holding the
+// publicId could read a compliance document. .scratch/phase-5/issues/01.
+// ---------------------------------------------------------------------------
+
+import { createHash } from "node:crypto";
+import { signedCertificateUrl } from "./cloudinary";
+
+const SCAN = { publicId: "antiques/certificates/scan-1", format: "jpg" };
+
+function stubCloudinaryEnv() {
+  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "test-cloud");
+  vi.stubEnv("CLOUDINARY_API_KEY", "test-key");
+  vi.stubEnv("CLOUDINARY_API_SECRET", "test-secret");
+}
+
+test("signedCertificateUrl carries the s-- signature segment after the transformation", () => {
+  stubCloudinaryEnv();
+  const url = signedCertificateUrl(SCAN, 1200);
+  expect(url).toMatch(
+    /^https:\/\/res\.cloudinary\.com\/test-cloud\/image\/upload\/f_auto,q_auto,c_limit,w_1200,h_1200\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
+  );
+  vi.unstubAllEnvs();
+});
+
+test("signedCertificateUrl's signature matches Cloudinary's documented algorithm", () => {
+  stubCloudinaryEnv();
+  const url = signedCertificateUrl(SCAN, 1200)!;
+  const toSign = `f_auto,q_auto,c_limit,w_1200,h_1200/${SCAN.publicId}.${SCAN.format}`;
+  const expected = createHash("sha1")
+    .update(toSign + "test-secret")
+    .digest("base64url")
+    .slice(0, 8);
+  expect(url).toContain(`/s--${expected}--/`);
+  vi.unstubAllEnvs();
+});
+
+test("signedCertificateUrl: a different transformation changes the signature", () => {
+  stubCloudinaryEnv();
+  const small = signedCertificateUrl(SCAN, 400)!;
+  const large = signedCertificateUrl(SCAN, 1200)!;
+  expect(small).not.toBe(large);
+  vi.unstubAllEnvs();
+});
+
+test("signedCertificateUrl returns null without storage credentials", () => {
+  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "");
+  expect(signedCertificateUrl(SCAN, 1200)).toBeNull();
+  vi.unstubAllEnvs();
+});

@@ -408,12 +408,14 @@ test("recording the SKBCB certificate number and scan allows the international l
   expect(calls).toHaveLength(1);
   expect(calls[0].body.get("folder")).toBe("antiques/certificates");
 
-  // The record is visible on the item.
+  // The record is visible on the item. Phase 5 step 1: the scan URL is
+  // signed delivery — a bare CDN URL would expose the compliance document
+  // once the certificates folder flips to restricted access.
   const detail = await getItem(id);
   expect(detail?.skbcb.certificateNumber).toBe("SKBCB/2026/DKI/0417");
   expect(detail?.skbcb.hasScan).toBe(true);
-  expect(detail?.skbcb.scanUrl).toBe(
-    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/antiques/certificates/scan-1.jpg"
+  expect(detail?.skbcb.scanUrl).toMatch(
+    /\/image\/upload\/f_auto,q_auto,c_limit,w_1200,h_1200\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
   );
 
   // The gate now opens: the certificate proves the pair, and the item can

@@ -41,3 +41,16 @@ audit lead* (QW-1's in-code half).
 
 **Notes:** the audit's console check (Owner opening their own scan URL
 incognito) becomes the acceptance test of this ticket.
+
+**Implementation note (2026-11-28, build time):** the s-- delivery signature
+carries no expiry (Cloudinary's `exp` belongs to the token mechanism — a
+follow-up nicety, not needed for the audit's acceptance). The URL is minted
+per request in the never-cached cockpit and API item reads, and the
+signature covers exactly the transformation + publicId, so a saved URL keeps
+working but cannot be re-targeted. Shipped with the bare-URL lifecycle pin
+updated to the signed shape; 511/511.
+
+- [x] Cockpit shows the certificate scan as before (Owner verifies live)
+- [x] 511/511 tests green, tsc, lint, local build; deployed (pending)
+- [ ] Owner flips the console access mode + incognito check → acceptance line
+

@@ -11,6 +11,16 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Phase 5 step 1: certificate scans become signed links
+
+- **The SKBCB certificate scan is no longer a public link**: cockpit and API
+  now serve scan URLs that only work with a Cloudinary signature (minted
+  server-side per request). Once the certificates folder is flipped to
+  restricted access in the Cloudinary console, anyone holding a bare URL —
+  or a publicId alone — can no longer read the compliance document. This
+  closes the last open item from the 2026-11-06 security audit's
+  in-code list.
+
 ## 2026-11-28 — Cockpit search and filters stay in the cockpit
 
 - **Two cockpit forms fixed**: the item page's shipping floor-filter and

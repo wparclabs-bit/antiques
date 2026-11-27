@@ -116,6 +116,30 @@ test("getItem strips finance for tokens without finance:read and keeps skbcb", a
   expect((detail!.attributes as Record<string, unknown>).material).toBe("Teak");
 });
 
+// Phase 5 step 1 (.scratch/phase-5/issues/01): the SKBCB scan is signed
+// delivery — a bare CDN URL would expose a compliance document to anyone
+// holding the publicId once the folder flips to restricted access.
+test("getItem's certificate scan URL is signed delivery, never bare", async () => {
+  const item = await seedItem({});
+  await prisma.item.update({
+    where: { id: item.id },
+    data: {
+      skbcbCertificateNumber: "SK-2026-001",
+      skbcbScanPublicId: "antiques/certificates/scan-1",
+      skbcbScanFormat: "jpg",
+    },
+  });
+  const detail = await getItem(user, item.id);
+  expect(detail?.skbcb.hasScan).toBe(true);
+  expect(detail?.skbcb.scanUrl).toMatch(
+    /\/image\/upload\/f_auto,q_auto,c_limit,w_1200,h_1200\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
+  );
+  // Items without a scan keep a null URL (graceful "not yet").
+  const bare = await seedItem({ name: "No Scan Piece" });
+  const bareDetail = await getItem(user, bare.id);
+  expect(bareDetail?.skbcb.scanUrl).toBeNull();
+});
+
 test("getItem with finance:read keeps cost basis", async () => {
   const item = await seedItem({});
   const detail = await getItem(token(["catalog:read", "finance:read"]), item.id);
