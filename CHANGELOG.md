@@ -11,6 +11,19 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Phase 5 step 2: the cockpit gets a Content-Security-Policy (report-only)
+
+- **Browser-side lockdown for the cockpit, in listen-first mode**: every
+  cockpit page now ships a Content-Security-Policy in report-only mode —
+  scripts must carry a per-request cryptographic nonce, nothing may frame
+  the cockpit, and only Cloudinary images plus the Sentry error transport
+  load from outside. Nothing is blocked yet (violations are reported to the
+  browser console); once the family browses for a day with a quiet console,
+  the same policy flips to enforcing. The public Showcase stays out of
+  scope for now: its pages are edge-cached, and a per-request nonce cannot
+  match cached HTML — a cache-safe design there is deferred with that
+  reason.
+
 ## 2026-11-28 — Phase 5 step 1: certificate scans become signed links
 
 - **The SKBCB certificate scan is no longer a public link**: cockpit and API

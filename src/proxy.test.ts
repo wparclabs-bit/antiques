@@ -37,3 +37,37 @@ test("a signed-in cockpit visit passes through with the request id", () => {
   expect(response.headers.get("x-request-id")).toBeTruthy();
   expect(response.headers.get("location")).toBeNull();
 });
+
+// Phase 5 step 2 (.scratch/phase-5/issues/02): cockpit answers carry a
+// Content-Security-Policy in report-only mode. Scope is the cockpit only —
+// the public Showcase is edge-cached and a per-request nonce cannot match
+// cached HTML, so its CSP needs a cache-safe design and is deferred.
+test("cockpit responses carry the report-only CSP with a per-request nonce", () => {
+  const response = proxy(request("/family", "antiques_session=tok"));
+  const reportOnly = response.headers.get(
+    "content-security-policy-report-only"
+  );
+  expect(reportOnly).toBeTruthy();
+  expect(reportOnly).toMatch(/'nonce-[0-9a-f]{32}'/);
+  expect(reportOnly).toContain("'strict-dynamic'");
+  expect(reportOnly).toContain("frame-ancestors 'none'");
+});
+
+test("the report-only CSP rides the login page and redirects too", () => {
+  const redirected = proxy(request("/family")); // anonymous → redirect
+  expect(redirected.headers.get("location")).toContain("/family/login");
+  expect(redirected.headers.get("content-security-policy-report-only")).toMatch(
+    /'nonce-[0-9a-f]{32}'/
+  );
+});
+
+test("the public Showcase and API answers carry no CSP header", () => {
+  expect(
+    proxy(request("/")).headers.get("content-security-policy-report-only")
+  ).toBeNull();
+  expect(
+    proxy(request("/api/health")).headers.get(
+      "content-security-policy-report-only"
+    )
+  ).toBeNull();
+});
