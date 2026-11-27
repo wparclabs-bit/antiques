@@ -471,3 +471,168 @@ test('phase 2: the request header requestId rides the sign-in log lines', async 
   expect(parsed.every((p) => p.requestId === 'req_test_log')).toBe(true);
   expect(parsed.some((p) => p.event === 'signIn.badPassword')).toBe(true);
 });
+
+// ---------------------------------------------------------------------------
+// Phase 5 step 3 (.scratch/phase-5/issues/03): optional TOTP two-factor
+// sign-in + sign-out-everywhere. The codes come from totpCodeAt — the same
+// oracle the RFC-vector suite pins — so these flows test the WIRING (which
+// session is pending, what flips it, what burns the lockout), not the
+// crypto.
+// ---------------------------------------------------------------------------
+
+import {
+  confirmTotpEnrollment,
+  disableTotp,
+  getTotpStatus,
+  signOutEverywhere,
+  startTotpEnrollment,
+  verifyTotpLogin,
+} from "@/lib/auth/actions";
+import { TOTP_IDLE_STATE } from "@/lib/auth/constants";
+import { generateTotpSecret, totpCodeAt } from "@/lib/auth/totp";
+
+// A member with two-factor confirmed: the post-enrollment state.
+async function createTotpMember(fields: Partial<{ email: string }> = {}) {
+  const member = await createUser({ email: fields.email ?? "totp@test.local" });
+  const secret = generateTotpSecret();
+  await prisma.user.update({
+    where: { id: member.id },
+    data: { totpSecret: secret, totpConfirmedAt: new Date() },
+  });
+  return { member, secret };
+}
+
+test("a two-factor member's password-only sign-in leaves a half-open session aimed at the challenge", async () => {
+  const { member } = await createTotpMember();
+  await expect(
+    signIn({ error: null }, form({ email: member.email, password: "owner-password-1" }))
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  // Half-open: a session row exists, marked pending, and every session read
+  // treats it as signed out (getSessionUser redirects to the challenge).
+  const session = await prisma.session.findFirstOrThrow({
+    where: { userId: member.id },
+  });
+  expect(session.totpPending).toBe(true);
+  await expect(getSessionUser()).rejects.toThrow(/NEXT_REDIRECT/);
+});
+
+test("a non-enrolled member signs straight in — no challenge, no pending", async () => {
+  const owner = await createUser();
+  await signInAs(owner.email, "owner-password-1");
+  const session = await prisma.session.findFirstOrThrow({
+    where: { userId: owner.id },
+  });
+  expect(session.totpPending).toBe(false);
+  expect((await getSessionUser())?.email).toBe(owner.email);
+});
+
+test("the right code flips the pending session and opens the cockpit", async () => {
+  const { member, secret } = await createTotpMember();
+  await expect(
+    signIn({ error: null }, form({ email: member.email, password: "owner-password-1" }))
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  await expect(
+    verifyTotpLogin({ error: null }, form({ code: totpCodeAt(secret) }))
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  const session = await prisma.session.findFirstOrThrow({
+    where: { userId: member.id },
+  });
+  expect(session.totpPending).toBe(false);
+  expect((await getSessionUser())?.email).toBe(member.email);
+  // Success clears the failure counter.
+  const fresh = await prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+  expect(fresh.failedSignIns).toBe(0);
+});
+
+test("a wrong code burns the lockout counter; a lockout drops the half-open session", async () => {
+  const { member } = await createTotpMember();
+  await expect(
+    signIn({ error: null }, form({ email: member.email, password: "owner-password-1" }))
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const result = await verifyTotpLogin({ error: null }, form({ code: "000000" }));
+    expect(result.error).toMatch(/not right/i);
+  }
+  const mid = await prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+  expect(mid.failedSignIns).toBe(4);
+
+  // The fifth wrong code locks: the message changes and the half-open
+  // session is deleted, so a re-visit starts from the password step.
+  const locked = await verifyTotpLogin({ error: null }, form({ code: "000000" }));
+  expect(locked.error).toMatch(/Too many sign-in attempts/);
+  const after = await prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+  expect(after.lockedUntil).not.toBeNull();
+  expect(
+    await prisma.session.count({ where: { userId: member.id } })
+  ).toBe(0);
+});
+
+test("enrollment: mint → wrong code refused → right code confirms → status on", async () => {
+  const owner = await createUser({ email: "enroll@test.local" });
+  await signInAs(owner.email, "owner-password-1");
+
+  const minted = await startTotpEnrollment(TOTP_IDLE_STATE, form({}));
+  expect(minted.error).toBeNull();
+  expect(minted.otpauthUri).toContain("otpauth://totp/Antiques:enroll%40test.local");
+  expect(minted.qrSvg).toContain("<svg");
+  const stored = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+  expect(stored.totpSecret).toBe(minted.secret);
+  expect(stored.totpConfirmedAt).toBeNull(); // mid-flight, not yet trusted
+
+  const refused = await confirmTotpEnrollment(TOTP_IDLE_STATE, form({ code: "000000" }));
+  expect(refused.error).toMatch(/not right/i);
+
+  const confirmed = await confirmTotpEnrollment(
+    TOTP_IDLE_STATE,
+    form({ code: totpCodeAt(minted.secret!) })
+  );
+  expect(confirmed.confirmed).toBe(true);
+  expect((await getTotpStatus()).enabled).toBe(true);
+});
+
+test("disableTotp needs the member's own password", async () => {
+  const { member, secret } = await createTotpMember({ email: "disable@test.local" });
+  await signInAs(member.email, "owner-password-1");
+  // Two-factor members must pass the challenge before anything else —
+  // including turning two-factor off.
+  await expect(
+    verifyTotpLogin({ error: null }, form({ code: totpCodeAt(secret) }))
+  ).rejects.toThrow(/NEXT_REDIRECT/);
+
+  const refused = await disableTotp({ error: null, message: null }, form({ password: "wrong" }));
+  expect(refused.error).toMatch(/not right/);
+  expect((await getTotpStatus()).enabled).toBe(true);
+
+  const done = await disableTotp({ error: null, message: null }, form({ password: "owner-password-1" }));
+  expect(done.message).toMatch(/off/);
+  expect((await getTotpStatus()).enabled).toBe(false);
+  const fresh = await prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+  expect(fresh.totpSecret).toBeNull();
+  expect(fresh.totpConfirmedAt).toBeNull();
+});
+
+test("signOutEverywhere deletes every session, this device included", async () => {
+  const owner = await createUser({ email: "everywhere@test.local" });
+  await signInAs(owner.email, "owner-password-1");
+  // A second device's session.
+  await prisma.session.create({
+    data: { id: "other-device-hash", userId: owner.id, expiresAt: new Date(Date.now() + 60_000) },
+  });
+
+  await expect(signOutEverywhere()).rejects.toThrow(/NEXT_REDIRECT/);
+
+  expect(await prisma.session.count({ where: { userId: owner.id } })).toBe(0);
+  expect(await getSessionUser()).toBeNull();
+});
+
+test("the TOTP actions require a session at all", async () => {
+  await expect(startTotpEnrollment(TOTP_IDLE_STATE, form({}))).rejects.toThrow(
+    ForbiddenError
+  );
+  await expect(getTotpStatus()).rejects.toThrow(ForbiddenError);
+  await expect(signOutEverywhere()).rejects.toThrow(ForbiddenError);
+});

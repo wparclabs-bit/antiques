@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { SESSION_COOKIE } from "@/lib/auth/constants";
+import { SESSION_COOKIE, TOTP_CHALLENGE_PATH } from "@/lib/auth/constants";
 import { ForbiddenError } from "@/lib/auth/errors";
 
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days
@@ -19,11 +20,19 @@ function tokenToSessionId(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function createSession(userId: string): Promise<string> {
+export async function createSession(
+  userId: string,
+  options: { totpPending?: boolean } = {}
+): Promise<string> {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
   await prisma.session.create({
-    data: { id: tokenToSessionId(token), userId, expiresAt },
+    data: {
+      id: tokenToSessionId(token),
+      userId,
+      expiresAt,
+      totpPending: options.totpPending ?? false,
+    },
   });
   return token;
 }
@@ -49,8 +58,36 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     return null;
   }
 
+  // Phase 5 step 3: between a verified password and the TOTP code the
+  // session is half-open — treat it as signed out everywhere. Wherever the
+  // half-open user surfaces (a cockpit page, an action), send them to the
+  // challenge instead of the plain login so they finish what they started.
+  if (session.totpPending) {
+    redirect(TOTP_CHALLENGE_PATH);
+  }
+
   const { user } = session;
   return { id: user.id, email: user.email, name: user.name };
+}
+
+// The TOTP challenge's own view of the world (Phase 5 step 3): the session
+// only counts when it is genuinely pending — a fully-activated session or
+// no session at all returns null and the challenge page routes elsewhere.
+// Unlike getSessionUser this never redirects, so the challenge can decide.
+export async function getPendingTotpSession(): Promise<{
+  userId: string;
+  sessionId: string;
+} | null> {
+  await connection();
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const session = await prisma.session.findUnique({
+    where: { id: tokenToSessionId(token) },
+  });
+  if (!session || session.expiresAt < new Date() || !session.totpPending) {
+    return null;
+  }
+  return { userId: session.userId, sessionId: session.id };
 }
 
 export async function setSessionCookie(token: string) {

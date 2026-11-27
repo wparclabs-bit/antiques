@@ -6,8 +6,9 @@ import { getSocialPlatforms } from "@/lib/social/actions";
 import { getShowcaseSettings } from "@/lib/showcase/settings";
 import { listShowcaseItems, listTopShowcaseItems } from "@/lib/showcase/public-items";
 import { formatIdr } from "@/lib/catalog/display";
-import { listFamilyMembers } from "@/lib/auth/actions";
+import { getTotpStatus, listFamilyMembers } from "@/lib/auth/actions";
 import { listApiTokens } from "@/lib/auth/api-tokens";
+import { SecurityCard } from "../security-forms";
 import {
   Card,
   CardContent,
@@ -59,10 +60,12 @@ export default async function SettingsPage() {
   }
 
   // The Family card: password forms + invites. Members other than the
-  // current user feed the reset picker. API tokens feed the access card.
-  const [members, apiTokens] = await Promise.all([
+  // current user feed the reset picker. API tokens feed the access card;
+  // the Security card reads this member's two-factor status.
+  const [members, apiTokens, totp] = await Promise.all([
     listFamilyMembers(),
     listApiTokens(),
+    getTotpStatus(),
   ]);
 
   const byForwarder = new Map<string, typeof settings.rates>();
@@ -95,6 +98,14 @@ export default async function SettingsPage() {
           </p>
         </div>
       </header>
+
+      <SecurityCard
+        enabled={totp.enabled}
+        pendingSetup={totp.pendingSetup}
+        confirmedAt={
+          totp.confirmedAt ? totp.confirmedAt.toISOString().slice(0, 10) : null
+        }
+      />
 
       <Card>
         <CardHeader>

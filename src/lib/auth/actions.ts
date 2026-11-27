@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import QRCode from "qrcode";
 import { prisma } from "@/lib/db";
 import { hashPassword, isLegacyHash, verifyPassword } from "@/lib/auth/password";
 import {
@@ -11,10 +12,14 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   SIGN_IN_LOCKOUT_MESSAGE,
+  TOTP_CHALLENGE_PATH,
+  TOTP_IDLE_STATE,
 } from "@/lib/auth/constants";
+import { buildOtpauthUri, generateTotpSecret, verifyTotpCode } from "@/lib/auth/totp";
 import {
   createSession,
   destroySession,
+  getPendingTotpSession,
   requireOwner,
   setSessionCookie,
 } from "@/lib/auth/session";
@@ -100,6 +105,15 @@ export async function signIn(
     }
   }
 
+  // Phase 5 step 3: two-factor members prove possession of their
+  // authenticator before the session activates — the half-open session
+  // lands them on the code challenge, and only a verified code flips it.
+  if (user.totpConfirmedAt && user.totpSecret) {
+    log.info("signIn.totpPending", { email });
+    setSessionCookie(await createSession(user.id, { totpPending: true }));
+    redirect(TOTP_CHALLENGE_PATH);
+  }
+
   log.info("signIn.success", { email });
   setSessionCookie(await createSession(user.id));
   redirect("/family");
@@ -126,6 +140,191 @@ async function registerFailedSignIn(user: {
 export async function signOut(): Promise<void> {
   await destroySession();
   redirect("/family/login");
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 step 3 (.scratch/phase-5/issues/03): optional TOTP two-factor
+// sign-in, one member at a time. Enrollment is a two-step dance (secret
+// minted and shown as a QR, then one live code confirms possession);
+// disabling re-asks the password so a stolen tab cannot drop the lock.
+// Decision D2: MFA is optional per family member — a lost phone must never
+// halt the family trade, and the recovery path is the member's own password.
+// ---------------------------------------------------------------------------
+
+export type TotpEnrollmentState = {
+  error: string | null;
+  otpauthUri: string | null;
+  qrSvg: string | null;
+  secret: string | null;
+  confirmed: boolean;
+};
+
+// TOTP_IDLE_STATE lives in constants.ts — a "use server" file may only
+// export async functions (the build taught that again).
+
+// The Settings Security card's status read. ConfirmedAt is null while an
+// enrollment is mid-flight (secret stored, no live code verified yet) — the
+// sign-in flow ignores unconfirmed secrets, so the card shows "setup in
+// progress" rather than "on".
+export async function getTotpStatus(): Promise<{
+  enabled: boolean;
+  pendingSetup: boolean;
+  confirmedAt: Date | null;
+}> {
+  const sessionUser = await requireOwner();
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: sessionUser.id },
+    select: { totpSecret: true, totpConfirmedAt: true },
+  });
+  return {
+    enabled: user.totpConfirmedAt !== null,
+    pendingSetup: user.totpSecret !== null && user.totpConfirmedAt === null,
+    confirmedAt: user.totpConfirmedAt,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the useActionState wrapper's args; the mint step ignores both
+export async function startTotpEnrollment(_prevState: TotpEnrollmentState, _formData: FormData): Promise<TotpEnrollmentState> {
+  const sessionUser = await requireOwner();
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: sessionUser.id },
+    select: { email: true, totpConfirmedAt: true },
+  });
+  if (user.totpConfirmedAt) {
+    return { ...TOTP_IDLE_STATE, error: "Two-factor sign-in is already on." };
+  }
+  const secret = generateTotpSecret();
+  await prisma.user.update({
+    where: { id: sessionUser.id },
+    data: { totpSecret: secret, totpConfirmedAt: null },
+  });
+  const otpauthUri = buildOtpauthUri(secret, user.email);
+  const qrSvg = await QRCode.toString(otpauthUri, { type: "svg", margin: 1 });
+  return { error: null, otpauthUri, qrSvg, secret, confirmed: false };
+}
+
+export async function confirmTotpEnrollment(
+  _prevState: TotpEnrollmentState,
+  formData: FormData
+): Promise<TotpEnrollmentState> {
+  const sessionUser = await requireOwner();
+  const code = String(formData.get("code") ?? "").trim();
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: sessionUser.id },
+    select: { totpSecret: true },
+  });
+  if (!user.totpSecret) {
+    return { ...TOTP_IDLE_STATE, error: "Start the setup first." };
+  }
+  if (!verifyTotpCode(user.totpSecret, code)) {
+    return {
+      ...TOTP_IDLE_STATE,
+      error:
+        "That code is not right — check the newest number in your app and try again.",
+    };
+  }
+  await prisma.user.update({
+    where: { id: sessionUser.id },
+    data: { totpConfirmedAt: new Date() },
+  });
+  revalidatePath("/family/settings");
+  return { error: null, otpauthUri: null, qrSvg: null, secret: null, confirmed: true };
+}
+
+export async function disableTotp(
+  _prevState: PasswordFormState,
+  formData: FormData
+): Promise<PasswordFormState> {
+  const sessionUser = await requireOwner();
+  const password = String(formData.get("password") ?? "");
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: sessionUser.id },
+    select: { passwordHash: true },
+  });
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    return {
+      error: "Your password is not right — two-factor stays on.",
+      message: null,
+    };
+  }
+  await prisma.user.update({
+    where: { id: sessionUser.id },
+    data: { totpSecret: null, totpConfirmedAt: null },
+  });
+  revalidatePath("/family/settings");
+  return { error: null, message: "Two-factor sign-in is off." };
+}
+
+// Sign out on every device, this one included — the safest reading of the
+// button, since a stolen tab cannot survive it. The member signs back in
+// (password, then their TOTP code if enrolled).
+export async function signOutEverywhere(): Promise<void> {
+  const sessionUser = await requireOwner();
+  await prisma.session.deleteMany({ where: { userId: sessionUser.id } });
+  await destroySession();
+  redirect("/family/login");
+}
+
+// The half-open session's one purpose: verify the 6-digit code and activate.
+// Wrong codes burn the same lockout counter as wrong passwords (5 → 15
+// minutes), and a lockout drops the half-open session entirely.
+export async function verifyTotpLogin(
+  _prevState: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const code = String(formData.get("code") ?? "").trim();
+  const requestId = await getRequestId();
+  const log = bindLogger("auth", requestId);
+
+  const pending = await getPendingTotpSession();
+  if (!pending) {
+    return {
+      error: "Your sign-in has expired — start again from the password step.",
+    };
+  }
+  const user = await prisma.user.findUnique({ where: { id: pending.userId } });
+  if (!user?.totpSecret || !user.totpConfirmedAt) {
+    return {
+      error: "Your sign-in has expired — start again from the password step.",
+    };
+  }
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    log.warn("totp.locked", { email: user.email });
+    await prisma.session.delete({ where: { id: pending.sessionId } });
+    return { error: SIGN_IN_LOCKOUT_MESSAGE };
+  }
+  if (!verifyTotpCode(user.totpSecret, code)) {
+    log.warn("totp.badCode", { email: user.email });
+    await registerFailedSignIn(user);
+    // Wrong codes burn the same lockout counter as wrong passwords — and
+    // when the fifth failure engages the lock, say so immediately and drop
+    // the half-open session so the next visit starts from the password.
+    const afterFailure = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { lockedUntil: true },
+    });
+    if (afterFailure.lockedUntil && afterFailure.lockedUntil > new Date()) {
+      await prisma.session.delete({ where: { id: pending.sessionId } });
+      log.warn("totp.lockoutEngaged", { email: user.email });
+      return { error: SIGN_IN_LOCKOUT_MESSAGE };
+    }
+    return {
+      error:
+        "That code is not right — look at the newest number in your app and try again.",
+    };
+  }
+  await prisma.$transaction([
+    prisma.session.update({
+      where: { id: pending.sessionId },
+      data: { totpPending: false },
+    }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: { failedSignIns: 0, lockedUntil: null },
+    }),
+  ]);
+  log.info("totp.success", { email: user.email });
+  redirect("/family");
 }
 
 // One role (ADR-0003): a family member invited through here is an Owner

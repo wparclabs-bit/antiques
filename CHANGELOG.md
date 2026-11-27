@@ -11,6 +11,17 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Phase 5 step 3: optional two-factor sign-in + sign-out-everywhere
+
+- **Every family member can now switch on two-factor sign-in** (Settings →
+  Security): scan a QR with any authenticator app, confirm one 6-digit
+  code — and from then on sign-in asks for a fresh code after the
+  password. Wrong codes burn the same 15-minute lockout as wrong
+  passwords. It is **optional per member** (a lost phone must never halt
+  the family trade), and turning it off requires the member's own
+  password. New: **Sign out on every device** — one button logs out every
+  browser, this one included, so a stolen tab cannot survive it.
+
 ## 2026-11-28 — Phase 5 step 2: the cockpit gets a Content-Security-Policy (report-only)
 
 - **Browser-side lockdown for the cockpit, in listen-first mode**: every

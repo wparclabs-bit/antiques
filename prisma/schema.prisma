@@ -20,6 +20,12 @@ model User {
   // — old code ignores both columns.
   failedSignIns Int       @default(0)
   lockedUntil   DateTime?
+  // Optional TOTP two-factor sign-in (Phase 5 step 3, .scratch/phase-5/
+  // issues/03): the base32 secret lives only server-side and is never
+  // rendered after enrollment; totpConfirmedAt null = enrollment started
+  // but not confirmed (the sign-in flow ignores unconfirmed secrets).
+  totpSecret      String?
+  totpConfirmedAt DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -30,11 +36,15 @@ model User {
 // A signed-in browser holds a random session token in an httpOnly cookie;
 // the database stores only the SHA-256 hash of that token.
 model Session {
-  id        String   @id
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id          String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  // True between a verified password and the TOTP code (Phase 5 step 3):
+  // every session read treats pending sessions as signed out until the
+  // challenge flips this to false.
+  totpPending Boolean  @default(false)
 
   @@index([userId])
 }

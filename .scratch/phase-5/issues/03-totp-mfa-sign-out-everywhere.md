@@ -42,3 +42,21 @@ forced; a lost phone cannot halt the family trade.
 - [ ] N→N+1 tests green; migration deployed to Neon (`db:deploy` with the
       pasted URL) BEFORE the code deploys — the Batch A rule
 - [ ] Owner acceptance line recorded here
+
+**Implementation notes (2026-11-28, build time):**
+
+- The migration also carries `Session.totpPending` (the half-open state
+  between password and code — every session read treats it as signed out
+  and `getSessionUser` routes the half-open member to the challenge).
+- TOTP is hand-rolled dependency-free (`src/lib/auth/totp.ts`) and pinned
+  against the RFC 6238 reference vectors; the QR is server-rendered SVG via
+  the `qrcode` package.
+- The lockout message appears on the attempt that ENGAGES the lock (the
+  fifth wrong code), and that same attempt deletes the half-open session —
+  the next visit starts from the password step.
+- `qrcode` pulled 14 pre-existing-tier npm audit notes (11 moderate /
+  3 high — the dev-tree noise the audit already triaged; no action).
+- Gate: 539/539, tsc, lint baseline (1 pre-existing), local build green
+  (after re-learning the "use server" async-only export rule — the idle
+  state moved to constants.ts). Migration applied locally; **Neon db:deploy
+  must land before this code deploys** (the Batch A rule).
