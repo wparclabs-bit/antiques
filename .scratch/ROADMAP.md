@@ -155,8 +155,16 @@ phase links it to the category pages.)*
 
 - Fully user-defined category schemas; more fixed categories on request.
 - Marketplace auto-publishing via APIs (ADR-0001 boundary decision needed).
-- Offsite backup copy: the age-encryption + `OFFSITE_REMOTE` machinery is
-  built but unconfigured — needs the family's choice of destination.
+- Offsite backup copy: **PARKED mid-setup (2026-11-28)** — `age` + `rclone`
+  installed, keypair minted (private key still needs stashing by the Owner!),
+  but the Google OAuth step failed: rclone's shared client_id is rejected
+  ("Error 401: invalid_client — Client missing a project id"). Known fix,
+  unpursued by Owner decision: create an own Google Cloud OAuth client
+  (Cloud Console → new project → enable Drive API → OAuth consent screen
+  (External, add own email as test user) → Desktop-app client id/secret →
+  `rclone config` with those instead of the built-in client). Age keypair:
+  public `age1tu9gy4jl2gvph6zu9rqtdlschwqcqhqnmejrewydygqwh5guugmq85w9w8`;
+  private was generated at `C:\Users\user\age-key.txt` — stash + delete.
 - Deferred-with-triggers (from the hardening plan): full CSP (nonce
   project), listItems pagination (collection is 41; trigger ≈500),
   session-revocation UI, old-slug redirects.
