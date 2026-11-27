@@ -11,6 +11,15 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Category pages readable again (the see-through cards fix)
+
+- **The desktop category pages bleed no more**: on `/category/<slug>` the
+  stacked cards had quietly lost their panel background (a CSS build quirk
+  mangled the style — the browser threw it away), so piece names and
+  stories printed on top of each other. The cards now use the site's own
+  warm panel token (the same `#fffdf8` as the phone cards) and follow dark
+  mode properly. 505/505 tests (one new regression guard), deployed.
+
 ## 2026-11-17 — Phase 4 complete: channels, rates, identity, posting log, ZIP exports (PR 4.4)
 
 - **The maintenance chores are scriptable too**: with a `settings:write` token, a script can add a marketplace (fee defaults to 0 like the form), edit fees and names, upsert forwarder rates by their forwarder-plus-zone key, replace the pricing margin and FX rate, and rename the collection identity — the public Showcase cache revalidates exactly like a form save. A `catalog:write` token logs social posts; an `export:run` token pulls a real ZIP of photos in the backup naming (≤25 pieces per call). The region of a marketplace is set once and never editable — the wire refuses what the forms refuse.

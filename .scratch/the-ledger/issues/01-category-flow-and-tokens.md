@@ -81,3 +81,21 @@ bar was slimmed (py-1.5). Commit c5f22a4.
 mobile fixes and the 36px bar verified; the effort closes inside v1.0.0.
 
 **2026-11-05 (review #3 on ed22373...HEAD — 2 axes, Owner: "fix it"):** fixed: ①dark-mode contrast regression (the desktop ScrollStack card carried a hardcoded light background while the text went token-dark-aware — the override removed, the component's own light-dark default applies); ②ShowcaseState type exported beside SHOWCASE_STATES; ③AVAILABILITY Record (bilingual, keyed to the wall's states) replaces the nested ternary; ④the Indonesian badge de-mixed ("Barang tersedia untuk dijual"). Declared leftover polish (not requested): LedgerMasonry hydration flash, dark-variant raw hexes, RowSeed Omit spread. Commit `15af299`. Standards note verified false: ".claude packs committed" — the scrub held (0 commits, 0 indexed, gitignored).
+
+**2026-11-28 (Owner reported, agent diagnosed + fixed):** "whenever i go to
+one of the categories page, i think i found a bug" — the desktop ScrollStack
+cards rendered with NO background on the live site: piece names/stories
+printed through each other. Root cause, proven against the shipped CSS:
+the component's `[background:light-dark(#ffffff,#18181b)]` arbitrary class
+is lowered by the CSS build (Lightning CSS) into
+`background: var(--lightningcss-light,#fff) var(--lightningcss-dark,#18181b)`
+— an invalid two-value shorthand the browser drops, so the card was
+transparent ever since review #3 removed the hardcoded-bg override (comment
+above) and handed the background to that "light-dark default". Fix: the
+card uses the site's tokens (`bg-[var(--card)]` = #fffdf8 warm panel,
+`text-[var(--card-foreground)]`) — identical to the phone cards, and it
+follows `.dark` properly; the shadow ring lost its light-dark() too (same
+poison, inline there so the browser still parsed it — tokens are the house
+style). Guard: `src/components/scroll-stack.test.ts` bans light-dark from
+the component (the built-CSS seam is not unit-testable in node vitest).
+505/505, tsc, lint, local build green.

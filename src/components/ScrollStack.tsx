@@ -65,14 +65,17 @@ const scrollsInside = (node: Element | null, stop: Element, delta: number) => {
 };
 
 const CARD_SHADOW = [
-  '0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08))',
+  '0 0 0 1px rgb(0 0 0 / 0.06)',
   '0 -12px 40px -16px rgb(0 0 0 / 0.35)',
   '0 24px 48px -24px rgb(0 0 0 / 0.4)'
 ].join(', ');
 
 export const ScrollStackItem = ({ children, itemClassName = '', style }: ScrollStackItemProps) => (
   <div
-    className={`relative box-border h-80 w-full origin-top rounded-[28px] p-10 [background:light-dark(#ffffff,#18181b)] [color:light-dark(#18181b,#fafafa)] will-change-transform ${itemClassName}`.trim()}
+    // Theme tokens only — the CSS build mangles the CSS light-dark function
+    // inside arbitrary classes into invalid declarations
+    // (see scroll-stack.test.ts for the full story).
+    className={`relative box-border h-80 w-full origin-top rounded-[28px] bg-[var(--card)] p-10 text-[var(--card-foreground)] will-change-transform ${itemClassName}`.trim()}
     style={{ boxShadow: CARD_SHADOW, ...style }}
   >
     {children}
