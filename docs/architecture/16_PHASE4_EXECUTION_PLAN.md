@@ -1,6 +1,6 @@
 # 16 — Phase 4 Execution Plan: the API v1 Write Surface (Core)
 
-**Date:** 2026-11-16 · **Status:** Active (Owner-approved plan 2026-11-16) ·
+**Date:** 2026-11-16 · **Status:** COMPLETE — shipped 2026-11-17, Owner-accepted on production the same day ("it's tested and i accepted it"; tickets 01–04 all carry acceptance lines). Originally Active (Owner-approved plan 2026-11-16) ·
 Implements ADR file `02` (Option C) · Normative wire docs: `03` (§3/§4/§6/§8/§9/§11)
 + `04_OPENAPI.yaml` (`x-phase: 4`) · Scratch: `.scratch/phase-4/`
 

@@ -2,6 +2,7 @@
 
 **Date:** 2026-11-06 · **Baseline:** post-run-1 fixes (`6a63b82`), 211/211 tests.
 **Relationship to existing work:** `Security-Hardening.md` (repo root, local) already holds the Owner-approved **batches A–F** with execution day 2026-11-07. This file does **not** re-plan those batches — it records them as Phase 1 (§1) and adds the **API-era layer** (tokens, scopes, MFA, threat model) that the audit predates. On any conflict, `Security-Hardening.md` wins for batches A–F; this file wins for everything it adds.
+**Execution note (2026-11-28):** Phase 1 SHIPPED (batches A–F, before Phase 2). The API-era layer shipped where it was needed — tokens/scopes/idempotency/rate limits/audit in Phases 3–4; MFA and anything beyond stays a parked candidate.
 
 ## 1. Authentication
 

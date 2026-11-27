@@ -2,6 +2,7 @@
 
 **Date:** 2026-11-07 · **Executes:** ADR-0005 (accepted) · **Precondition:** Phase 1 (PRs 1–5) and Phase 2 observability core landed (logger, request IDs, `AuditEvent`).
 **Goal:** prove the two-adapters-one-use-case architecture with **zero write-side effects** — every endpoint below is a GET. If the slice works, Phase 4 (writes) is plumbing; if it can't work, we learn it on reads, where nothing can be corrupted.
+**Execution note (2026-11-28):** EXECUTED as Phase 3 — token foundation, the read-only slice with keyset cursors + finance stripping, contract/authz/error-shape suites, then the finance read surface (commits `0b53eb9` → `6b7cc81`). The two-adapters-one-use-case shape held.
 
 ## 1. The five endpoints
 

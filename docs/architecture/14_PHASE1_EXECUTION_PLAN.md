@@ -1,6 +1,7 @@
 # 14 — Phase 1 Execution Plan: CI + Hardening Batches A–F as Sequential PRs
 
 **Date:** 2026-11-07 · **Source of truth:** `Security-Hardening.md` (repo root, local) owns the batch *content* — every change, message string, and test listed below comes from it. This file adds the **PR sequencing, per-PR acceptance, and rollback**. On any conflict, `Security-Hardening.md` wins.
+**Execution note (2026-11-28):** EXECUTED — CI (verify.yml + security.yml) and all six batches A–F shipped (see git history; Batch D, the completeness lock, was the one flagged behavior change). The plan's P2002-friendly-errors discrepancy was superseded by the Phase 4 idempotency design (same key+body replays; unique-constraint losers 409).
 
 **PR framing:** the repo's habit is one-commit-per-batch straight to main. Now that CI exists, each unit below should be an actual branch + PR (private personal repo — previews work); if the Owner prefers the old habit, each PR maps 1:1 to a commit + deploy and nothing else changes. Either way: **tests-first, one unit per PR, full gate per unit** (`vitest run` → `tsc --noEmit` → `lint` (5 pre-existing notes only) → `build` → commit → push → `npx vercel --prod --yes` → smoke), CHANGELOG same-day entry per batch.
 

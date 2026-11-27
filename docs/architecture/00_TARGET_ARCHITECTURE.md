@@ -1,6 +1,7 @@
 # 00 — Target Architecture
 
 **Status:** Proposed (2026-11-06) — awaits Owner acceptance, like every doc in this pack.
+**Execution note (2026-11-28):** the target was reached in practice — ADR-0005 accepted (2026-11-07) and this pack's Phases 1–4 executed (hardening batches A–F, observability core, the read API, the 21-endpoint write surface — Owner-accepted on production 2026-11-17). The pack's plan files stay as the record of how it was decided.
 **Scope:** the current product only — a private family antiques cockpit + a public showcase. Nothing here invents a SaaS.
 **Grounded in:** the code at commit `fa02473` (15 Prisma models, 50 Server Actions in 10 `"use server"` seams, 3 ZIP route handlers, `src/lib/**` with 13 modules, 211 passing tests).
 **Reading order:** this file → `01_MATURITY` → `02_ADR` → the plans (`05`–`10`) → `11_MIGRATION_ROADMAP`.

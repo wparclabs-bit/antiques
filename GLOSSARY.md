@@ -98,6 +98,37 @@ dimensions). Backups are never overwritten by later runs and never enter git.
 The live site is untouched — a Backup is a copy, not a move.
 _Avoid_: export (that word is the marketplace Listing-kit ZIP), download, sync
 
+**Flat Export**:
+A share-friendly flattening of the newest Backup, produced by
+`npm run export-flat`: one `exports/flat-<date-NN>/` folder where every
+photo and text record is renamed after the piece's **Indonesian title**
+(the first line of its `.txt` record) instead of living in per-piece
+subfolders. Read-only over the backup; never touches git or the live site.
+_Avoid_: backup (the flat folder is derived from one; originals stay in
+`backups/`), export (that word is the marketplace Listing-kit ZIP)
+
+**API Token**:
+A family-minted key (Settings → API access) that lets a script call the
+REST API (`/api/v1`) as a full-rights actor. Scopes are the door keys,
+ticked at mint; the plaintext is shown once and only its SHA-256 hash is
+stored; a token is revoked instantly and every write it makes is audited
+under the token's name.
+_Avoid_: password, login, session
+
+**Idempotency Key**:
+An optional header on unsafe REST writes (`Idempotency-Key`). The same key
+with the same body replays the stored answer instead of doing the work
+twice; the same key with a different body is refused. Made for flaky
+networks: a retry replays, it never duplicates.
+_Avoid_: nonce, request id
+
+**Audit Log**:
+The `AuditEvent` record written inside every cockpit and API write: what
+changed, when, and who did it — a **User** actor for form saves, a token
+actor (by name) for scripted writes. The family's answer to "who moved this
+price?"
+_Avoid_: history (that word is the Item's LifecycleEvent trail), activity feed
+
 ## Categories
 
 The Item categories, each defining the attribute fields its Items carry:

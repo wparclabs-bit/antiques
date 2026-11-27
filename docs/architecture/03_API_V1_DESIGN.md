@@ -1,7 +1,7 @@
 # 03 — REST API v1 Design
 
-**Status:** Proposed (2026-11-06) · Implements ADR file `02` (Option C) · Machine-readable twin: `04_OPENAPI.yaml`.
-**Phasing:** §1–§8 (everything read) = Phase 3. §9–§11 (writes, idempotency, rate limits) = Phase 4.
+**Status:** SHIPPED — Phase 3 (reads) and Phase 4 (writes) executed 2026-11-14→17; Owner-accepted on production 2026-11-17 ("it's tested and i accepted it"). Original line: Proposed (2026-11-06) · Implements ADR file `02` (Option C) · Machine-readable twin: `04_OPENAPI.yaml`.
+**Phasing:** §1–§8 (everything read) = Phase 3 — **DONE**. §9–§11 (writes, idempotency, rate limits) = Phase 4 — **DONE**.
 
 ## 1. Base URL & conventions
 

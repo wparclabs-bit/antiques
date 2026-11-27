@@ -1,6 +1,7 @@
 # 06 — Observability Plan
 
 **Date:** 2026-11-06 · Baseline score 1.5/5 (`01_MATURITY` §3.6) — the weakest layer, and the cheapest to fix. Everything here is sized for a family app: if a proposed tool needs a tutorial, it's the wrong tool.
+**Execution note (2026-11-28):** the core SHIPPED in Phase 2 — structured single-line JSON logging with redaction (`logger.ts`), edge request IDs echoed as `X-Request-Id` (`proxy.ts` + `request-id.ts`), the `AuditEvent` table, `/api/health` + the backup-staleness watch, Sentry errors-only (env-gated), and the backup report channel. Anything beyond this core (alert thresholds, dashboards) remains parked, unscheduled.
 
 ## 1. Structured logging
 

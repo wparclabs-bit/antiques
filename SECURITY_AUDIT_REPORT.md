@@ -79,3 +79,25 @@ npm audit --production  → found 0 vulnerabilities
 2. **Split `family/items/[id]/page.tsx`** (already P1-5 in CLEAN_CODE_REPORT) — restores full Semgrep parse coverage on the largest file.
 3. **Pin & verify CI:** add `npm audit --production` + OSV-Scanner to CI (OSV has an official GitHub Action) so supply-chain drift fails loudly; the Sin1 Vercel deployment currently has no automated dependency gate.
 4. **Consider `overrides` for `minimatch@^11`** only after upstream compatibility — not before; breaking dev tooling over a dev-only DoS is a bad trade.
+
+---
+
+## Addendum — 2026-11-28 (resolution status, not a re-audit)
+
+This report is the 2026-11-06 run-1 record; kept as history, not rewritten.
+Resolution of record:
+
+- **Findings ②④ + hardening themes** → fixed `6a63b82` (export-gate third
+  seam, the unpinned npx hook emptied from `.claude`, gitignore hardening),
+  then the six approved hardening batches A–F shipped (scrypt2 with
+  transparent upgrade-on-login, sign-in lockout, security response headers,
+  input caps, the completeness lock, backup hygiene) — planned in the local
+  `Security-Hardening.md`, executed before Phase 2.
+- **Lead ① (seed password)** — closed by the Owner's own login test
+  ("No its fine"); the placeholder does not open production.
+- **Lead ③ (Cloudinary certificate-scan delivery)** — the ONE remaining
+  open item; Owner-side console/incognito check of their own scan URL.
+- **Lead ⑤ (research PII)** — repo set PRIVATE by the Owner; the sales
+  research page + dataset are family-local by design.
+- **Recommendation 3 (CI dependency gate)** — shipped as
+  `.github/workflows/security.yml` (gitleaks + dependency audit, scheduled).

@@ -2,6 +2,7 @@
 
 **Date:** 2026-11-07 · Status legend per phase: goal → tasks → acceptance → risks → complexity (S/M/L) → changes behavior? → DB migration? → infra changes?
 **Cadence note:** the repo's norms are tests-first, one commit per unit, CHANGELOG same-day, deploy + smoke after each. Phases are sized for exactly that rhythm; each task is a ticket-sized unit (`.scratch/<feature>/issues/`).
+**Execution note (2026-11-28):** Phases 1–4 EXECUTED and closed (CI + hardening batches A–F; the observability core; the Phase 3 read API; the Phase 4 write API — Owner-accepted 2026-11-17). Later phases in this roadmap are unscheduled candidates, not commitments.
 
 ## Phase 0 — Documentation and decisions
 

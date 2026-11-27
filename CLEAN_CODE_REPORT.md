@@ -289,3 +289,21 @@ Then in the component file: `geometryFor` → `side-rays/geometry.ts`; `frame` (
 | `catalog/actions.ts` findings | 9 | 8 | `nextSlug` full-slug scan gone (`unbounded-query` non-test 20 → 19) |
 
 **Why warnings ticked up:** decomposition splits one flagged function into smaller siblings that still cross the detector's ~50-line warning floor (`bestForwarderFloor` 51 lines/CC 5; `CatalogToolbar` 90 lines/CC 6; `CatalogResults` 77 lines/CC 12). The complexity reductions are real; the residual warnings are threshold artifacts of splitting, not new debt. Optional follow-up if chasing counts: extract `floorForRateCard` from `bestForwarderFloor` (drops it to ~20 lines) and `CatalogItemCard` from `CatalogResults`.
+
+---
+
+## Addendum — 2026-11-28 (status, not a re-audit)
+
+This report is the 2026-11-01 audit of that day's code; it is kept as a
+historical record, not rewritten. What happened since, in brief:
+
+- The refactor this report prescribed shipped as commit `8ce8f05` (2026-11-01)
+  and was verified by the Owner's acceptance of the showcase tickets.
+- The codebase has since grown the REST API layer (ADR-0005, 2026-11-14→17):
+  `src/lib/api/*` machinery, `write-service.ts` use-case modules per write
+  domain, and `tests/api/*` suites — structure that follows this report's
+  one-seam-per-concern recommendation rather than contradicting it.
+- The two-decade-old counts above (21→18 errors) no longer describe the
+  tree; the living quality gates are CI (`verify.yml` runs tsc · lint ·
+  tests · migration diff on every push) and the suite (506 tests as of this
+  addendum). Re-run the audit fresh if a new snapshot is wanted.

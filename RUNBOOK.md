@@ -80,6 +80,11 @@ shared test database (`antiques_test`) — that is by design, not a hang.
 ## 3. Deploy
 
 ```
+npm test                      # the full suite (Docker Desktop up first)
+npx tsc --noEmit && npm run lint
+npx next build                # LOCAL build — part of the ritual (2026-11-17):
+                              #   `export const runtime` is illegal under
+                              #   cacheComponents and only the build catches it
 git push                      # keep GitHub current
 npx vercel --prod --yes       # ship to https://antiques-nine.vercel.app
 ```
