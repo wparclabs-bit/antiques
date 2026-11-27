@@ -11,6 +11,15 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Phase 5 step 4: find and clear orphan Cloudinary files
+
+- **Settings → Maintenance**: one button scans the Cloudinary folders and
+  lists the files the database no longer knows about — leftovers from
+  interrupted deletes or manual uploads. Deleting is deliberately manual:
+  the card asks you to type the exact number of files you are removing,
+  files a record still uses are always skipped (even if the form lied),
+  and every deletion writes a line to the audit log.
+
 ## 2026-11-28 — Phase 5 step 3: optional two-factor sign-in + sign-out-everywhere
 
 - **Every family member can now switch on two-factor sign-in** (Settings →

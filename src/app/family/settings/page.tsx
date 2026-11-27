@@ -9,6 +9,7 @@ import { formatIdr } from "@/lib/catalog/display";
 import { getTotpStatus, listFamilyMembers } from "@/lib/auth/actions";
 import { listApiTokens } from "@/lib/auth/api-tokens";
 import { SecurityCard } from "../security-forms";
+import { MaintenanceCard } from "../maintenance-card";
 import {
   Card,
   CardContent,
@@ -106,6 +107,8 @@ export default async function SettingsPage() {
           totp.confirmedAt ? totp.confirmedAt.toISOString().slice(0, 10) : null
         }
       />
+
+      <MaintenanceCard />
 
       <Card>
         <CardHeader>

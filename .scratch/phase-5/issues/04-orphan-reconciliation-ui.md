@@ -36,3 +36,14 @@ the human-confirmed `--apply`.
 - [ ] The scan runs against production and the Owner eyeballs the list
 - [ ] A confirm-and-delete round leaves the second scan empty
 - [ ] Owner acceptance line recorded here
+
+**Implementation notes (2026-11-28, build time):** the Admin API folder
+listing (`listCloudinaryResources`, HTTP Basic auth) is the app's THIRD
+hand-written external call site — SYSTEM_DESIGN's "exactly two" claim gets
+a one-word correction at the next docs touch. `destroyOrphans` skips any
+publicId the database still knows about regardless of what the form sent
+(belt-and-braces on top of the typed-count guard); stale DB rows whose file
+is gone are reported as informational "missing", never deleted. The idle
+state objects live in the client card (the async-only-export rule again);
+the `_prev/_formData` wrapper args need an eslint-disable each. 543/543,
+tsc, lint baseline, local build green.

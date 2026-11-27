@@ -140,6 +140,77 @@ export async function destroyItemPhoto(publicId: string): Promise<void> {
   }
 }
 
+// Phase 5 step 4 (.scratch/phase-5/issues/04): the destroy that REPORTS —
+// the orphan reconciliation needs a per-file verdict, never a silent
+// swallow. Throws on refusal so the caller can record the failure.
+export async function destroyCloudinaryResource(publicId: string): Promise<void> {
+  await cloudinaryRequest("image/destroy", { public_id: publicId });
+}
+
+// Phase 5 step 4: the Admin API's folder listing — HTTP Basic auth (key
+// plus secret), unlike the signed POST calls. Powers the orphan scan; the
+// collections here are family-sized, but the cursor loop is capped anyway.
+export type CloudinaryResource = {
+  publicId: string;
+  format: string;
+  bytes: number;
+  uploadedAt: Date;
+};
+
+export async function listCloudinaryResources(
+  folder: string,
+  maxPages = 5
+): Promise<CloudinaryResource[]> {
+  const config = storageConfig();
+  if (!config) {
+    throw new PhotoStorageError(
+      "Photo storage is not configured yet — see README (Cloudinary)."
+    );
+  }
+  const basic = Buffer.from(`${config.apiKey}:${config.apiSecret}`).toString(
+    "base64"
+  );
+  const resources: CloudinaryResource[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page++) {
+    const url = new URL(
+      `https://api.cloudinary.com/v1_1/${config.cloudName}/resources/image`
+    );
+    url.searchParams.set("type", "upload");
+    url.searchParams.set("prefix", folder);
+    url.searchParams.set("max_results", "500");
+    if (cursor) url.searchParams.set("next_cursor", cursor);
+    const response = await fetch(url, {
+      headers: { Authorization: `Basic ${basic}` },
+    });
+    if (!response.ok) {
+      throw new PhotoStorageError(
+        `Cloudinary refused the listing request (status ${response.status}).`
+      );
+    }
+    const json = (await response.json()) as {
+      resources?: {
+        public_id: string;
+        format: string;
+        bytes: number;
+        created_at: string;
+      }[];
+      next_cursor?: string;
+    };
+    for (const r of json.resources ?? []) {
+      resources.push({
+        publicId: r.public_id,
+        format: r.format,
+        bytes: r.bytes,
+        uploadedAt: new Date(r.created_at),
+      });
+    }
+    if (!json.next_cursor) break;
+    cursor = json.next_cursor;
+  }
+  return resources;
+}
+
 // A derived display URL scaled to fit `maxEdge` on the longest side
 // (c_limit never enlarges) — the general form photoVariantUrl specializes.
 export function imageUrl(
