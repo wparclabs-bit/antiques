@@ -900,7 +900,7 @@ function ShippingCard({
       <CardContent className="flex flex-col gap-4">
         <form
           method="get"
-          action={`/items/${itemId}`}
+          action={`/family/items/${itemId}`}
           className="grid grid-cols-1 gap-3 sm:grid-cols-4"
         >
           <select

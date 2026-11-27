@@ -11,6 +11,16 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Cockpit search and filters stay in the cockpit
+
+- **Two cockpit forms fixed**: the item page's shipping floor-filter and
+  the dashboard's search form both posted to the wrong address — the first
+  to a dead route (404), the second to the public landing page (dropping
+  the family out of the cockpit with filter settings the landing ignores).
+  Both now reload the correct cockpit page with their filters applied. A
+  new guard test walks every cockpit form so a wrong target can't ship
+  again.
+
 ## 2026-11-28 — Category pages readable again (the see-through cards fix)
 
 - **The desktop category pages bleed no more**: on `/category/<slug>` the

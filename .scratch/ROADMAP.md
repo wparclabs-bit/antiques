@@ -26,23 +26,70 @@ family cockpit at `/family` (ADR-0004).
   categories hidden automatically, all 40 pieces renamed and storied in
   both languages. Owner accepted all eight tickets on Vercel (2026-11-04).
 
+## Shipped after v1.0.0
+
+### Security hardening + audit follow-ups (planned 2026-11-06, shipped before Phase 2)
+
+- The Cloudflare security-audit run-1 findings fixed where they were ours
+  (the export-gate third seam, the unpinned npx hook emptied from
+  `.claude`, gitignore hardening) — commit `6a63b82`. Then the six approved
+  hardening batches A–F from the local `Security-Hardening.md`: the
+  `scrypt2` password format with transparent upgrade-on-login, sign-in
+  lockout (5 tries → 15 min), security response headers, input caps &
+  currency/date consistency, the catalog completeness lock (the one
+  flagged behavior change), export/photo resilience, and backup/local
+  hygiene (pgpass file, 0600 modes, loopback DB).
+- Owner-side audit leads stay in the checklist below.
+
+### Phase 2 — Observability & CI
+
+- Structured single-line JSON logging with redaction, request IDs from the
+  edge (`X-Request-Id`), Sentry errors-only (env-gated), GitHub Actions
+  (`verify.yml` + `security.yml`, incl. the Prisma migration-diff gate),
+  and the backup report channel (`/api/cron/backup-report`, last 14 kept).
+
+### Phase 3 + Phase 4 — the REST API (`/api/v1`, ADR-0005)
+
+- Phase 3: the read-only slice (keyset cursors, finance stripping).
+  Phase 4: 21 write endpoints riding the cockpit's own use-case layer
+  (Idempotency-Key, per-kind rate limits, If-Match, audit rows naming the
+  token). RUNBOOK §8 documents the dealer-trip PowerShell flow. Owner
+  tested against production and accepted all four tickets (2026-11-17).
+
+### Tools & fixes (2026-11-16 → today)
+
+- `npm run export-flat` (2026-11-16): flattens the newest backup into one
+  folder named after each piece's Indonesian title.
+- The see-through category cards fixed (2026-11-28): the CSS build mangled
+  the ScrollStack cards' background into an invalid declaration, so the
+  cards shipped transparent; they now use the warm `--card` token.
+  Regression guard added.
+- Cockpit form targets fixed (2026-11-28): the item page's shipping
+  filter and the dashboard search posted to dead/public routes (404, or a
+  drop onto the public landing); both stay under `/family` now. A
+  source-level guard walks every cockpit form action.
+
 ## Awaiting the Owner
 
-- **Tagline decision**: "Pieces that tell a story." currently shows publicly
-  as the default; the spec says an unset tagline should show nothing (spec
-  review finding, parked).
+- **Tagline**: the unset-tagline-shows-nothing behavior shipped (roadmap
+  polish); the stored default line clears in Settings → Showcase whenever
+  the family wants it gone.
 - **Fill in over time**: English names & stories per piece, real family
   history for pieces that have it, the empty categories (Ceramics, Books,
   Watch, Pen, Fashion, Other — they reappear on first cataloged piece).
+- **Security-audit checklist**: the Cloudinary console / incognito check
+  of a certificate-scan URL (the last open run-1 lead) and a first restore
+  drill per RUNBOOK §7.
+- **Visual check**: `/family/research` with a family login.
 
 ## Parked (spec-review findings, Owner said "spec later")
 
 - Gallery is click-to-swap; ticket 05's wording said "swipeable".
-- Mobile bottom bar carries 8 category icons; toggles live in the top
-  header (documented deviation from "same contents, icons only").
 
-*(Resolved 2026-11-04: the enquire-copy deviation — the pre-fill was
-replaced outright by the Owner's request wording in the data-out effort.)*
+*(Resolved: the enquire-copy deviation — replaced by the Owner's request
+wording in the data-out effort. The bottom-bar deviation dissolved — the
+Owner asked the icon-only category bar back (2026-11-01) and the ledger
+phase links it to the category pages.)*
 
 ### Data-out effort (`.scratch/data-out/`, 2026-11-04)
 
@@ -85,7 +132,8 @@ replaced outright by the Owner's request wording in the data-out effort.)*
   tokens for the public pages; the design-system skill built those tokens,
   not impeccable). Navbar + bottom bar link the pages; empty categories 404.
   A landing hero-clarity pass shipped the same day (plain what-this-is line
-  + labeled WhatsApp pill). Owner verification pending.
+  + labeled WhatsApp pill). Owner accepted (2026-11-05 "Okay close,
+  everything is check"; the 2026-11-28 card fix re-verified on Vercel).
 
 ### taste-skill trial (2026-11-05, outside the repo)
 
@@ -98,16 +146,17 @@ replaced outright by the Owner's request wording in the data-out effort.)*
 
 ## Next milestone
 
-- **VERSION 1.0.0** (2026-11-05) — v1 released 2026-11-04 (ticket 09) and the
-  release milestone closed a day later with the data-out effort, the sales
-  research, the roadmap-polish features and the ledger category flow, all
-  Owner-verified. No milestone is scheduled; the idea parking lot below
-  waits for the Owner's next word.
+- **None scheduled.** Phase 4 (the API write surface) closed Owner-accepted
+  2026-11-17; the 2026-11-28 pass closed the two known cockpit form bugs and
+  the see-through cards. The parking lot below waits for the Owner's word;
+  each feature candidate starts with a grill session.
 
-## Idea parking lot (post-v1 candidates, ungrilled)
+## Idea parking lot (ungrilled)
 
-- An Owner-only **Delete Item** action (removals are currently one-off
-  scripts; the Catalog was designed as an archive).
-- Tagline-when-unset behavior (show nothing vs. the default line).
 - Fully user-defined category schemas; more fixed categories on request.
 - Marketplace auto-publishing via APIs (ADR-0001 boundary decision needed).
+- Offsite backup copy: the age-encryption + `OFFSITE_REMOTE` machinery is
+  built but unconfigured — needs the family's choice of destination.
+- Deferred-with-triggers (from the hardening plan): full CSP (nonce
+  project), listItems pagination (collection is 41; trigger ≈500),
+  session-revocation UI, old-slug redirects.

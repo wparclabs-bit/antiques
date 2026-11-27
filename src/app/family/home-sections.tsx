@@ -163,7 +163,7 @@ export function CatalogToolbar({
           ))}
       </div>
 
-      <form method="get" action="/" className="flex flex-wrap gap-2">
+      <form method="get" action="/family" className="flex flex-wrap gap-2">
         <input type="hidden" name="view" value={view} />
         {state ? <input type="hidden" name="state" value={state} /> : null}
         <Input
