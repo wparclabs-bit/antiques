@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import { CATEGORY_TEMPLATES } from "@/lib/catalog/categories";
 import { declareShowcaseCache } from "@/lib/revalidate";
-import { imageUrl } from "@/lib/photos/cloudinary";
+import { watermarkedImageUrl } from "@/lib/photos/cloudinary";
 
 // ─── The wall (ADR-0004) ────────────────────────────────────────────────────
 //
@@ -144,8 +144,8 @@ function toShowcaseItem(row: {
     topRank: row.topRank,
     photos: row.photos
       .map((photo) => ({
-        url: imageUrl(photo, 1200) ?? "",
-        small: imageUrl(photo, 600) ?? "",
+        url: watermarkedImageUrl(photo, 1200) ?? "",
+        small: watermarkedImageUrl(photo, 600) ?? "",
         width: photo.width,
         height: photo.height,
       }))

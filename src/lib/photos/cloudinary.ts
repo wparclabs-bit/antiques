@@ -232,6 +232,33 @@ export function imageUrl(
   return `https://res.cloudinary.com/${config.cloudName}/image/upload/f_auto,q_auto,c_limit,w_${maxEdge},h_${maxEdge}/${photo.publicId}.${photo.format}`;
 }
 
+// Phase 5.5 (Owner, 2026-11-28): the PUBLIC showcase's derived URLs carry a
+// diagonal site-URL watermark (bottom-left → top-right, 30% opacity) —
+// anti-photo-theft for unique pieces. The mark lives in the DERIVED URL
+// only: originals, listing kits, ZIP downloads and backups stay clean,
+// because marketplaces refuse watermarked listing photos and the family's
+// transfers must be pristine. One more derived transformation — never a
+// second upload, reversible in one line.
+export const WATERMARK_TEXT = "antiques-nine.vercel.app";
+
+export function watermarkLayer(maxEdge: number): string {
+  // The font scales with the variant so the mark reads on cards and on the
+  // piece page alike; a_-30 (counterclockwise) runs the text from the
+  // bottom-left toward the top-right; o_30 = 30% opacity. The site URL's
+  // dots and hyphens are URL-safe in text overlays.
+  const font = Math.max(20, Math.round(maxEdge * 0.042));
+  return `l_text:Arial_${font}_bold:${WATERMARK_TEXT},o_30,a_-30/fl_layer_apply`;
+}
+
+export function watermarkedImageUrl(
+  photo: { publicId: string; format: string },
+  maxEdge: number
+): string | null {
+  const config = storageConfig();
+  if (!config) return null;
+  return `https://res.cloudinary.com/${config.cloudName}/image/upload/f_auto,q_auto,c_limit,w_${maxEdge},h_${maxEdge}/${watermarkLayer(maxEdge)}/${photo.publicId}.${photo.format}`;
+}
+
 export function photoVariantUrl(
   photo: { publicId: string; format: string },
   variant: PhotoVariantName

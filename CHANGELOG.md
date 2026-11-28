@@ -11,6 +11,16 @@ Live site: https://antiques-nine.vercel.app — Showcase at `/`, cockpit at
 **Current version: 1.0.0** (2026-11-05) — the Showcase, cockpit, backup
 ritual, sales research and the ledger category flow, verified by the Owner.
 
+## 2026-11-28 — Watermark on the public showcase (anti photo-theft)
+
+- **Public photos carry a diagonal site watermark** (`antiques-nine.vercel.app`,
+  bottom-left → top-right, 30% opacity, sized to the image) — a stolen
+  screenshot now advertises where it came from. It is a derived URL
+  transformation: the stored originals, the marketplace listing kits, the
+  ZIP downloads and the backups all stay **clean**, because eBay & co.
+  refuse watermarked listing photos and the family's transfers must be
+  pristine. Reversible in one line.
+
 ## 2026-11-28 — Phase 5 step 4: find and clear orphan Cloudinary files
 
 - **Settings → Maintenance**: one button scans the Cloudinary folders and
