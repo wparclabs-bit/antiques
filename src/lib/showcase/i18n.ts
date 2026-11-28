@@ -39,7 +39,7 @@ export const STRINGS: Record<Lang, Record<ShowcaseString, string>> = {
     contactLine: "Anda dapat menghubungi kami di",
     story: "Ceritanya",
     condition: "Kondisi",
-    details: "Detail",
+    details: "Rincian",
     back: "Kembali ke koleksi",
     familyLogin: "Login keluarga",
     curated: "Dikurasi oleh keluarga kami",

@@ -117,7 +117,7 @@ export default async function PiecePage({ params }: PageProps<"/piece/[id]">) {
               return (
                 <div key={field.key} className="flex flex-col border-b border-black/5 py-2 dark:border-white/10">
                   <dt className="text-xs uppercase tracking-wide text-black/55 dark:text-white/55">
-                    {field.label}
+                    {lang === "id" ? field.labelId : field.label}
                     {field.unit ? ` (${field.unit})` : ""}
                   </dt>
                   <dd className="text-sm">
