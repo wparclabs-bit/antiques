@@ -11,6 +11,7 @@ import {
   type ShowcaseItem,
 } from "@/lib/showcase/public-items";
 import { AVAILABILITY, CATEGORY_LABELS, piecesCount, STRINGS } from "@/lib/showcase/i18n";
+import { dimensionChip } from "@/lib/catalog/display";
 import { categoryBySlug } from "../../category-meta";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 
@@ -111,16 +112,16 @@ export default async function CategoryPage({
 
 // The attribute chips: up to four real fields from the piece's own record —
 // period, origin and style when present, then the recorded dimensions.
-function chipsFor(item: ShowcaseItem): string[] {
+function chipsFor(item: ShowcaseItem, lang: "en" | "id"): string[] {
   const chips: string[] = [];
   for (const key of ["period", "origin", "style"]) {
     const value = item.attributes[key];
     if (value !== undefined) chips.push(String(value));
   }
-  const dims = ["heightCm", "widthCm", "depthCm"]
-    .map((key) => item.attributes[key])
-    .filter((value) => value !== undefined);
-  if (dims.length >= 2) chips.push(dims.map((value) => `${value} cm`).join(" × "));
+  // Phase 5.5: labeled dimensions in the reader's order — ID P×L×T, EN
+  // L×W×H (dimensionChip in lib/catalog/display, pinned by its suite).
+  const dimension = dimensionChip(item.attributes, lang);
+  if (dimension) chips.push(dimension);
   return chips.slice(0, 4);
 }
 
@@ -138,7 +139,7 @@ function CategoryRow({
   const displayName = nameFor(lang, item);
   const teaser = storyTeaser(storyFor(lang, item));
   const material = item.attributes["material"];
-  const chips = chipsFor(item);
+  const chips = chipsFor(item, lang);
   const photo = item.photos[0];
 
   return (

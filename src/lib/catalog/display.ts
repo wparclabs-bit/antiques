@@ -72,3 +72,33 @@ export function parseCurrencyCode(raw: string): string | null {
 // pay. (Actions reject 0 where a price must be positive; this fixes the
 // shape only.)
 export const MONEY_PATTERN = /^\d{1,9}(\.\d{1,2})?$/;
+
+// Phase 5.5 (Owner, 2026-11-28): the public dimension chip with labels.
+// Unlabeled "75 × 70 × 70 cm" made every reader guess which number was
+// which — the Owner circled it on the live category page. The warehouse
+// map: depthCm = panjang (length), widthCm = lebar (width), heightCm =
+// tinggi (height); the ID order follows the Indonesian listing convention
+// P × L × T, the EN order L × W × H. Parts render only for measurements
+// that exist; no measurements → null (no chip at all).
+export function dimensionChip(
+  attributes: Record<string, unknown>,
+  lang: "en" | "id"
+): string | null {
+  const num = (key: string): number | null => {
+    const value = attributes[key];
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+  };
+  const depth = num("depthCm");
+  const width = num("widthCm");
+  const height = num("heightCm");
+  if (depth === null && width === null && height === null) return null;
+  const labels = {
+    id: { first: "P", second: "L", third: "T" },
+    en: { first: "L", second: "W", third: "H" },
+  }[lang];
+  const parts: string[] = [];
+  if (depth !== null) parts.push(`${labels.first} ${depth}`);
+  if (width !== null) parts.push(`${labels.second} ${width}`);
+  if (height !== null) parts.push(`${labels.third} ${height}`);
+  return `${parts.join(" × ")} cm`;
+}
