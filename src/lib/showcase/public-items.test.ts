@@ -102,9 +102,9 @@ test("photos come back in position order as Cloudinary display URLs", async () =
   const [publicItem] = await listShowcaseItems();
   expect(publicItem!.id).toBe(item.id);
   expect(publicItem!.photos.map((photo) => photo.url)).toEqual([
-    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/l_text:Arial_60_bold:antiques-nine.vercel.app,co_white,bo_2px_solid_rgb:00000099,o_40,a_-30/fl_layer_apply/antiques/items/cataloged piece-0.jpg",
-    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/l_text:Arial_60_bold:antiques-nine.vercel.app,co_white,bo_2px_solid_rgb:00000099,o_40,a_-30/fl_layer_apply/antiques/items/cataloged piece-1.jpg",
-    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/l_text:Arial_60_bold:antiques-nine.vercel.app,co_white,bo_2px_solid_rgb:00000099,o_40,a_-30/fl_layer_apply/antiques/items/cataloged piece-2.jpg",
+    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/l_text:Arial_60_bold:antiques-nine.vercel.app,co_white,e_shadow:20,o_40,a_-30/fl_layer_apply/antiques/items/cataloged piece-0.jpg",
+    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/l_text:Arial_60_bold:antiques-nine.vercel.app,co_white,e_shadow:20,o_40,a_-30/fl_layer_apply/antiques/items/cataloged piece-1.jpg",
+    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_1200,h_1200/l_text:Arial_60_bold:antiques-nine.vercel.app,co_white,e_shadow:20,o_40,a_-30/fl_layer_apply/antiques/items/cataloged piece-2.jpg",
   ]);
 });
 

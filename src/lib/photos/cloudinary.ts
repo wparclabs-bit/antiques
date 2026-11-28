@@ -242,14 +242,16 @@ export function imageUrl(
 export const WATERMARK_TEXT = "antiques-nine.vercel.app";
 
 export function watermarkLayer(maxEdge: number): string {
-  // White with a thin dark outline (readable on dark wood AND bright
-  // ceramics), 40% opacity; the font scales with the variant — bigger than
-  // the first pass so it stays crisp through rotation and the browser's
-  // downscale (the Owner's blur report). a_-30 (counterclockwise) runs the
-  // text from the bottom-left toward the top-right. The site URL's dots
-  // and hyphens are URL-safe in text overlays.
+  // White glyphs with a soft dark shadow — the shadow FOLLOWS THE LETTERS
+  // (e_shadow), so the mark reads on dark wood AND bright ceramics without
+  // the box-shaped border artifact a bo_ outline drew around the text's
+  // bounding box (v2's live screenshot caught it hugging the photo edges).
+  // 40% opacity; the font scales with the variant so it stays crisp
+  // through rotation and the browser's downscale. a_-30 (counterclockwise)
+  // runs the text from the bottom-left toward the top-right. The site
+  // URL's dots and hyphens are URL-safe in text overlays.
   const font = Math.max(26, Math.round(maxEdge * 0.05));
-  return `l_text:Arial_${font}_bold:${WATERMARK_TEXT},co_white,bo_2px_solid_rgb:00000099,o_40,a_-30/fl_layer_apply`;
+  return `l_text:Arial_${font}_bold:${WATERMARK_TEXT},co_white,e_shadow:20,o_40,a_-30/fl_layer_apply`;
 }
 
 export function watermarkedImageUrl(

@@ -16,10 +16,10 @@ beforeEach(() => {
   vi.stubEnv("CLOUDINARY_API_SECRET", "test-secret");
 });
 
-test("the watermark layer is white with a dark outline, rotated and 40% opaque", () => {
+test("the watermark layer is white with a glyph shadow, rotated and 40% opaque", () => {
   const layer = watermarkLayer(600);
   expect(layer).toBe(
-    "l_text:Arial_30_bold:antiques-nine.vercel.app,co_white,bo_2px_solid_rgb:00000099,o_40,a_-30/fl_layer_apply"
+    "l_text:Arial_30_bold:antiques-nine.vercel.app,co_white,e_shadow:20,o_40,a_-30/fl_layer_apply"
   );
 });
 
@@ -34,7 +34,7 @@ test("public item URLs carry the watermark; the shape stays a plain derived URL"
     600
   );
   expect(url).toBe(
-    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_600,h_600/l_text:Arial_30_bold:antiques-nine.vercel.app,co_white,bo_2px_solid_rgb:00000099,o_40,a_-30/fl_layer_apply/antiques/items/pic-1.jpg"
+    "https://res.cloudinary.com/test-cloud/image/upload/f_auto,q_auto,c_limit,w_600,h_600/l_text:Arial_30_bold:antiques-nine.vercel.app,co_white,e_shadow:20,o_40,a_-30/fl_layer_apply/antiques/items/pic-1.jpg"
   );
 });
 
