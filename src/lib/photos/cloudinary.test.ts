@@ -115,7 +115,7 @@ test("buildOrphanReport: identical sets report nothing", () => {
 // ---------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
-import { signedCertificateUrl } from "./cloudinary";
+import { originalDownloadUrl, signedCertificateUrl } from "./cloudinary";
 
 const SCAN = { publicId: "antiques/certificates/scan-1", format: "jpg" };
 
@@ -125,19 +125,19 @@ function stubCloudinaryEnv() {
   vi.stubEnv("CLOUDINARY_API_SECRET", "test-secret");
 }
 
-test("signedCertificateUrl carries the s-- signature segment after the transformation", () => {
+test("signedCertificateUrl carries the s-- signature segment on the original (no transformations)", () => {
   stubCloudinaryEnv();
-  const url = signedCertificateUrl(SCAN, 1200);
+  const url = signedCertificateUrl(SCAN);
   expect(url).toMatch(
-    /^https:\/\/res\.cloudinary\.com\/test-cloud\/image\/upload\/f_auto,q_auto,c_limit,w_1200,h_1200\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
+    /^https:\/\/res\.cloudinary\.com\/test-cloud\/image\/upload\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
   );
   vi.unstubAllEnvs();
 });
 
 test("signedCertificateUrl's signature matches Cloudinary's documented algorithm", () => {
   stubCloudinaryEnv();
-  const url = signedCertificateUrl(SCAN, 1200)!;
-  const toSign = `f_auto,q_auto,c_limit,w_1200,h_1200/${SCAN.publicId}.${SCAN.format}`;
+  const url = signedCertificateUrl(SCAN)!;
+  const toSign = `${SCAN.publicId}.${SCAN.format}`;
   const expected = createHash("sha1")
     .update(toSign + "test-secret")
     .digest("base64url")
@@ -146,16 +146,31 @@ test("signedCertificateUrl's signature matches Cloudinary's documented algorithm
   vi.unstubAllEnvs();
 });
 
-test("signedCertificateUrl: a different transformation changes the signature", () => {
-  stubCloudinaryEnv();
-  const small = signedCertificateUrl(SCAN, 400)!;
-  const large = signedCertificateUrl(SCAN, 1200)!;
-  expect(small).not.toBe(large);
+test("signedCertificateUrl returns null without storage credentials", () => {
+  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "");
+  expect(signedCertificateUrl(SCAN)).toBeNull();
   vi.unstubAllEnvs();
 });
 
-test("signedCertificateUrl returns null without storage credentials", () => {
-  vi.stubEnv("CLOUDINARY_CLOUD_NAME", "");
-  expect(signedCertificateUrl(SCAN, 1200)).toBeNull();
+// The backup command downloads originals — certificate scans are restricted,
+// so their download URLs must carry the signature too (empty transformation:
+// the signed URL's hash covers just `<publicId>.<format>` + secret).
+test("originalDownloadUrl signs certificate originals and leaves family photos bare", () => {
+  stubCloudinaryEnv();
+  const scanUrl = originalDownloadUrl(SCAN);
+  expect(scanUrl).toMatch(
+    /^https:\/\/res\.cloudinary\.com\/test-cloud\/image\/upload\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
+  );
+  const toSign = `${SCAN.publicId}.${SCAN.format}`;
+  const expected = createHash("sha1")
+    .update(toSign + "test-secret")
+    .digest("base64url")
+    .slice(0, 8);
+  expect(scanUrl).toContain(`/s--${expected}--/`);
+
+  const photoUrl = originalDownloadUrl({ publicId: "antiques/items/pic-1", format: "jpg" });
+  expect(photoUrl).toBe(
+    "https://res.cloudinary.com/test-cloud/image/upload/antiques/items/pic-1.jpg"
+  );
   vi.unstubAllEnvs();
 });

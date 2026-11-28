@@ -27,7 +27,7 @@ import JSZip from "jszip";
 import {
   fetchPhotoBytes,
   isPhotoStorageConfigured,
-  originalUrl,
+  originalDownloadUrl,
 } from "../src/lib/photos/cloudinary";
 
 // The family's backup command (data-out ticket 03). Run it on the family's
@@ -245,7 +245,9 @@ async function main() {
   let failed = 0;
   if (isPhotoStorageConfigured()) {
     for (const entry of plan.entries) {
-      const url = originalUrl(entry.source);
+      // Phase 5 step 1: certificate scans are restricted assets — their
+      // download URLs carry the delivery signature.
+      const url = originalDownloadUrl(entry.source);
       const destination = path.join(outDir, entry.relativePath);
       try {
         if (!url) throw new Error("photo storage not configured");

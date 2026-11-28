@@ -1,6 +1,6 @@
 import { ForbiddenError } from "@/lib/auth/errors";
 import { prisma } from "@/lib/db";
-import { PHOTO_VARIANTS, photoVariantUrl, signedCertificateUrl } from "@/lib/photos/cloudinary";
+import { photoVariantUrl, signedCertificateUrl } from "@/lib/photos/cloudinary";
 import type { ItemCategory, ItemState } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SessionUser } from "@/lib/auth/session";
@@ -300,14 +300,14 @@ export async function itemDetailById(
       skbcb: {
         certificateNumber: item.skbcbCertificateNumber,
         hasScan: item.skbcbScanPublicId !== null,
-        // Phase 5 step 1: scans are signed-delivery — a bare URL stops
-        // working once the folder's access mode flips to restricted
-        // (.scratch/phase-5/issues/01).
+        // Phase 5 step 1: scans are signed-delivery — they upload as
+        // access_mode=authenticated, so a bare URL never works
+        // (.scratch/phase-5/issues/01). The signed ORIGINAL — no
+        // transformations, fidelity for a compliance document.
         scanUrl:
           item.skbcbScanPublicId && item.skbcbScanFormat
             ? signedCertificateUrl(
-                { publicId: item.skbcbScanPublicId, format: item.skbcbScanFormat },
-                PHOTO_VARIANTS.display
+                { publicId: item.skbcbScanPublicId, format: item.skbcbScanFormat }
               )
             : null,
       },

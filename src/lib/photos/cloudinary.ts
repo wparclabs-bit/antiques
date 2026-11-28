@@ -107,14 +107,24 @@ export async function uploadShowcaseHero(file: File): Promise<StoredPhoto> {
 // Certificate scans live beside item photos, in their own folder, so a
 // family photo cleanup can never touch compliance evidence.
 export async function uploadCertificateScan(file: File): Promise<StoredPhoto> {
-  return uploadImage("antiques/certificates", file);
+  // "authenticated" is Cloudinary's upload-time value for signed-delivery-
+  // only assets — the bare URL 401s the moment it lands, the s-- signed
+  // URL works. (The word "restricted" describes the folder tier, not the
+  // upload directive.)
+  return uploadImage("antiques/certificates", file, "authenticated");
 }
 
 async function uploadImage(
   folder: string,
-  file: File
+  file: File,
+  accessMode?: "authenticated"
 ): Promise<StoredPhoto> {
-  const json = (await cloudinaryRequest("image/upload", { folder }, file)) as {
+  // access_mode=authenticated (Phase 5 step 1): the asset is born signed-
+  // delivery-only — a bare URL stops working the moment it lands, so the
+  // folder never needs a console flip and no scan is ever briefly public.
+  const params: Record<string, string> = { folder };
+  if (accessMode) params.access_mode = accessMode;
+  const json = (await cloudinaryRequest("image/upload", params, file)) as {
     public_id: string;
     format: string;
     width: number;
@@ -240,6 +250,26 @@ export function originalUrl(
   return `https://res.cloudinary.com/${config.cloudName}/image/upload/${photo.publicId}.${photo.format}`;
 }
 
+// The download URL the backup command uses (Phase 5 step 1): certificate
+// scans are access_mode=authenticated, so their originals must carry the
+// signature (an empty transformation means the hash covers just
+// `<publicId>.<format>` + secret); family photos stay bare originals.
+export function originalDownloadUrl(
+  photo: { publicId: string; format: string }
+): string | null {
+  const config = storageConfig();
+  if (!config) return null;
+  if (!photo.publicId.startsWith("antiques/certificates/")) {
+    return originalUrl(photo);
+  }
+  const toSign = `${photo.publicId}.${photo.format}`;
+  const signature = createHash("sha1")
+    .update(toSign + config.apiSecret)
+    .digest("base64url")
+    .slice(0, 8);
+  return `https://res.cloudinary.com/${config.cloudName}/image/upload/s--${signature}--/${photo.publicId}.${photo.format}`;
+}
+
 // The same variant, but served as a file download (Cloudinary's
 // fl_attachment sets Content-Disposition) — the photo-bundle half of a
 // listing package, one click per photo.
@@ -247,29 +277,19 @@ export function attachmentUrl(displayUrl: string): string {
   return displayUrl.replace("/image/upload/", "/image/upload/fl_attachment/");
 }
 
-// Phase 5 step 1 (.scratch/phase-5/issues/01): certificate scans live in a
-// restricted Cloudinary folder — their URLs only work when they carry the
-// s--signature-- segment, so holding a publicId alone no longer exposes the
-// compliance document (the run-1 audit's last lead). Cloudinary's
-// documented delivery-signature algorithm: SHA-1 of
-// `<transformation>/<publicId>.<format>` concatenated with the API secret
-// (no separator), URL-safe base64, first 8 characters. The signature covers
-// exactly this transformation — a different edge must be minted fresh.
-// Minted per request in the never-cached cockpit; s-- signatures do not
-// expire (Cloudinary's exp token mechanism would be the follow-up nicety).
+// Phase 5 step 1 (.scratch/phase-5/issues/01): certificate scans upload as
+// access_mode=authenticated — born signed-delivery-only, no console flip
+// ever needed (proven live: bare URL 401s, signed URL serves). Scans are
+// delivered as the SIGNED ORIGINAL with no transformations: Cloudinary's
+// auto-transformations (f_auto/q_auto) rewrite the delivery URL, which
+// breaks a signature computed on the requested path — and fidelity is what
+// a compliance document wants anyway. Minted per request in the
+// never-cached cockpit and API reads; s-- signatures do not expire
+// (Cloudinary's exp token mechanism would be the follow-up nicety).
 export function signedCertificateUrl(
-  photo: { publicId: string; format: string },
-  maxEdge: number
+  photo: { publicId: string; format: string }
 ): string | null {
-  const config = storageConfig();
-  if (!config) return null;
-  const transformation = `f_auto,q_auto,c_limit,w_${maxEdge},h_${maxEdge}`;
-  const toSign = `${transformation}/${photo.publicId}.${photo.format}`;
-  const signature = createHash("sha1")
-    .update(toSign + config.apiSecret)
-    .digest("base64url")
-    .slice(0, 8);
-  return `https://res.cloudinary.com/${config.cloudName}/image/upload/${transformation}/s--${signature}--/${photo.publicId}.${photo.format}`;
+  return originalDownloadUrl(photo);
 }
 
 // The bytes behind one photo URL (variant or original — both are unsigned

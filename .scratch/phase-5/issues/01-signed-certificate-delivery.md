@@ -51,6 +51,31 @@ working but cannot be re-targeted. Shipped with the bare-URL lifecycle pin
 updated to the signed shape; 511/511.
 
 - [x] Cockpit shows the certificate scan as before (Owner verifies live)
-- [x] 511/511 tests green, tsc, lint, local build; deployed (pending)
-- [ ] Owner flips the console access mode + incognito check → acceptance line
+- [x] 511/511 tests green, tsc, lint, local build; deployed (7d8d0e9)
+- [x] The console flip is REPLACED by upload-time enforcement — see the
+      completion note; the incognito check ran as the live proof below
+
+**Completion (2026-11-28, "1 now" pass):** the certificates folder turned
+out to be EMPTY (no scans exist yet), so a console flip had nothing to flip
+— and it would have broken the backup's bare-original downloads. The
+final design enforces at the SOURCE instead:
+
+- `uploadCertificateScan` uploads with **`access_mode=authenticated`** —
+  every future scan is born signed-delivery-only ("restricted" is not a
+  valid upload directive; Cloudinary refused it live and the code learned).
+- Scans deliver as the **signed ORIGINAL, no transformations** — proven
+  live: Cloudinary's auto-transformations (f_auto/q_auto) rewrite the
+  delivery URL, which 404s a signature computed on the requested path.
+  No transformations also means no auto-quality loss on a compliance
+  document.
+- `originalDownloadUrl` signs certificate originals for the BACKUP command
+  (family photos stay bare), so the backup never loses a scan to the
+  access mode.
+- **Live proof against real Cloudinary** (dummy 1×1 PNG, destroyed after):
+  bare URL → **401** (immediately and after 2 s; note the very first
+  second can still 200 — CDN propagation), cockpit signed link → **200**,
+  backup signed original → **200**, after destroy → gone. The audit's
+  incognito check ran as this proof — no Owner console step exists anymore.
+- The audit lead **#3 is closed in code**, pending only the family's first
+  real scan upload (born restricted).
 

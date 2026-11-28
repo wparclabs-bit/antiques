@@ -132,7 +132,7 @@ test("getItem's certificate scan URL is signed delivery, never bare", async () =
   const detail = await getItem(user, item.id);
   expect(detail?.skbcb.hasScan).toBe(true);
   expect(detail?.skbcb.scanUrl).toMatch(
-    /\/image\/upload\/f_auto,q_auto,c_limit,w_1200,h_1200\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
+    /\/image\/upload\/s--[A-Za-z0-9_-]{8}--\/antiques\/certificates\/scan-1\.jpg$/
   );
   // Items without a scan keep a null URL (graceful "not yet").
   const bare = await seedItem({ name: "No Scan Piece" });
