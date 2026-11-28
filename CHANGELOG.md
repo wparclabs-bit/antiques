@@ -18,7 +18,10 @@ ritual, sales research and the ledger category flow, verified by the Owner.
   interrupted deletes or manual uploads. Deleting is deliberately manual:
   the card asks you to type the exact number of files you are removing,
   files a record still uses are always skipped (even if the form lied),
-  and every deletion writes a line to the audit log.
+  and every deletion writes a line to the audit log. The same scan runs
+  read-only from a PC: `DATABASE_URL="<neon pooled>" npx tsx
+  scripts/scan-orphans.ts` — the first production run (2026-11-28) came
+  back **clean**.
 
 ## 2026-11-28 — Phase 5 step 3: optional two-factor sign-in + sign-out-everywhere
 

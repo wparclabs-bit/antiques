@@ -43,6 +43,12 @@ forced; a lost phone cannot halt the family trade.
       pasted URL) BEFORE the code deploys — the Batch A rule
 - [ ] Owner acceptance line recorded here
 
+**2026-11-28 (Owner):** "2FA we can pass" + "we can pass too" — the Owner
+chose to PASS the live verification of the enrollment flow and
+sign-out-everywhere for now. The features ship enabled-and-optional (that
+is the shipped default, D2); nothing blocks on them. The acceptance line
+waits until a family member actually enrolls.
+
 **Implementation notes (2026-11-28, build time):**
 
 - The migration also carries `Session.totpPending` (the half-open state

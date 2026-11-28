@@ -35,6 +35,16 @@ the human-confirmed `--apply`.
 
 - [ ] The scan runs against production and the Owner eyeballs the list
 - [ ] A confirm-and-delete round leaves the second scan empty
+**2026-11-28 (agent, production scan):** ran the read-only scan against
+production (`scripts/scan-orphans.ts`, the Neon URL pasted per session,
+never stored): **CLEAN — 0 orphans, 0 stale rows**; every Cloudinary file
+in the three watched folders belongs to a record. The typed-count destroy
+path stays unexercised until a real orphan exists — by design.
+
+- [x] The scan runs against production and the Owner eyeballs the list →
+      clean; Owner's "lets do it" (2026-11-28) directed the run
+- [ ] A confirm-and-delete round leaves the second scan empty (waits for a
+      real orphan — the happy path is pinned by the stubbed suite)
 - [ ] Owner acceptance line recorded here
 
 **Implementation notes (2026-11-28, build time):** the Admin API folder
